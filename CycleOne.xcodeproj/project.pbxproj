@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		35B9FFEC2F7136840074EB22 /* CycleOneDocs/project_overview.md in Resources */ = {isa = PBXBuildFile; fileRef = 35B9FFEB2F7136840074EB22 /* CycleOneDocs/project_overview.md */; };
+		C1E200000000000000000009 /* CycleOneWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C1E200000000000000000004 /* CycleOneWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -25,23 +26,54 @@
 			remoteGlobalIDString = 35B9FFC02F7136200074EB22;
 			remoteInfo = CycleOne;
 		};
+		C1E20000000000000000000B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 35B9FFB92F7136200074EB22 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C1E200000000000000000003;
+			remoteInfo = CycleOneWidget;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		C1E200000000000000000008 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C1E200000000000000000009 /* CycleOneWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		35B9FFC12F7136200074EB22 /* CycleOne.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CycleOne.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		35B9FFCE2F7136210074EB22 /* CycleOneTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CycleOneTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		35B9FFD82F7136210074EB22 /* CycleOneUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CycleOneUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		35B9FFEB2F7136840074EB22 /* CycleOneDocs/project_overview.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CycleOneDocs/project_overview.md; sourceTree = "<group>"; };
+		C1E200000000000000000004 /* CycleOneWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CycleOneWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
 		353F37A62F7E5FF400812454 /* Exceptions for "CycleOne" folder in "CycleOne" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Config/CycleOne.entitlements,
 				Config/Debug.xcconfig,
 				Config/Release.xcconfig,
 			);
 			target = 35B9FFC02F7136200074EB22 /* CycleOne */;
+		};
+		C1E20000000000000000000F /* Exceptions for "CycleOneWidget" folder in "CycleOneWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				CycleOneWidget.entitlements,
+				Info.plist,
+			);
+			target = C1E200000000000000000003 /* CycleOneWidget */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -62,6 +94,19 @@
 		35B9FFDB2F7136210074EB22 /* CycleOneUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = CycleOneUITests;
+			sourceTree = "<group>";
+		};
+		C1E200000000000000000001 /* CycleOneShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CycleOneShared;
+			sourceTree = "<group>";
+		};
+		C1E200000000000000000002 /* CycleOneWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				C1E20000000000000000000F /* Exceptions for "CycleOneWidget" folder in "CycleOneWidget" target */,
+			);
+			path = CycleOneWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -88,6 +133,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C1E200000000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -96,6 +148,8 @@
 			children = (
 				35B9FFEB2F7136840074EB22 /* CycleOneDocs/project_overview.md */,
 				35B9FFC32F7136200074EB22 /* CycleOne */,
+				C1E200000000000000000001 /* CycleOneShared */,
+				C1E200000000000000000002 /* CycleOneWidget */,
 				35B9FFD12F7136210074EB22 /* CycleOneTests */,
 				35B9FFDB2F7136210074EB22 /* CycleOneUITests */,
 				35B9FFC22F7136200074EB22 /* Products */,
@@ -108,6 +162,7 @@
 				35B9FFC12F7136200074EB22 /* CycleOne.app */,
 				35B9FFCE2F7136210074EB22 /* CycleOneTests.xctest */,
 				35B9FFD82F7136210074EB22 /* CycleOneUITests.xctest */,
+				C1E200000000000000000004 /* CycleOneWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -122,13 +177,16 @@
 				35B9FFBD2F7136200074EB22 /* Sources */,
 				35B9FFBE2F7136200074EB22 /* Frameworks */,
 				35B9FFBF2F7136200074EB22 /* Resources */,
+				C1E200000000000000000008 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				C1E20000000000000000000A /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				35B9FFC32F7136200074EB22 /* CycleOne */,
+				C1E200000000000000000001 /* CycleOneShared */,
 			);
 			name = CycleOne;
 			productName = CycleOne;
@@ -177,6 +235,27 @@
 			productReference = 35B9FFD82F7136210074EB22 /* CycleOneUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		C1E200000000000000000003 /* CycleOneWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C1E20000000000000000000C /* Build configuration list for PBXNativeTarget "CycleOneWidget" */;
+			buildPhases = (
+				C1E200000000000000000005 /* Sources */,
+				C1E200000000000000000006 /* Frameworks */,
+				C1E200000000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C1E200000000000000000001 /* CycleOneShared */,
+				C1E200000000000000000002 /* CycleOneWidget */,
+			);
+			name = CycleOneWidget;
+			productName = CycleOneWidget;
+			productReference = C1E200000000000000000004 /* CycleOneWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -188,6 +267,9 @@
 				LastUpgradeCheck = 2640;
 				TargetAttributes = {
 					35B9FFC02F7136200074EB22 = {
+						CreatedOnToolsVersion = 26.3;
+					};
+					C1E200000000000000000003 = {
 						CreatedOnToolsVersion = 26.3;
 					};
 					35B9FFCD2F7136210074EB22 = {
@@ -222,6 +304,7 @@
 				35B9FFC02F7136200074EB22 /* CycleOne */,
 				35B9FFCD2F7136210074EB22 /* CycleOneTests */,
 				35B9FFD72F7136210074EB22 /* CycleOneUITests */,
+				C1E200000000000000000003 /* CycleOneWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -243,6 +326,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		35B9FFD62F7136210074EB22 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1E200000000000000000007 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -273,6 +363,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C1E200000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -285,6 +382,11 @@
 			isa = PBXTargetDependency;
 			target = 35B9FFC02F7136200074EB22 /* CycleOne */;
 			targetProxy = 35B9FFD92F7136210074EB22 /* PBXContainerItemProxy */;
+		};
+		C1E20000000000000000000A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C1E200000000000000000003 /* CycleOneWidget */;
+			targetProxy = C1E20000000000000000000B /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -417,11 +519,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = CycleOne/Config/CycleOne.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = U76N3PRSWZ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "CycleOne uses Face ID so that only you can open your log.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -431,7 +536,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = drei.CycleOne;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -449,11 +554,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = CycleOne/Config/CycleOne.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = U76N3PRSWZ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "CycleOne uses Face ID so that only you can open your log.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -463,7 +571,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = drei.CycleOne;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -485,7 +593,7 @@
 				DEVELOPMENT_TEAM = U76N3PRSWZ;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = drei.CycleOneTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -507,7 +615,7 @@
 				DEVELOPMENT_TEAM = U76N3PRSWZ;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = drei.CycleOneTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -527,7 +635,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = U76N3PRSWZ;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = drei.CycleOneUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -547,7 +655,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = U76N3PRSWZ;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = drei.CycleOneUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -557,6 +665,66 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = CycleOne;
+			};
+			name = Release;
+		};
+		C1E20000000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = CycleOneWidget/CycleOneWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = U76N3PRSWZ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CycleOneWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = CycleOne;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = drei.CycleOne.Widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C1E20000000000000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = CycleOneWidget/CycleOneWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = U76N3PRSWZ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CycleOneWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = CycleOne;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = drei.CycleOne.Widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -595,6 +763,15 @@
 			buildConfigurations = (
 				35B9FFE92F7136210074EB22 /* Debug */,
 				35B9FFEA2F7136210074EB22 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C1E20000000000000000000C /* Build configuration list for PBXNativeTarget "CycleOneWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C1E20000000000000000000D /* Debug */,
+				C1E20000000000000000000E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -23,6 +23,8 @@ opt_in_rules:
 
 # ── Rule configuration ─────────────────────────────────────────────────────
 line_length: 120
+cyclomatic_complexity:
+  ignores_case_statements: true
 
 # ── Custom rules ───────────────────────────────────────────────────────────
 custom_rules:

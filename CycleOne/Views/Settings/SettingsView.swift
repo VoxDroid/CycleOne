@@ -3,320 +3,298 @@
 //  CycleOne
 //
 
-import CoreData
-import OSLog
 import SwiftUI
 
 struct SettingsView: View {
-    @Environment(\.managedObjectContext) var context
-    @AppStorage("enablePredictions") private var enablePredictions = true
-    @AppStorage(AppLanguage.storageKey) private var selectedLanguageCode = AppLanguage.system.rawValue
-    @EnvironmentObject private var themeManager: ThemeManager
-    @State private var showingDeleteAlert = false
+    @EnvironmentObject private var store: CycleStore
+    @EnvironmentObject private var settings: AppSettings
+    @EnvironmentObject private var theme: ThemeManager
+    @EnvironmentObject private var lock: AppLock
+    @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.system.rawValue
+    @State private var isConfirmingDelete = false
 
     var body: some View {
         NavigationStack {
-            List {
-                // App icon header
-                Section {
-                    HStack {
-                        Spacer()
-                        VStack(spacing: 10) {
-                            Image("AppLogo")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 72, height: 72)
-                                .clipShape(
-                                    RoundedRectangle(
-                                        cornerRadius: 16
-                                    )
-                                )
-                                .shadow(
-                                    color: Color.themeAccent
-                                        .opacity(0.15),
-                                    radius: 8, x: 0, y: 4
-                                )
-
-                            Text("CycleOne")
-                                .font(.system(
-                                    .title3,
-                                    design: .rounded
-                                ))
-                                .fontWeight(.bold)
-                                .foregroundColor(.themeAccent)
-
-                            Text("Version 1.0.0")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-                        .padding(.vertical, 8)
-                        Spacer()
-                    }
-                    .listRowBackground(Color.clear)
+            Form {
+                Group {
+                    tracking
+                    privacy
+                    appearance
+                    data
+                    about
                 }
-
-                Section("settings.section.preferences") {
-                    Toggle(isOn: $enablePredictions) {
-                        SettingsRow(
-                            icon: "wand.and.stars",
-                            title: "settings.enable_predictions",
-                            color: .themeFertile
-                        )
-                    }
-                    .accessibilityIdentifier("Settings_EnablePredictionsToggle")
-
-                    NavigationLink(
-                        destination: NotificationSettingsView()
-                    ) {
-                        SettingsRow(
-                            icon: "bell.fill",
-                            title: "settings.notifications",
-                            color: .orange
-                        )
-                    }
-                    .accessibilityIdentifier("Settings_NotificationsLink")
-                }
-
-                Section("settings.section.appearance") {
-                    HStack {
-                        SettingsRow(
-                            icon: "paintbrush.fill",
-                            title: "settings.theme",
-                            color: .themeAccent
-                        )
-                        Spacer()
-                        Picker(
-                            "",
-                            selection: $themeManager.selectedTheme
-                        ) {
-                            ForEach(AppTheme.allCases) { theme in
-                                Text(theme.displayNameKey).tag(theme)
-                            }
-                        }
-                        .pickerStyle(.menu)
-                        .labelsHidden()
-                    }
-
-                    HStack {
-                        SettingsRow(
-                            icon: "globe",
-                            title: "settings.language",
-                            color: .blue
-                        )
-                        Spacer()
-                        Picker(
-                            "",
-                            selection: $selectedLanguageCode
-                        ) {
-                            ForEach(AppLanguage.allCases) { language in
-                                (Text(language.displayNameKey)
-                                    + Text(" (\(language.englishDisplayName))"))
-                                    .tag(language.rawValue)
-                            }
-                        }
-                        .pickerStyle(.menu)
-                        .labelsHidden()
-                        .accessibilityIdentifier("Settings_LanguagePicker")
-                    }
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("settings.accent_color")
-                            .font(.subheadline)
-                            .accessibilityIdentifier("AccentColorTitle")
-
-                        HStack(spacing: 12) {
-                            ForEach(AccentTheme.allCases) { accent in
-                                Button(action: {
-                                    withAnimation(.spring(response: 0.3)) {
-                                        SettingsView.applyAccent(
-                                            accent,
-                                            themeManager: themeManager
-                                        )
-                                    }
-                                }, label: {
-                                    VStack(spacing: 4) {
-                                        Circle()
-                                            .fill(accent.accentColor)
-                                            .frame(width: 32, height: 32)
-                                            .overlay(
-                                                Circle()
-                                                    .stroke(
-                                                        Color.primary,
-                                                        lineWidth: themeManager
-                                                            .selectedAccent == accent ? 2 : 0
-                                                    )
-                                                    .padding(
-                                                        themeManager
-                                                            .selectedAccent == accent ? -3 : 0
-                                                    )
-                                            )
-                                        Text(accent.displayNameKey)
-                                            .font(.caption2)
-                                            .foregroundColor(
-                                                themeManager
-                                                    .selectedAccent == accent ?
-                                                    .primary : .secondary
-                                            )
-                                    }
-                                })
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("Settings_Accent_\(accent.rawValue)")
-                            }
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
-
-                Section("settings.section.data") {
-                    NavigationLink(destination: ExportView()) {
-                        SettingsRow(
-                            icon: "square.and.arrow.up",
-                            title: "settings.export_csv",
-                            color: .green
-                        )
-                    }
-                    .accessibilityIdentifier("Settings_ExportLink")
-
-                    Button(role: .destructive) {
-                        showingDeleteAlert = true
-                    } label: {
-                        SettingsRow(
-                            icon: "trash",
-                            title: "settings.delete_all_data",
-                            color: .red
-                        )
-                    }
-                    .accessibilityIdentifier("Settings_DeleteAllDataButton")
-                }
-
-                Section("settings.section.app") {
-                    NavigationLink(destination: HelpView()) {
-                        SettingsRow(
-                            icon: "questionmark.circle.fill",
-                            title: "settings.help_guide",
-                            color: .blue
-                        )
-                    }
-                    .accessibilityIdentifier("Settings_HelpLink")
-
-                    if let url = URL(
-                        string: "https://github.com/VoxDroid/CycleOne"
-                    ) {
-                        Link(destination: url) {
-                            SettingsRow(
-                                icon: "link",
-                                title: "settings.support_feedback",
-                                color: .teal
-                            )
-                        }
-                    }
-
-                    NavigationLink(
-                        destination: PrivacyPolicyView()
-                    ) {
-                        SettingsRow(
-                            icon: "shield.fill",
-                            title: "settings.privacy_policy",
-                            color: .indigo
-                        )
-                    }
-                    .accessibilityIdentifier("Settings_PrivacyLink")
-
-                    if let url = URL(
-                        string: "https://apps.apple.com/app/id6742514330?action=write-review"
-                    ) {
-                        Link(destination: url) {
-                            SettingsRow(
-                                icon: "star.fill",
-                                title: "settings.rate_cycleone",
-                                color: .yellow
-                            )
-                        }
-                    }
-
-                    NavigationLink(
-                        destination: AboutView()
-                            .environmentObject(
-                                themeManager
-                            )
-                    ) {
-                        SettingsRow(
-                            icon: "info.circle.fill",
-                            title: "settings.about",
-                            color: .gray
-                        )
-                    }
-                    .accessibilityIdentifier("Settings_AboutLink")
-                }
-
-                Section {
-                    VStack(spacing: 4) {
-                        Text("settings.footer.byline")
-                            .font(.caption)
-                            .fontWeight(.medium)
-                            .foregroundColor(.secondary)
-                        Text("settings.footer.copyright")
-                            .font(.caption2)
-                            .foregroundColor(
-                                .secondary.opacity(0.7)
-                            )
-                    }
-                    .frame(maxWidth: .infinity)
-                    .listRowBackground(Color.clear)
-                }
+                .listRowBackground(Palette.surface)
             }
-            .accessibilityIdentifier("SettingsList")
-            .navigationTitle("settings.navigation_title")
+            .scrollContentBackground(.hidden)
+            .paperBackground()
+            .navigationTitle(L10n["tab.settings"])
             .navigationBarTitleDisplayMode(.inline)
-            .alert(
-                "settings.alert.delete_title",
-                isPresented: $showingDeleteAlert
-            ) {
-                Button("settings.alert.delete_action", role: .destructive) {
-                    deleteAllData()
-                }
-                Button("settings.alert.cancel_action", role: .cancel) {}
+            .alert(L10n["settings.delete_title"], isPresented: $isConfirmingDelete) {
+                Button(L10n["settings.delete_all"], role: .destructive, action: store.deleteEverything)
+                Button(L10n["common.cancel"], role: .cancel) {}
             } message: {
-                Text("settings.alert.delete_message")
+                Text(L10n["settings.delete_message"])
             }
         }
-        .id("settings-stack-\(selectedLanguageCode)")
-        .environment(
-            \.locale,
-            AppLanguage.fromStoredValue(selectedLanguageCode).locale
-        )
+        .accessibilityIdentifier("SettingsViewRoot")
     }
 
-    @MainActor
-    static func applyAccent(
-        _ accent: AccentTheme,
-        themeManager: ThemeManager
-    ) {
-        themeManager.selectedAccent = accent
+    private var tracking: some View {
+        Section(L10n["settings.tracking"]) {
+            link("settings.cycle", id: "Settings_Cycle") { CycleSettingsView() }
+            link("settings.sections", id: "Settings_Sections") { SectionSettingsView() }
+            link("settings.symptoms", id: "Settings_Symptoms") { SymptomSettingsView() }
+            link("section.medications", id: "Settings_Medications") { MedicationSettingsView() }
+            link("settings.reminders", id: "Settings_Reminders") { ReminderSettingsView() }
+        }
     }
 
-    static func deleteAllData(in context: NSManagedObjectContext) {
-        let entities = ["Cycle", "DayLog", "Symptom"]
-        for entity in entities {
-            let fetchRequest = NSFetchRequest<NSFetchRequestResult>(
-                entityName: entity
-            )
-            let deleteRequest = NSBatchDeleteRequest(
-                fetchRequest: fetchRequest
-            )
-            do {
-                try context.execute(deleteRequest)
-                try context.save()
-            } catch {
-                Logger.storage.error(
-                    "Failed to delete \(entity): \(error.localizedDescription)"
-                )
+    private var privacy: some View {
+        Section {
+            Toggle(L10n["settings.app_lock"], isOn: $settings.usesAppLock)
+                .disabled(!lock.isAvailable)
+                .accessibilityIdentifier("Settings_AppLock")
+            Toggle(L10n["settings.discreet_widget"], isOn: $settings.hidesWidgetDetails)
+                .accessibilityIdentifier("Settings_DiscreetWidget")
+        } header: {
+            Text(L10n["settings.privacy"])
+        } footer: {
+            Text(L10n[lock.isAvailable ? "settings.app_lock_help" : "settings.app_lock_unavailable"])
+        }
+    }
+
+    private var appearance: some View {
+        Section(L10n["settings.appearance"]) {
+            Picker(L10n["settings.theme"], selection: $theme.selectedTheme) {
+                ForEach(AppTheme.allCases) { Text($0.title).tag($0) }
+            }
+            .accessibilityIdentifier("Settings_Theme")
+            Picker(L10n["settings.language"], selection: $languageCode) {
+                ForEach(AppLanguage.allCases) { language in
+                    Text(language.title).tag(language.rawValue)
+                }
+            }
+            .accessibilityIdentifier("Settings_Language")
+            VStack(alignment: .leading, spacing: 12) {
+                Text(L10n["settings.accent"])
+                WrapLayout(spacing: 16) {
+                    ForEach(AccentTheme.allCases) { accent in
+                        AccentSwatch(accent: accent, isOn: theme.selectedAccent == accent) {
+                            theme.selectedAccent = accent
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    private var data: some View {
+        Section(L10n["settings.data"]) {
+            link("backup.title", id: "Settings_Backup") { BackupView() }
+            link("export.title", id: "Settings_Export") { ExportView() }
+            Button(L10n["settings.delete_all"], role: .destructive) { isConfirmingDelete = true }
+                .accessibilityIdentifier("Settings_DeleteAll")
+        }
+    }
+
+    private var about: some View {
+        Section(L10n["settings.app"]) {
+            link("help.title", id: "Settings_Help") { HelpView() }
+            link("sources.title", id: "Settings_Sources") { SourcesView() }
+            link("settings.privacy_policy", id: "Settings_PrivacyPolicy") { PrivacyPolicyView() }
+            link("about.title", id: "Settings_About") { AboutView() }
+        }
+    }
+
+    private func link(
+        _ key: String,
+        id: String,
+        @ViewBuilder destination: @escaping () -> some View
+    ) -> some View {
+        NavigationLink(L10n[key], destination: destination)
+            .accessibilityIdentifier(id)
+    }
+}
+
+struct AccentSwatch: View {
+    let accent: AccentTheme
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                Circle()
+                    .fill(accent.color)
+                    .frame(width: 34, height: 34)
+                    .padding(4)
+                    .overlay {
+                        if isOn { Circle().strokeBorder(Palette.ink, lineWidth: 2) }
+                    }
+                Text(accent.title)
+                    .font(.caption)
+                    .foregroundStyle(isOn ? Palette.ink : Palette.inkSoft)
             }
         }
-        PersistenceController.shared.container.viewContext.reset()
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityIdentifier("Settings_Accent_\(accent.rawValue)")
+    }
+}
+
+struct CycleSettingsView: View {
+    @EnvironmentObject private var settings: AppSettings
+
+    var body: some View {
+        Form {
+            Group {
+                Section {
+                    Toggle(L10n["settings.predictions"], isOn: $settings.showsPredictions)
+                        .accessibilityIdentifier("Cycle_Predictions")
+                    if settings.showsPredictions {
+                        Toggle(L10n["settings.fertility"], isOn: $settings.showsFertility)
+                            .accessibilityIdentifier("Cycle_Fertility")
+                    }
+                } footer: {
+                    Text(L10n["common.estimate_note"])
+                }
+                Section {
+                    stepper("settings.cycle_length", \.cycleLength, CycleDefaults.cycleLengthRange, id: "Cycle_Length")
+                    stepper(
+                        "settings.period_length",
+                        \.periodLength,
+                        CycleDefaults.periodLengthRange,
+                        id: "Cycle_Period"
+                    )
+                } header: {
+                    Text(L10n["settings.starting_values"])
+                } footer: {
+                    Text(L10n["settings.starting_values_help"])
+                }
+                Section {
+                    stepper(
+                        "settings.luteal_length",
+                        \.lutealLength,
+                        CycleDefaults.lutealLengthRange,
+                        id: "Cycle_Luteal"
+                    )
+                } footer: {
+                    Text(L10n["settings.luteal_help"])
+                }
+            }
+            .listRowBackground(Palette.surface)
+        }
+        .settingsPage("settings.cycle")
     }
 
-    private func deleteAllData() {
-        Self.deleteAllData(in: context)
+    private func stepper(
+        _ key: String,
+        _ value: WritableKeyPath<CycleDefaults, Int>,
+        _ range: ClosedRange<Int>,
+        id: String
+    ) -> some View {
+        Stepper(
+            value: Binding(
+                get: { settings.cycleDefaults[keyPath: value] },
+                set: { settings.cycleDefaults[keyPath: value] = $0 }
+            ),
+            in: range
+        ) {
+            LabeledContent(L10n[key], value: L10n.days(settings.cycleDefaults[keyPath: value]))
+        }
+        .accessibilityIdentifier(id)
+    }
+}
+
+struct SectionSettingsView: View {
+    @EnvironmentObject private var settings: AppSettings
+
+    var body: some View {
+        Form {
+            Group {
+                Section {
+                    ForEach(LogSection.allCases.filter { $0 != .flow }) { section in
+                        Toggle(section.title, isOn: Binding(
+                            get: { settings.visibleSections.contains(section) },
+                            set: { _ in settings.visibleSections.formSymmetricDifference([section]) }
+                        ))
+                        .accessibilityIdentifier("Section_\(section.rawValue)")
+                    }
+                } footer: {
+                    Text(L10n["settings.sections_help"])
+                }
+                Section {
+                    Picker(L10n["settings.temperature_unit"], selection: $settings.temperatureUnit) {
+                        ForEach(TemperatureUnit.allCases) { Text($0.symbol).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("Section_Unit")
+                } header: {
+                    Text(L10n["settings.temperature_unit"])
+                }
+            }
+            .listRowBackground(Palette.surface)
+        }
+        .settingsPage("settings.sections")
+    }
+}
+
+struct SymptomSettingsView: View {
+    @EnvironmentObject private var store: CycleStore
+    @State private var name = ""
+    @State private var category = SymptomCategory.physical
+
+    private var custom: [SymptomType] {
+        store.symptomTypes.filter(\.isCustom)
+    }
+
+    var body: some View {
+        Form {
+            Group {
+                Section {
+                    TextField(L10n["log.symptom_name"], text: $name)
+                        .accessibilityIdentifier("Symptom_Name")
+                    Picker(L10n["settings.symptom_group"], selection: $category) {
+                        ForEach(SymptomCategory.allCases) { Text($0.title).tag($0) }
+                    }
+                    .accessibilityIdentifier("Symptom_Category")
+                    Button(L10n["common.add"], action: add)
+                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .accessibilityIdentifier("Symptom_Add")
+                } header: {
+                    Text(L10n["log.add_symptom"])
+                }
+                if !custom.isEmpty {
+                    Section {
+                        ForEach(custom) { symptom in
+                            LabeledContent(symptom.name, value: symptom.category.title)
+                        }
+                        .onDelete { offsets in
+                            offsets.map { custom[$0].id }.forEach(store.removeSymptom)
+                        }
+                    } footer: {
+                        Text(L10n["settings.symptoms_help"])
+                    }
+                }
+            }
+            .listRowBackground(Palette.surface)
+        }
+        .settingsPage("settings.symptoms")
+    }
+
+    private func add() {
+        store.addSymptom(named: name, category: category)
+        name = ""
+    }
+}
+
+extension View {
+    /// The look shared by every page under Settings.
+    func settingsPage(_ titleKey: String) -> some View {
+        scrollContentBackground(.hidden)
+            .paperBackground()
+            .navigationTitle(L10n[titleKey])
+            .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -2,75 +2,39 @@
 //  PrivacyPolicyView.swift
 //  CycleOne
 //
-//  Created by Antigravity on 3/23/26.
-//
 
 import SwiftUI
 import WebKit
 
 struct PrivacyPolicyView: View {
-    private let policyURL: URL?
-
-    init(
-        policyURL: URL? = PrivacyPolicyView.defaultPolicyURL()
-    ) {
-        self.policyURL = policyURL
-    }
-
     var body: some View {
-        Group {
-            if let url = policyURL {
-                WebView(url: url)
-            }
-            let fallbackMessage = Self.fallbackMessage(for: policyURL)
-            Text(fallbackMessage ?? "")
-                .opacity(fallbackMessage == nil ? 0 : 1)
-        }
-        .navigationTitle("settings.privacy_policy")
-        .navigationBarTitleDisplayMode(.inline)
+        PolicyPage(url: Self.url())
+            .settingsPage("settings.privacy_policy")
+            .accessibilityIdentifier("PrivacyPolicyRoot")
     }
 
-    static func defaultPolicyURL(
-        language: AppLanguage = AppLanguage.currentSelection()
-    ) -> URL? {
-        let fallbackURL = Bundle.main.url(
-            forResource: "PrivacyPolicy",
-            withExtension: "html"
-        )
-
-        return language.localizedResourceURL(
-            forResource: "PrivacyPolicy",
-            withExtension: "html"
-        ) ?? fallbackURL
-    }
-
-    static func fallbackMessage(for policyURL: URL?) -> String? {
-        policyURL == nil
-            ? L10n.string(
-                "privacy_policy.not_found",
-                default: "Privacy Policy not found."
-            )
-            : nil
+    /// The policy in the picked language, or the one that matches the phone.
+    static func url(language: AppLanguage = .currentSelection()) -> URL? {
+        language.localizedResourceURL(forResource: "PrivacyPolicy", withExtension: "html")
     }
 }
 
-struct WebView: UIViewRepresentable {
-    let url: URL
-
-    static func makeBaseWebView() -> WKWebView {
-        WKWebView()
-    }
-
-    static func makeRequest(for url: URL) -> URLRequest {
-        URLRequest(url: url)
-    }
+/// Shows a page that ships inside the app. It never loads anything from the network.
+struct PolicyPage: UIViewRepresentable {
+    let url: URL?
 
     func makeUIView(context: Context) -> WKWebView {
-        Self.makeBaseWebView()
+        let configuration = WKWebViewConfiguration()
+        configuration.defaultWebpagePreferences.allowsContentJavaScript = false
+        let view = WKWebView(frame: .zero, configuration: configuration)
+        view.isOpaque = false
+        view.backgroundColor = .clear
+        return view
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {
-        let request = Self.makeRequest(for: url)
-        uiView.load(request)
+    func updateUIView(_ view: WKWebView, context: Context) {
+        if let url, view.url != url {
+            view.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        }
     }
 }

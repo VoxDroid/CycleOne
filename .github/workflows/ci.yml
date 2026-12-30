@@ -30,38 +30,46 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Show toolchain
+      - name: Build
         run: |
-          ls -d /Applications/Xcode*.app
-          xcodebuild -version
-          xcrun simctl list devices available | head -60
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project CycleOne.xcodeproj \
+            -scheme CycleOne-${{ matrix.suite }} \
+            -destination "platform=iOS Simulator,name=$SIM_NAME" \
+            -derivedDataPath build/deriveddata \
+            -enableCodeCoverage YES 2>&1 | tee build.log | grep -E "error:|warning: .*(will never|unused|deprecated|main actor)|BUILD" | sort -u
 
       - name: Test
         run: |
           set -o pipefail
-          xcodebuild test \
+          xcodebuild test-without-building \
             -project CycleOne.xcodeproj \
             -scheme CycleOne-${{ matrix.suite }} \
             -destination "platform=iOS Simulator,name=$SIM_NAME" \
-            -destination-timeout 300 \
             -parallel-testing-enabled NO \
             -derivedDataPath build/deriveddata \
             -enableCodeCoverage YES \
-            -resultBundlePath ${{ matrix.suite }}Coverage.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee ${{ matrix.suite }}.log | grep -E "error:|warning: unre|Test Case.*(failed|passed)|Executed|TEST|BUILD" || { tail -80 ${{ matrix.suite }}.log; exit 1; }
+            -resultBundlePath ${{ matrix.suite }}Coverage.xcresult 2>&1 | tee test.log | grep -E "error:|Fatal|Test [Cc]ase.*(failed|passed)|Executed|TEST" | cut -c1-600
 
       - name: Report coverage
         if: always()
         run: |
-          xcrun xccov view --report ${{ matrix.suite }}Coverage.xcresult | grep -E "^\S|\.swift" | head -200 | tee ${{ matrix.suite }}-coverage.txt
+          [ -d ${{ matrix.suite }}Coverage.xcresult ] || exit 0
+          xcrun xccov view --report ${{ matrix.suite }}Coverage.xcresult | grep -E "^\S|\.swift" | cut -c1-200 | grep -vE "XCTest|Tests"
 
-      - name: Upload results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.suite }}-results
-          path: |
-            ${{ matrix.suite }}Coverage.xcresult
-            ${{ matrix.suite }}-coverage.txt
-            ${{ matrix.suite }}.log
-          retention-days: 7
+      - name: Pictures
+        if: always() && matrix.suite == 'UI'
+        run: |
+          [ -d UICoverage.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path UICoverage.xcresult --output-path shots
+          python3 - <<'PY'
+          import base64, json, os, subprocess
+          for test in json.load(open("shots/manifest.json")):
+              for item in test["attachments"]:
+                  name = item["suggestedHumanReadableName"].split("_")[0]
+                  if not item["exportedFileName"].endswith((".png", ".jpeg", ".jpg")): continue
+                  src = os.path.join("shots", item["exportedFileName"])
+                  subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "70", "--resampleWidth", "480", src, "--out", "t.jpg"], capture_output=True)
+                  print("SHOT", name, base64.b64encode(open("t.jpg", "rb").read()).decode())
+          PY

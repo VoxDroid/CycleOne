@@ -1,0 +1,108 @@
+//
+//  UITestSetup.swift
+//  CycleOne
+//
+
+#if DEBUG
+    import CoreData
+    import Foundation
+
+    /// Puts the app in a known state for UI tests and screenshots. Not part of release builds.
+    enum UITestSetup {
+        enum Argument {
+            static let enabled = "-ui-testing"
+            static let empty = "-ui-testing-empty"
+            static let welcome = "-ui-testing-welcome"
+            static let language = "-ui-testing-language"
+            static let theme = "-ui-testing-theme"
+            static let allSections = "-ui-testing-all-sections"
+            static let locked = "-ui-testing-locked"
+        }
+
+        static func prepare(arguments: [String], defaults: UserDefaults, context: NSManagedObjectContext) {
+            guard arguments.contains(Argument.enabled) else { return }
+
+            func value(after argument: String) -> String? {
+                arguments.firstIndex(of: argument)
+                    .flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
+            }
+
+            for key in defaults.dictionaryRepresentation().keys {
+                defaults.removeObject(forKey: key)
+            }
+            defaults.set(value(after: Argument.language) ?? "en", forKey: AppLanguage.storageKey)
+            defaults.set(value(after: Argument.theme) ?? AppTheme.light.rawValue, forKey: ThemeManager.themeKey)
+            defaults.set(!arguments.contains(Argument.welcome), forKey: AppSettings.Key.onboarding)
+            defaults.set(arguments.contains(Argument.locked), forKey: AppSettings.Key.appLock)
+            defaults.set(TemperatureUnit.celsius.rawValue, forKey: AppSettings.Key.temperatureUnit)
+            if arguments.contains(Argument.allSections) {
+                defaults.set(LogSection.allCases.map(\.rawValue), forKey: AppSettings.Key.sections)
+            }
+
+            let repository = LogRepository(context: context)
+            repository.deleteEverything()
+            if !arguments.contains(Argument.empty), !arguments.contains(Argument.welcome) {
+                repository.save(sampleEntries(today: .today))
+                repository.save(sampleMedication)
+            }
+        }
+
+        static let sampleMedication = MedicationItem(
+            id: UUID(uuid: (1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)),
+            name: "Iron",
+            detail: "65 mg"
+        )
+
+        /// Seven cycles that end twelve days ago, with the ups and downs a real log has.
+        static func sampleEntries(today: CalendarDay) -> [DayEntry] {
+            let lengths = [29, 28, 31, 27, 29, 30]
+            var start = today - (lengths.reduce(0, +) + 11)
+            var entries: [DayEntry] = []
+            for (index, length) in (lengths + [12]).enumerated() {
+                for offset in 0 ..< length {
+                    var entry = DayEntry(day: start + offset)
+                    addPeriod(to: &entry, offset: offset, cycle: index)
+                    addLatePhase(to: &entry, daysLeft: length - offset, isRunning: index == lengths.count)
+                    if index == lengths.count {
+                        entry.temperature = 36.4 + Double(offset % 4) * 0.05
+                        entry.sleepHours = 7 + Double(offset % 3) * 0.5
+                    }
+                    if !entry.isEmpty {
+                        entries.append(entry)
+                    }
+                }
+                start += length
+            }
+            return entries
+        }
+
+        private static func addPeriod(to entry: inout DayEntry, offset: Int, cycle: Int) {
+            let flows: [FlowLevel] = [.medium, .heavy, .medium, .light, .light]
+            guard offset < flows.count - cycle % 2 else { return }
+            entry.flow = flows[offset]
+            entry.pain = max(7 - offset * 2 - cycle % 2, 0)
+            entry.mood = offset < 2 ? .sad : .calm
+            entry.energy = offset < 2 ? .low : .medium
+            if offset < 3 { entry.symptoms.insert("cramps") }
+            if offset == 1 { entry.symptoms.insert("back_pain") }
+            if offset == 0, cycle == 3 { entry.notes = "Started early, stayed home with a hot water bottle." }
+        }
+
+        private static func addLatePhase(to entry: inout DayEntry, daysLeft: Int, isRunning: Bool) {
+            if isRunning {
+                if daysLeft == 1 {
+                    entry.mood = .happy
+                    entry.energy = .high
+                    entry.cervicalFluid = .watery
+                }
+            } else if (2 ... 4).contains(daysLeft) {
+                entry.symptoms.formUnion(["bloating", "irritability"])
+                entry.mood = .anxious
+            } else if daysLeft == 14 {
+                entry.mood = .happy
+                entry.energy = .high
+                entry.ovulationTest = .positive
+            }
+        }
+    }
+#endif

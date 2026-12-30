@@ -2,127 +2,103 @@
 //  PersistenceController.swift
 //  CycleOne
 //
-//  Created by Antigravity on 3/23/26.
-//
 
 import CoreData
 import OSLog
 
-struct PersistenceController {
-    enum StoreLoadResult {
-        case loaded
-        case resetAndRetry(URL)
-        case failed(String)
+/// Opens the Core Data store.
+///
+/// The one rule here: never delete what someone logged. If a store can't be upgraded, its files are moved aside,
+/// kept on the phone, and offered back to the user.
+final class PersistenceController {
+    enum State: Equatable {
+        case ready
+        /// The old store couldn't be read. It was moved to this folder and a new one was opened.
+        case startedFresh(keptAt: URL)
+        case unavailable(String)
     }
 
-    private nonisolated static func fatalModelHandler(_ message: String) -> NSManagedObjectModel {
-        #if DEBUG
-            Logger(subsystem: "com.drei.CycleOne", category: "storage")
-                .error("Persistence model load fallback: \(message)")
-            return NSManagedObjectModel()
-        #else
-            fatalError(message)
-        #endif
+    static let shared = PersistenceController(url: defaultStoreURL)
+
+    static var defaultStoreURL: URL {
+        NSPersistentContainer.defaultDirectoryURL().appendingPathComponent("CycleOne.sqlite")
     }
 
-    private nonisolated static func fatalFailureHandler(_ message: String) {
-        #if DEBUG
-            Logger(subsystem: "com.drei.CycleOne", category: "storage")
-                .error("Persistence store load fallback: \(message)")
-        #else
-            fatalError(message)
-        #endif
-    }
-
-    private nonisolated static func defaultRemoveItem(at url: URL) {
-        try? FileManager.default.removeItem(at: url)
-    }
-
-    static func loadModel(
-        modelURL: URL? = Bundle(for: CycleManager.self)
-            .url(forResource: "CycleOne", withExtension: "momd"),
-        missingResourceHandler: (String) -> NSManagedObjectModel = PersistenceController.fatalModelHandler,
-        invalidModelHandler: (String) -> NSManagedObjectModel = PersistenceController.fatalModelHandler
-    ) -> NSManagedObjectModel {
-        guard let url = modelURL else {
-            return missingResourceHandler("Failed to find CycleOne.momd in app bundle")
-        }
-        guard let model = NSManagedObjectModel(contentsOf: url) else {
-            return invalidModelHandler("Failed to load NSManagedObjectModel from \(url)")
-        }
-        return model
-    }
-
-    static func storeLoadResult(
-        description: NSPersistentStoreDescription,
-        error: Error?
-    ) -> StoreLoadResult {
-        guard let nsError = error as NSError? else {
-            return .loaded
-        }
-
-        if nsError.code == 134_110 || nsError.code == 134_140 {
-            guard let url = description.url else {
-                return .loaded
-            }
-            return .resetAndRetry(url)
-        }
-
-        return .failed("Unresolved error \(nsError), \(nsError.userInfo)")
-    }
-
-    static let model: NSManagedObjectModel = loadModel()
-
-    static let shared = PersistenceController()
+    static let model: NSManagedObjectModel = {
+        let url = Bundle(for: PersistenceController.self).url(forResource: "CycleOne", withExtension: "momd")
+        return url.flatMap(NSManagedObjectModel.init(contentsOf:)) ?? NSManagedObjectModel()
+    }()
 
     let container: NSPersistentContainer
+    private(set) var state: State = .ready
 
-    init(
-        inMemory: Bool = false,
-        loadStores: ((NSPersistentContainer, @escaping (NSPersistentStoreDescription, Error?) -> Void) -> Void)? = nil,
-        failureHandler: @escaping (String) -> Void = PersistenceController.fatalFailureHandler,
-        removeItem: @escaping (URL) -> Void = PersistenceController.defaultRemoveItem
-    ) {
-        container = NSPersistentContainer(name: "CycleOne", managedObjectModel: Self.model)
-        if inMemory {
-            container.persistentStoreDescriptions.first?.url = URL(fileURLWithPath: "/dev/null")
-        }
-        let container = self.container
-        let performLoadStores = loadStores ?? { persistentContainer, completion in
-            persistentContainer.loadPersistentStores(completionHandler: completion)
-        }
-
-        performLoadStores(container) { description, error in
-            switch Self.storeLoadResult(description: description, error: error) {
-            case .loaded:
-                break
-            case let .resetAndRetry(url):
-                removeItem(url)
-                performLoadStores(container) { _, retryError in
-                    if let retryError = retryError as NSError? {
-                        failureHandler("Failed to load store after reset: \(retryError)")
-                    }
-                }
-            case let .failed(message):
-                failureHandler(message)
-            }
-        }
-        container.viewContext.automaticallyMergesChangesFromParent = true
-        container.viewContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+    var context: NSManagedObjectContext {
+        container.viewContext
     }
 
-    func save(
-        context overrideContext: NSManagedObjectContext? = nil,
-        failureHandler: (String) -> Void = PersistenceController.fatalFailureHandler
-    ) {
-        let context = overrideContext ?? container.viewContext
-        if context.hasChanges {
-            do {
-                try context.save()
-            } catch {
-                let nsError = error as NSError
-                failureHandler("Unresolved error \(nsError), \(nsError.userInfo)")
-            }
+    /// Pass `nil` for a store that lives only in memory.
+    init(url: URL?) {
+        container = NSPersistentContainer(name: "CycleOne", managedObjectModel: Self.model)
+        let description = NSPersistentStoreDescription(url: url ?? URL(fileURLWithPath: "/dev/null"))
+        description.shouldMigrateStoreAutomatically = true
+        description.shouldInferMappingModelAutomatically = true
+        container.persistentStoreDescriptions = [description]
+        container.viewContext.mergePolicy = NSMergePolicy(merge: .mergeByPropertyObjectTrumpMergePolicyType)
+        state = open(url)
+    }
+
+    private func open(_ url: URL?) -> State {
+        guard let error = load() else { return .ready }
+        Logger.storage.error("Store failed to open: \(error.localizedDescription)")
+
+        guard let url, Self.isUnreadable(error), let kept = Self.moveAside(url) else {
+            return .unavailable(error.localizedDescription)
         }
+        if let retryError = load() {
+            return .unavailable(retryError.localizedDescription)
+        }
+        return .startedFresh(keptAt: kept)
+    }
+
+    /// Stores load synchronously, so the error is known when this returns.
+    private func load() -> NSError? {
+        var failure: NSError?
+        container.loadPersistentStores { _, error in
+            failure = error as NSError?
+        }
+        return failure
+    }
+
+    /// True for a store that will never open, false for trouble that may pass, such as a full disk.
+    static func isUnreadable(_ error: NSError) -> Bool {
+        let codes = [
+            NSPersistentStoreIncompatibleVersionHashError,
+            NSMigrationError,
+            NSMigrationMissingSourceModelError,
+            NSMigrationMissingMappingModelError,
+            NSInferredMappingModelError,
+            NSFileReadCorruptFileError,
+        ]
+        let isDamagedDatabase = error.userInfo[NSSQLiteErrorDomain] as? Int == 26
+        return codes.contains(error.code) || isDamagedDatabase
+    }
+
+    /// Moves the database and its side files into a dated folder next to it.
+    static func moveAside(_ url: URL, now: Date = Date()) -> URL? {
+        let manager = FileManager.default
+        let stamp = Int(now.timeIntervalSince1970)
+        let folder = url.deletingLastPathComponent().appendingPathComponent("CycleOne-kept-\(stamp)")
+        do {
+            try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+            try manager.moveItem(at: url, to: folder.appendingPathComponent(url.lastPathComponent))
+        } catch {
+            Logger.storage.error("Couldn't move the old store aside: \(error.localizedDescription)")
+            return nil
+        }
+        for suffix in ["-wal", "-shm"] {
+            let side = URL(fileURLWithPath: url.path + suffix)
+            try? manager.moveItem(at: side, to: folder.appendingPathComponent(side.lastPathComponent))
+        }
+        return folder
     }
 }
