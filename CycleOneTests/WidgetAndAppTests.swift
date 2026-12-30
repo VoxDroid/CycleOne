@@ -217,6 +217,37 @@ final class RootViewTests: XCTestCase {
         self.window = window
     }
 
+    /// What a screen looks like after it has settled.
+    private func picture(of view: some View) throws -> Data {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(
+            rootView: view.environmentObject(world.store).environmentObject(world.settings)
+        )
+        window.makeKeyAndVisible()
+        self.window = window
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        window.isHidden = true
+        return try XCTUnwrap(image.pngData())
+    }
+
+    func testRestoringAppearsOnceAFileIsPicked() throws {
+        let model = BackupModel()
+        let before = try picture(of: BackupView(model: model))
+        try model.receive(.success(ExportService.write("anything", name: "CycleOneTests.txt")))
+        XCTAssertNotEqual(try picture(of: BackupView(model: model)), before)
+    }
+
+    func testRefusedNotificationsAreExplained() throws {
+        XCTAssertNotEqual(
+            try picture(of: ReminderSettingsView(isDenied: true)),
+            try picture(of: ReminderSettingsView())
+        )
+    }
+
     private func wait(until condition: @escaping () -> Bool) {
         let done = expectation(for: NSPredicate { _, _ in condition() }, evaluatedWith: nil)
         wait(for: [done], timeout: 10)
