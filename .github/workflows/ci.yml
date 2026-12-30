@@ -34,7 +34,9 @@ jobs:
           done
 
       - name: Build
+        timeout-minutes: 7
         run: |
+          (sleep 300; ps -Ao etime,time,args | grep swift-frontend | grep -v grep | cut -c1-400) &
           set -o pipefail
           xcodebuild build-for-testing \
             -project CycleOne.xcodeproj \
@@ -42,6 +44,10 @@ jobs:
             -destination "platform=iOS Simulator,name=$SIM_NAME" \
             -derivedDataPath build/deriveddata \
             -enableCodeCoverage YES 2>&1 | tee build.log | grep -E "error:|warning: .*(will never|unused|deprecated|main actor)|BUILD" | sort -u
+
+      - name: Why the build stopped
+        if: failure() || cancelled()
+        run: tail -c 5000 build.log
 
       - name: Test
         run: |
