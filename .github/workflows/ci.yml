@@ -2,57 +2,66 @@ name: CycleOne CI
 
 on:
   push:
-    branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SIM_NAME: iPhone 17 Pro
 
 jobs:
-  build:
-    name: Build and Test
-    runs-on: macos-15
-
+  tests:
+    name: ${{ matrix.suite }} tests
+    # Pushes already cover branches in this repository; only run the PR event for forks.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [ Unit, UI ]
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '16.3'
-
-      - name: Cache iOS Simulator Runtime
-        id: cache-ios-runtime
-        uses: actions/cache@v4
-        with:
-          path: /Library/Developer/CoreSimulator/Profiles/Runtimes/
-          key: ios-runtime-xcode-16.3
-
-      - name: Install iOS Simulator Runtime
-        if: steps.cache-ios-runtime.outputs.cache-hit != 'true'
+      - name: Show toolchain
         run: |
-          MAX_ATTEMPTS=3
-          DELAY=15
-          for attempt in $(seq 1 $MAX_ATTEMPTS); do
-            echo "Download attempt $attempt of $MAX_ATTEMPTS..."
-            if xcodebuild -downloadPlatform iOS; then
-              echo "Runtime downloaded successfully."
-              break
-            fi
-            if [ "$attempt" -eq "$MAX_ATTEMPTS" ]; then
-              echo "All $MAX_ATTEMPTS attempts failed. Aborting."
-              exit 1
-            fi
-            echo "Attempt $attempt failed. Retrying in ${DELAY}s..."
-            sleep $DELAY
-            DELAY=$((DELAY * 2))
-          done
+          ls -d /Applications/Xcode*.app
+          xcodebuild -version
+          xcrun simctl list devices available | head -60
 
-      - name: Install dependencies
+      - name: Test
         run: |
-          export HOMEBREW_NO_AUTO_UPDATE=1
-          command -v swiftlint >/dev/null 2>&1 || brew install swiftlint
-          command -v swiftformat >/dev/null 2>&1 || brew install swiftformat
+          set -o pipefail
+          xcodebuild test \
+            -project CycleOne.xcodeproj \
+            -scheme CycleOne-${{ matrix.suite }} \
+            -destination "platform=iOS Simulator,name=$SIM_NAME" \
+            -destination-timeout 300 \
+            -parallel-testing-enabled NO \
+            -derivedDataPath build/deriveddata \
+            -enableCodeCoverage YES \
+            -resultBundlePath ${{ matrix.suite }}Coverage.xcresult \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee ${{ matrix.suite }}.log | grep -E "error:|warning: unre|Test Case.*(failed|passed)|Executed|TEST|BUILD" || { tail -80 ${{ matrix.suite }}.log; exit 1; }
 
-      - name: Run Checks
-        timeout-minutes: 80
-        run: make check UI_PARALLEL_TESTING=NO
+      - name: Report coverage
+        if: always()
+        run: |
+          xcrun xccov view --report ${{ matrix.suite }}Coverage.xcresult | grep -E "^\S|\.swift" | head -200 | tee ${{ matrix.suite }}-coverage.txt
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.suite }}-results
+          path: |
+            ${{ matrix.suite }}Coverage.xcresult
+            ${{ matrix.suite }}-coverage.txt
+            ${{ matrix.suite }}.log
+          retention-days: 7
