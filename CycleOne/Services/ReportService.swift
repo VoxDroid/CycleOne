@@ -52,7 +52,7 @@ struct ReportContent: Equatable {
             let pain = entries.values.filter { cycle.contains($0.day) }.map(\.pain).max() ?? 0
             return Row(cells: [
                 cycle.start.mediumText,
-                cycle.length.map(L10n.days) ?? L10n.string("report.running"),
+                cycle.length.map { L10n.days($0) } ?? L10n.string("report.running"),
                 L10n.days(cycle.periodLength),
                 pain == 0 ? "–" : "\(pain)/10",
             ])

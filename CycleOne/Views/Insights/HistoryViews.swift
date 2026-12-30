@@ -46,7 +46,7 @@ struct CycleRow: View {
                 Text(cycle.start.mediumText)
                     .font(.headline)
                 Spacer()
-                Text(cycle.length.map(L10n.days) ?? L10n["history.current"])
+                Text(cycle.length.map { L10n.days($0) } ?? L10n["history.current"])
                     .foregroundStyle(Palette.inkSoft)
             }
             // The bar compares lengths at a glance: rose for the period, teal for the rest.
@@ -82,7 +82,7 @@ struct CycleDetailView: View {
         List {
             if let cycle = store.cycle(containing: start) {
                 Section {
-                    fact(L10n["report.cycle"], cycle.length.map(L10n.days) ?? L10n["history.current"])
+                    fact(L10n["report.cycle"], cycle.length.map { L10n.days($0) } ?? L10n["history.current"])
                     fact(L10n["report.period"], L10n.days(cycle.periodLength))
                     if !cycle.bleedingBetweenPeriods.isEmpty {
                         fact(
