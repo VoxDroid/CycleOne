@@ -33,7 +33,7 @@ struct CycleDial: View {
                 let size = min(proxy.size.width, proxy.size.height)
                 ZStack {
                     CycleRing(model: ring, markedOffset: offset)
-                        .contentShape(RibbonShape(from: 0, to: 1, halfWidth: { _ in 10 }))
+                        .contentShape(RibbonShape(from: 0, to: 1, outerRadius: 56, halfWidth: { _ in 11 }))
                         .highPriorityGesture(
                             DragGesture(minimumDistance: 3).onChanged { look(at: $0.location, size: size) }
                         )

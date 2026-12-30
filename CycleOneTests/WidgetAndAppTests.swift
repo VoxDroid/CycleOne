@@ -40,11 +40,16 @@ final class RingTests: XCTestCase {
         XCTAssertEqual(RingModel(length: 3, periodLength: 9).periodEndFraction, 1)
     }
 
+    func testTheMarkerSitsOnTheLine() {
+        XCTAssertEqual(ring.markerRadius(at: 0), RingStyle.outerRadius - RingStyle.thick)
+        XCTAssertEqual(ring.markerRadius(at: 0.95), RingStyle.outerRadius - RingStyle.thin)
+    }
+
     func testTheBandStaysInsideItsSquare() {
         let square = CGRect(x: 0, y: 0, width: 200, height: 200)
         let path = RibbonShape(from: 0, to: 1, halfWidth: { _ in RingStyle.thick }).path(in: square)
         XCTAssertTrue(square.insetBy(dx: -0.01, dy: -0.01).contains(path.boundingRect))
-        XCTAssertGreaterThan(path.boundingRect.width, 198)
+        XCTAssertEqual(path.boundingRect.width, RingStyle.outerRadius * 4, accuracy: 0.1)
     }
 }
 
