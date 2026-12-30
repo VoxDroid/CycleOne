@@ -114,10 +114,10 @@ final class SettingsTests: XCTestCase {
     /// WCAG contrast of two colors in one appearance.
     private func contrast(_ first: Color, _ second: Color, _ style: UIUserInterfaceStyle) -> Double {
         func luminance(_ color: Color) -> Double {
-            var parts: [CGFloat] = [0, 0, 0, 0]
+            var (red, green, blue): (CGFloat, CGFloat, CGFloat) = (0, 0, 0)
             UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
-                .getRed(&parts[0], green: &parts[1], blue: &parts[2], alpha: &parts[3])
-            let linear = parts.prefix(3).map { part -> Double in
+                .getRed(&red, green: &green, blue: &blue, alpha: nil)
+            let linear = [red, green, blue].map { part -> Double in
                 part <= 0.04045 ? part / 12.92 : pow((part + 0.055) / 1.055, 2.4)
             }
             return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
