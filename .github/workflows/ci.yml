@@ -17,34 +17,80 @@ env:
   SIM_NAME: iPhone 17 Pro
 
 jobs:
-  tests:
-    name: ${{ matrix.suite }} tests
+  unit:
+    name: Unit tests
     # Pushes already cover branches in this repository; only run the PR event for forks.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start the simulator
+        run: |
+          for attempt in 1 2 3 4 5; do
+            xcrun simctl boot "$SIM_NAME" && break
+            sleep 10
+          done
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project CycleOne.xcodeproj \
+            -scheme CycleOne-Unit \
+            -destination "platform=iOS Simulator,name=$SIM_NAME" \
+            -derivedDataPath build/deriveddata \
+            -enableCodeCoverage YES 2>&1 | tee build.log | grep -E "error:|warning: .*(will never|unused|deprecated|main actor)|BUILD" | sort -u
+
+      - name: Test
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project CycleOne.xcodeproj \
+            -scheme CycleOne-Unit \
+            -destination "platform=iOS Simulator,name=$SIM_NAME" \
+            -parallel-testing-enabled NO \
+            -derivedDataPath build/deriveddata \
+            -enableCodeCoverage YES \
+            -resultBundlePath UnitCoverage.xcresult 2>&1 | tee test.log | grep -E "error:|Fatal|Test [Cc]ase.*(failed|passed)|Executed|TEST" | cut -c1-600
+
+      - name: Report coverage
+        if: always()
+        run: |
+          [ -d UnitCoverage.xcresult ] || exit 0
+          xcrun xccov view --report UnitCoverage.xcresult | grep -E "^\S|\.swift" | cut -c1-200 | grep -vE "XCTest|Tests"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-Unit
+          path: UnitCoverage.xcresult
+          if-no-files-found: ignore
+
+  ui:
+    name: UI tests, ${{ matrix.suite }}
+    # No point in half an hour of UI tests while the quick ones fail.
+    needs: unit
     runs-on: macos-26
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
-          - suite: Unit
-            scheme: CycleOne-Unit
           - suite: UI-1
-            scheme: CycleOne-UI
             filter: >-
               -only-testing:CycleOneUITests/TodayTests
               -only-testing:CycleOneUITests/LogTests
               -only-testing:CycleOneUITests/CalendarTests
-          # Whatever the first one doesn't name, so a new file can't be forgotten.
+          # Whatever the others don't name, so a new file can't be forgotten.
           - suite: UI-2
-            scheme: CycleOne-UI
             filter: >-
               -skip-testing:CycleOneUITests/TodayTests
               -skip-testing:CycleOneUITests/LogTests
               -skip-testing:CycleOneUITests/CalendarTests
               -skip-testing:CycleOneUITests/ScreenshotTour
           - suite: Tour
-            scheme: CycleOne-UI
             filter: -only-testing:CycleOneUITests/ScreenshotTour
     steps:
       - uses: actions/checkout@v4
@@ -61,7 +107,7 @@ jobs:
           set -o pipefail
           xcodebuild build-for-testing \
             -project CycleOne.xcodeproj \
-            -scheme ${{ matrix.scheme }} \
+            -scheme CycleOne-UI \
             -destination "platform=iOS Simulator,name=$SIM_NAME" \
             -derivedDataPath build/deriveddata \
             -enableCodeCoverage YES 2>&1 | tee build.log | grep -E "error:|warning: .*(will never|unused|deprecated|main actor)|BUILD" | sort -u
@@ -71,7 +117,7 @@ jobs:
           set -o pipefail
           xcodebuild test-without-building \
             -project CycleOne.xcodeproj \
-            -scheme ${{ matrix.scheme }} \
+            -scheme CycleOne-UI \
             -destination "platform=iOS Simulator,name=$SIM_NAME" \
             ${{ matrix.filter }} \
             -parallel-testing-enabled NO \
@@ -93,7 +139,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Pictures
-        if: always() && matrix.suite != 'Unit'
+        if: always()
         run: |
           [ -d ${{ matrix.suite }}Coverage.xcresult ] || exit 0
           xcrun xcresulttool export attachments --path ${{ matrix.suite }}Coverage.xcresult --output-path shots
@@ -126,8 +172,8 @@ jobs:
 
   coverage:
     name: Merged coverage
-    needs: tests
-    if: always()
+    needs: ui
+    if: always() && needs.ui.result != 'skipped'
     runs-on: macos-26
     timeout-minutes: 20
     steps:
