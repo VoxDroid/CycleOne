@@ -17,6 +17,7 @@
             static let theme = "-ui-testing-theme"
             static let allSections = "-ui-testing-all-sections"
             static let locked = "-ui-testing-locked"
+            static let unusual = "-ui-testing-unusual"
         }
 
         static func prepare(arguments: [String], defaults: UserDefaults, context: NSManagedObjectContext) {
@@ -42,7 +43,8 @@
             let repository = LogRepository(context: context)
             repository.deleteEverything()
             if !arguments.contains(Argument.empty), !arguments.contains(Argument.welcome) {
-                repository.save(sampleEntries(today: .today))
+                let isUnusual = arguments.contains(Argument.unusual)
+                repository.save(isUnusual ? unusualEntries(today: .today) : sampleEntries(today: .today))
                 repository.save(sampleMedication)
             }
         }
@@ -76,6 +78,25 @@
             return entries
         }
 
+        /// Cycles that vary a lot, long and painful periods, bleeding in between, and a clear rise in temperature.
+        static func unusualEntries(today: CalendarDay) -> [DayEntry] {
+            let lengths = [19, 38, 20, 40, 19, 37]
+            let temperatures = [36.3, 36.4, 36.3, 36.35, 36.3, 36.4, 36.7, 36.75, 36.7]
+            var start = today - (lengths.reduce(0, +) + 20)
+            var entries: [DayEntry] = []
+            for length in lengths + [21] {
+                entries += (0 ..< 8).map { offset in
+                    DayEntry(day: start + offset, flow: .medium, pain: offset == 0 ? 9 : 2)
+                }
+                entries.append(DayEntry(day: start + 12, flow: .light))
+                start += length
+            }
+            let firstReading = today - (temperatures.count - 1)
+            return entries.filter { $0.day < firstReading } + temperatures.enumerated().map { index, value in
+                DayEntry(day: firstReading + index, temperature: value)
+            }
+        }
+
         private static func addPeriod(to entry: inout DayEntry, offset: Int, cycle: Int) {
             let flows: [FlowLevel] = [.medium, .heavy, .medium, .light, .light]
             guard offset < flows.count - cycle % 2 else { return }
@@ -98,6 +119,8 @@
             } else if (2 ... 4).contains(daysLeft) {
                 entry.symptoms.formUnion(["bloating", "irritability"])
                 entry.mood = .anxious
+            } else if daysLeft == 17 {
+                entry.symptoms.insert("headache")
             } else if daysLeft == 14 {
                 entry.mood = .happy
                 entry.energy = .high

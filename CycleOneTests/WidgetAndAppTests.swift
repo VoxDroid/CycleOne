@@ -287,6 +287,18 @@ final class UITestSetupTests: XCTestCase {
         XCTAssertTrue(AppSettings(defaults: world.defaults).hasSeenOnboarding)
     }
 
+    func testTheUnusualLogBringsUpEveryKindOfNoteButOne() {
+        prepare("-ui-testing", "-ui-testing-unusual")
+        let entries = world.repository.entries()
+        let cycles = CycleEngine.cycles(from: entries.values.map(\.observation))
+        XCTAssertEqual(cycles.compactMap(\.length), [19, 38, 20, 40, 19, 37])
+        let notes = HealthNote.notes(for: cycles, entries: entries, today: .today)
+        XCTAssertEqual(notes, [
+            .shortCycles(count: 3), .longCycles(count: 3), .variableCycles(difference: 21),
+            .longPeriods(count: 6), .bleedingBetweenPeriods(count: 6), .severePain(days: 3),
+        ])
+    }
+
     func testEmptyWelcomeAndLockedStarts() {
         prepare("-ui-testing", "-ui-testing-empty", "-ui-testing-locked", "-ui-testing-language")
         XCTAssertTrue(world.repository.entries().isEmpty)

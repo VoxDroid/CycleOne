@@ -8,7 +8,7 @@ import SwiftUI
 struct ReminderSettingsView: View {
     @EnvironmentObject private var store: CycleStore
     @EnvironmentObject private var settings: AppSettings
-    @State private var isDenied = false
+    @State var isDenied = false
 
     var body: some View {
         Form {

@@ -104,15 +104,8 @@ struct TemperatureSection: View {
     }
 }
 
-/// Marks day 1 and the end of each week, which is how people count a cycle.
-struct WeekMarks: AxisContent {
-    var body: some AxisContent {
-        AxisMarks(values: [1, 7, 14, 21, 28, 35, 42]) {
-            AxisGridLine()
-            AxisValueLabel()
-        }
-    }
-}
+/// Day 1 and the end of each week, which is how people count a cycle.
+private let weekMarks = [1, 7, 14, 21, 28, 35, 42]
 
 struct TemperatureChart: View {
     let points: [(day: Int, celsius: Double)]
@@ -145,7 +138,7 @@ struct TemperatureChart: View {
         }
         .chartYScale(domain: low ... high)
         .chartXScale(domain: 0.5 ... Double(max(points.map(\.day).max() ?? 1, 14)) + 0.5)
-        .chartXAxis { WeekMarks() }
+        .chartXAxis { AxisMarks(values: weekMarks) }
         .frame(height: 180)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
@@ -232,7 +225,7 @@ struct PainChart: View {
                 }
                 .chartYScale(domain: 0 ... 10)
                 .chartXScale(domain: 0.5 ... Double(length) + 0.5)
-                .chartXAxis { WeekMarks() }
+                .chartXAxis { AxisMarks(values: weekMarks) }
                 .chartYAxis { AxisMarks(position: .leading, values: [0, 5, 10]) }
                 .frame(height: 150)
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)

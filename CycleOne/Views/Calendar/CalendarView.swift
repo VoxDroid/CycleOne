@@ -214,7 +214,7 @@ struct DaySummary: View {
             case .cervicalFluid: entry.cervicalFluid?.title
             case .ovulationTest: entry.ovulationTest?.title
             case .intimacy: entry.intimacy?.title
-            case .sleep: entry.sleepHours.map(L10n.hours)
+            case .sleep: entry.sleepHours.map { L10n.hours($0) }
             case .notes: entry.notes
             }
             return value.map { DayFact(section: section, value: $0) }

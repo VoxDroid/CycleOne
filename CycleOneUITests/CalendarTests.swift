@@ -61,6 +61,17 @@ final class CalendarTests: AppTestCase {
         XCTAssertTrue(element("Day_\(day(-11))").label.contains("Period"))
     }
 
+    func testComingDaysSayWhatIsLikely() {
+        // Day 16 of the sample log, counting back 14 days from the next period.
+        openMonth(of: 4)
+        XCTAssertTrue(element("Day_\(day(4))").label.contains("Likely ovulation"))
+        press("Day_\(day(4))")
+        XCTAssertFalse(element("Calendar_LogButton").exists)
+        openMonth(of: 18)
+        press("Day_\(day(18))")
+        see(app.staticTexts["Likely period"].firstMatch)
+    }
+
     func testMarkingAndClearingPeriodDays() {
         element("Calendar_EditPeriod").tap()
         see(element("PeriodPicker_Save"))
@@ -89,7 +100,7 @@ final class CalendarTests: AppTestCase {
 
     private func openMonth(of offset: Int) {
         if !element("Day_\(day(offset))").exists {
-            element("Calendar_Previous").tap()
+            element(offset < 0 ? "Calendar_Previous" : "Calendar_Next").tap()
         }
         see(element("Day_\(day(offset))"))
     }
