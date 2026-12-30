@@ -38,7 +38,6 @@ struct WelcomeView: View {
                 .readableWidth()
         }
         .paperBackground()
-        .accessibilityIdentifier("WelcomeRoot")
     }
 
     private var hello: some View {

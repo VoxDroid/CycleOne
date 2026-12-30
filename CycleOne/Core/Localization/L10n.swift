@@ -42,8 +42,19 @@ enum L10n {
         AppLanguage.currentSelection().locale
     }
 
-    static func number(_ value: Double, decimals: Int = 1) -> String {
+    static func number(_ value: Double, decimals: Int) -> String {
         value.formatted(.number.precision(.fractionLength(decimals)).locale(locale))
+    }
+
+    /// "7 hours", "7.5 hours".
+    static func hours(_ value: Double) -> String {
+        format("log.sleep_hours", value.formatted(.number.precision(.fractionLength(0 ... 1)).locale(locale)))
+    }
+
+    /// Puts sentences in a row. Japanese and Chinese don't leave a space between them.
+    static func paragraph(_ sentences: [String]) -> String {
+        let language = locale.language.languageCode?.identifier ?? ""
+        return sentences.joined(separator: ["ja", "zh"].contains(language) ? "" : " ")
     }
 }
 
@@ -68,6 +79,10 @@ extension ClosedRange<CalendarDay> {
     /// "3 – 9 Jan", joined the way the language joins ranges.
     var text: String {
         guard lowerBound != upperBound else { return lowerBound.shortText }
+        // The formatter adds both years when they differ, and near New Year nobody needs them.
+        guard lowerBound.components.year == upperBound.components.year else {
+            return lowerBound.shortText + " – " + upperBound.shortText
+        }
         let formatter = DateIntervalFormatter()
         formatter.locale = L10n.locale
         formatter.dateTemplate = "MMMd"

@@ -205,7 +205,7 @@ struct SleepStepper: View {
 
     var body: some View {
         Stepper {
-            Text(hours.map { L10n.format("log.sleep_hours", L10n.number($0)) } ?? L10n["log.not_logged"])
+            Text(hours.map(L10n.hours) ?? L10n["log.not_logged"])
                 .foregroundStyle(hours == nil ? Palette.inkSoft : Palette.ink)
         } onIncrement: {
             hours = Self.changed(hours, by: 0.5)

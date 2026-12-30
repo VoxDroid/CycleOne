@@ -87,6 +87,17 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
+    func testSentencesInARow() {
+        XCTAssertEqual(L10n.paragraph(["One.", "Two."]), "One. Two.")
+        L10nTesting.use(.chineseSimplified)
+        XCTAssertEqual(L10n.paragraph(["一。", "二。"]), "一。二。")
+    }
+
+    func testHours() {
+        XCTAssertEqual(L10n.hours(7), "7 hours")
+        XCTAssertEqual(L10n.hours(7.5), "7.5 hours")
+    }
+
     func testPlurals() {
         XCTAssertEqual(L10n.days(1), "1 day")
         XCTAssertEqual(L10n.days(2), "2 days")
@@ -107,6 +118,7 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual((day ... day).text, "Dec 31")
         XCTAssertTrue((day - 5 ... day).text.hasPrefix("Dec 26"))
         XCTAssertTrue((day - 5 ... day).text.hasSuffix("31"))
+        XCTAssertEqual((day - 1 ... day + 3).text, "Dec 30 – Jan 3")
         XCTAssertEqual(CalendarMonth(containing: day).title, "December 2026")
         XCTAssertEqual(CalendarMonth(containing: day).shortName, "Dec")
         L10nTesting.use(.japanese)

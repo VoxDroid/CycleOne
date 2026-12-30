@@ -46,13 +46,14 @@ class AppTestCase: XCTestCase {
     }
 
     /// Scrolls until the element can be pressed, and is clear of the bars at the edges.
+    /// Rows that are off the screen may not exist yet, so it looks further down first and then all the way up.
     func scroll(to element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        let screen = app.windows.firstMatch.frame
-        for _ in 0 ..< 14 {
-            if element.exists, element.isHittable, element.frame.midY < screen.height - 110 { return }
-            let isAbove = element.exists && element.frame.midY < 110
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: isAbove ? 0.35 : 0.65))
-            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: isAbove ? 0.65 : 0.35))
+        let height = app.windows.firstMatch.frame.height
+        for attempt in 0 ..< 24 {
+            if element.exists, element.isHittable, element.frame.midY < height - 110 { return }
+            let goesUp = element.exists && !element.frame.isEmpty ? element.frame.midY < 110 : attempt >= 9
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: goesUp ? 0.35 : 0.65))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: goesUp ? 0.65 : 0.35))
             start.press(forDuration: 0.02, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0.1)
         }
         XCTAssertTrue(element.exists && element.isHittable, "\(element) can't be reached", file: file, line: line)

@@ -99,8 +99,12 @@ final class ScreenLogicTests: XCTestCase {
         XCTAssertEqual(facts.count, LogSection.allCases.count)
         XCTAssertEqual(facts.map(\.value), [
             "Light", "5 of 10, moderate", "Neutral", "Normal", "Acne and Cramps", "98.60 °F",
-            "Like egg white", "Positive", "Sex, protected", "7.5 hours", "Hi",
+            "Like egg white", "Positive", "With protection", "7.5 hours", "Hi",
         ])
+        XCTAssertEqual(
+            facts.prefix(5).map(\.shortText),
+            ["Flow: Light", "Pain: 5 of 10, moderate", "Neutral", "Energy: Normal", "Acne and Cramps"]
+        )
         XCTAssertTrue(DaySummary.facts(for: DayEntry(day: today), in: world.store).isEmpty)
     }
 

@@ -30,7 +30,8 @@ struct InsightsView: View {
                                 entries: store.entries,
                                 cycles: store.cycles,
                                 length: store.statistics.cycleLength
-                            )
+                            ),
+                            length: store.statistics.cycleLength
                         )
                         MoodSection(counts: PatternFinder.moodCounts(entries: store.entries))
                         links
@@ -152,7 +153,7 @@ struct AverageSummary: View {
         if !statistics.skippedLengths.isEmpty {
             sentences.append(L10n.counted("insights.skipped", statistics.skippedLengths.count))
         }
-        return sentences.joined(separator: " ")
+        return L10n.paragraph(sentences)
     }
 }
 

@@ -41,8 +41,8 @@
 "ovulation_test.negative" = "陰性";
 "ovulation_test.positive" = "陽性";
 
-"intimacy.protected" = "性行為，有保護措施";
-"intimacy.unprotected" = "性行為，無保護措施";
+"intimacy.protected" = "有保護措施";
+"intimacy.unprotected" = "無保護措施";
 "intimacy.solo" = "獨自";
 
 "pain.none" = "不痛";

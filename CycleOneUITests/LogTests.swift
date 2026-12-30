@@ -32,13 +32,13 @@ final class LogTests: AppTestCase {
         step("Log_Sleep", up: true)
         step("Log_Sleep", up: true)
         step("Log_Sleep", up: false)
-        see(text(containing: "7.0 hours"))
+        see(text(containing: "7 hours"))
         type("Rainy", into: "Log_Notes")
         element("Log_DoneButton").tap()
 
         open(.calendar)
         for words in [
-            "Light", ", severe", "Calm", "Low", "Cramps", "36.60", "Creamy", "Negative", "Solo", "7.0 hours", "Rainy",
+            "Light", ", severe", "Calm", "Low", "Cramps", "36.60", "Creamy", "Negative", "Solo", "7 hours", "Rainy",
         ] {
             let found = text(containing: words)
             scroll(to: found)

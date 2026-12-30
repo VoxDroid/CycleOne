@@ -13,6 +13,7 @@ struct CycleDial: View {
     /// Counted from 0 at the start of the cycle. `nil` shows today.
     @State var lookedAt: Int?
     @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 58
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var todayOffset: Int {
         store.today - cycle.start
@@ -27,20 +28,27 @@ struct CycleDial: View {
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            let size = min(proxy.size.width, proxy.size.height)
-            ZStack {
-                CycleRing(model: ring, markedOffset: offset)
-                    .contentShape(RibbonShape(from: 0, to: 1, halfWidth: { _ in 10 }))
-                    .highPriorityGesture(
-                        DragGesture(minimumDistance: 3).onChanged { look(at: $0.location, size: size) }
-                    )
-                words
+        VStack(spacing: 12) {
+            GeometryReader { proxy in
+                let size = min(proxy.size.width, proxy.size.height)
+                ZStack {
+                    CycleRing(model: ring, markedOffset: offset)
+                        .contentShape(RibbonShape(from: 0, to: 1, halfWidth: { _ in 10 }))
+                        .highPriorityGesture(
+                            DragGesture(minimumDistance: 3).onChanged { look(at: $0.location, size: size) }
+                        )
+                    VStack(spacing: 2) {
+                        number
+                        if !typeSize.isAccessibilitySize { sentences }
+                    }
                     .frame(width: size * 0.7)
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height)
             }
-            .frame(width: proxy.size.width, height: proxy.size.height)
+            .aspectRatio(1, contentMode: .fit)
+            // The largest text sizes don't fit inside the ring.
+            if typeSize.isAccessibilitySize { sentences }
         }
-        .aspectRatio(1, contentMode: .fit)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.spokenText(for: day, in: store, cycle: cycle))
         .accessibilityHint(L10n["today.dial_hint"])
@@ -48,16 +56,20 @@ struct CycleDial: View {
         .accessibilityAdjustableAction(step)
     }
 
-    private var words: some View {
+    @ViewBuilder
+    private var number: some View {
+        Text(L10n["today.day"])
+            .font(.subheadline)
+            .foregroundStyle(Palette.inkSoft)
+        Text("\(offset + 1)")
+            .font(.system(size: min(numberSize, 90), weight: .bold))
+            .monospacedDigit()
+            .foregroundStyle(Palette.ink)
+            .contentTransition(.numericText())
+    }
+
+    private var sentences: some View {
         VStack(spacing: 2) {
-            Text(L10n["today.day"])
-                .font(.subheadline)
-                .foregroundStyle(Palette.inkSoft)
-            Text("\(offset + 1)")
-                .font(.system(size: min(numberSize, 90), weight: .bold))
-                .monospacedDigit()
-                .foregroundStyle(Palette.ink)
-                .contentTransition(.numericText())
             if let phase = store.phase(on: day), store.settings.showsFertility || phase == .period {
                 Text(phase.title)
                     .font(.headline)
@@ -66,7 +78,6 @@ struct CycleDial: View {
             Text(lookedAt == nil ? CycleSummary.countdown(on: store.today, in: store) : day.longText)
                 .font(.subheadline)
                 .foregroundStyle(Palette.inkSoft)
-                .multilineTextAlignment(.center)
             if lookedAt != nil {
                 Button(L10n["today.back_to_today"]) {
                     withAnimation(.snappy) { lookedAt = nil }
@@ -76,6 +87,7 @@ struct CycleDial: View {
                 .accessibilityIdentifier("Dial_BackToToday")
             }
         }
+        .multilineTextAlignment(.center)
         .minimumScaleFactor(0.6)
     }
 

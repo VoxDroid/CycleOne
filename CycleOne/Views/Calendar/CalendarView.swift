@@ -85,6 +85,7 @@ struct CalendarView: View {
 struct CalendarLegend: View {
     let showsPredictions: Bool
     let showsFertility: Bool
+    var showsLogged = true
 
     var body: some View {
         WrapLayout(spacing: 14) {
@@ -98,8 +99,10 @@ struct CalendarLegend: View {
                     }
                 }
             }
-            item(L10n["calendar.logged"]) {
-                Capsule().fill(Palette.inkSoft).frame(width: 8, height: 3)
+            if showsLogged {
+                item(L10n["calendar.logged"]) {
+                    Capsule().fill(Palette.inkSoft).frame(width: 8, height: 3)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -115,6 +118,28 @@ struct CalendarLegend: View {
                 .foregroundStyle(Palette.inkSoft)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// One thing logged on a day, in words.
+struct DayFact: Equatable, Identifiable {
+    let section: LogSection
+    let value: String
+
+    var id: LogSection {
+        section
+    }
+
+    var label: String {
+        section.title
+    }
+
+    /// For a line without room for labels: "Pain: 7 of 10, severe", but "Cramps" speaks for itself.
+    var shortText: String {
+        switch section {
+        case .mood, .symptoms, .temperature, .notes: value
+        default: label + ": " + value
+        }
     }
 }
 
@@ -140,7 +165,7 @@ struct DaySummary: View {
                             .foregroundStyle(Palette.inkSoft)
                     }
                 }
-                ForEach(facts, id: \.label) { fact in
+                ForEach(facts) { fact in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(fact.label)
                             .font(.caption)
@@ -161,7 +186,7 @@ struct DaySummary: View {
         }
     }
 
-    /// "Day 12, luteal phase", or what is expected on a day still to come.
+    /// "Day 12 · luteal phase", or what is expected on a day still to come.
     private var positionText: String? {
         if store.isPredictedPeriod(day) {
             return L10n["calendar.predicted"]
@@ -173,10 +198,10 @@ struct DaySummary: View {
         }
         let position = L10n.format("today.cycle_day", cycle.cycleDay(of: day))
         guard let phase = store.phase(on: day), settings.showsFertility || phase == .period else { return position }
-        return position + ", " + phase.title.lowercased(with: L10n.locale)
+        return position + " · " + phase.title.lowercased(with: L10n.locale)
     }
 
-    static func facts(for entry: DayEntry, in store: CycleStore) -> [(label: String, value: String)] {
+    static func facts(for entry: DayEntry, in store: CycleStore) -> [DayFact] {
         LogSection.allCases.compactMap { section in
             guard section.hasValue(in: entry) else { return nil }
             let value: String? = switch section {
@@ -189,10 +214,10 @@ struct DaySummary: View {
             case .cervicalFluid: entry.cervicalFluid?.title
             case .ovulationTest: entry.ovulationTest?.title
             case .intimacy: entry.intimacy?.title
-            case .sleep: entry.sleepHours.map { L10n.format("log.sleep_hours", L10n.number($0)) }
+            case .sleep: entry.sleepHours.map(L10n.hours)
             case .notes: entry.notes
             }
-            return value.map { (label: section.title, value: $0) }
+            return value.map { DayFact(section: section, value: $0) }
         }
     }
 }

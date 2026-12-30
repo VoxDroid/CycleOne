@@ -31,7 +31,8 @@ struct YearView: View {
                 }
                 CalendarLegend(
                     showsPredictions: store.settings.showsPredictions,
-                    showsFertility: false
+                    showsFertility: false,
+                    showsLogged: false
                 )
             }
             .padding(20)

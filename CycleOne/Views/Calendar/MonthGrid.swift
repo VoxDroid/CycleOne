@@ -225,6 +225,7 @@ struct MonthHeader: View {
             Text(month.title)
                 .font(.title3.bold())
                 .foregroundStyle(Palette.ink)
+                .multilineTextAlignment(.center)
                 .contentTransition(.opacity)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("Calendar_Month")
@@ -232,6 +233,7 @@ struct MonthHeader: View {
             arrow("chevron.right", L10n["calendar.next_month"], id: "Calendar_Next", by: 1)
                 .disabled(last.map { month >= $0 } ?? false)
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     private func arrow(_ icon: String, _ label: String, id: String, by step: Int) -> some View {

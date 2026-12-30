@@ -41,8 +41,8 @@
 "ovulation_test.negative" = "Negative";
 "ovulation_test.positive" = "Positive";
 
-"intimacy.protected" = "Sex, protected";
-"intimacy.unprotected" = "Sex, unprotected";
+"intimacy.protected" = "With protection";
+"intimacy.unprotected" = "Without protection";
 "intimacy.solo" = "Solo";
 
 "pain.none" = "No pain";

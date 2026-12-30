@@ -41,8 +41,8 @@
 "ovulation_test.negative" = "음성";
 "ovulation_test.positive" = "양성";
 
-"intimacy.protected" = "성관계, 피임함";
-"intimacy.unprotected" = "성관계, 피임 안 함";
+"intimacy.protected" = "피임함";
+"intimacy.unprotected" = "피임 안 함";
 "intimacy.solo" = "혼자";
 
 "pain.none" = "통증 없음";

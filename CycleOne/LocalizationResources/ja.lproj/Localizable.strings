@@ -41,8 +41,8 @@
 "ovulation_test.negative" = "陰性";
 "ovulation_test.positive" = "陽性";
 
-"intimacy.protected" = "性行為（避妊あり）";
-"intimacy.unprotected" = "性行為（避妊なし）";
+"intimacy.protected" = "避妊あり";
+"intimacy.unprotected" = "避妊なし";
 "intimacy.solo" = "ひとりで";
 
 "pain.none" = "痛みなし";

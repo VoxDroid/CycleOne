@@ -41,8 +41,8 @@
 "ovulation_test.negative" = "Negatibo";
 "ovulation_test.positive" = "Positibo";
 
-"intimacy.protected" = "Sex, may proteksyon";
-"intimacy.unprotected" = "Sex, walang proteksyon";
+"intimacy.protected" = "May proteksyon";
+"intimacy.unprotected" = "Walang proteksyon";
 "intimacy.solo" = "Mag-isa";
 
 "pain.none" = "Walang sakit";
@@ -176,7 +176,7 @@
 "insights.coverline" = "Bago tumaas";
 "insights.symptoms" = "Kailan lumalabas ang mga sintomas";
 "insights.symptoms_help" = "Bawat kahon ay isang araw ng cycle mo, simula sa unang araw. Mas madilim, mas maraming cycle ang nagkaroon nito.";
-"insights.days_range" = "Ika-%d hanggang ika-%d araw";
+"insights.days_range" = "Araw %d hanggang %d";
 "insights.pain" = "Average na sakit bawat araw ng cycle";
 "insights.moods" = "Mga mood na na-log mo";
 "insights.more" = "Tingnan nang mabuti";

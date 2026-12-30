@@ -168,7 +168,7 @@ struct EntryRow: View {
     }
 
     static func text(for entry: DayEntry, in store: CycleStore) -> String {
-        DaySummary.facts(for: entry, in: store).map(\.value).joined(separator: " · ")
+        DaySummary.facts(for: entry, in: store).map(\.shortText).joined(separator: " · ")
     }
 }
 
@@ -197,7 +197,11 @@ struct JournalView: View {
         }
         .scrollContentBackground(.hidden)
         .paperBackground()
-        .searchable(text: $query, prompt: L10n["journal.prompt"])
+        .searchable(
+            text: $query,
+            placement: .navigationBarDrawer(displayMode: .always),
+            prompt: L10n["journal.prompt"]
+        )
         .navigationTitle(L10n["journal.title"])
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editedDay) { day in
@@ -239,15 +243,25 @@ struct CompareView: View {
             .listRowBackground(Palette.surface)
 
             Section {
-                Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 14) {
+                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 14) {
+                    GridRow {
+                        Color.clear.frame(width: 0, height: 0)
+                        Text(cycles[first].start.shortText)
+                        Text(cycles[second].start.shortText)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.inkSoft)
+                    .accessibilityHidden(true)
                     ForEach(Self.rows(cycles[first], cycles[second], in: store), id: \.label) { row in
                         GridRow {
                             Text(row.label)
                                 .foregroundStyle(Palette.inkSoft)
                             Text(row.first)
                                 .fontWeight(.semibold)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             Text(row.second)
                                 .fontWeight(.semibold)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .accessibilityElement(children: .combine)
                     }

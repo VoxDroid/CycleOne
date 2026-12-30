@@ -64,7 +64,7 @@
                     addPeriod(to: &entry, offset: offset, cycle: index)
                     addLatePhase(to: &entry, daysLeft: length - offset, isRunning: index == lengths.count)
                     if index == lengths.count {
-                        entry.temperature = 36.4 + Double(offset % 4) * 0.05
+                        entry.temperature = [36.42, 36.38, 36.45, 36.40, 36.36, 36.41][offset % 6]
                         entry.sleepHours = 7 + Double(offset % 3) * 0.5
                     }
                     if !entry.isEmpty {

@@ -56,6 +56,7 @@ struct CycleLengthChart: View {
                     AxisMarks(position: .leading, values: .automatic(desiredCount: 4))
                 }
                 .frame(height: 210)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .padding(16)
             }
         }
@@ -103,6 +104,16 @@ struct TemperatureSection: View {
     }
 }
 
+/// Marks day 1 and the end of each week, which is how people count a cycle.
+struct WeekMarks: AxisContent {
+    var body: some AxisContent {
+        AxisMarks(values: [1, 7, 14, 21, 28, 35, 42]) {
+            AxisGridLine()
+            AxisValueLabel()
+        }
+    }
+}
+
 struct TemperatureChart: View {
     let points: [(day: Int, celsius: Double)]
     let coverline: Double?
@@ -133,7 +144,10 @@ struct TemperatureChart: View {
             }
         }
         .chartYScale(domain: low ... high)
+        .chartXScale(domain: 0.5 ... Double(max(points.map(\.day).max() ?? 1, 14)) + 0.5)
+        .chartXAxis { WeekMarks() }
         .frame(height: 180)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 
@@ -201,6 +215,8 @@ struct FrequencyStrip: View {
 
 struct PainChart: View {
     let points: [(day: Int, pain: Double)]
+    /// Days in a usual cycle.
+    let length: Int
 
     var body: some View {
         if points.contains(where: { $0.pain > 0 }) {
@@ -215,8 +231,11 @@ struct PainChart: View {
                     .cornerRadius(2)
                 }
                 .chartYScale(domain: 0 ... 10)
+                .chartXScale(domain: 0.5 ... Double(length) + 0.5)
+                .chartXAxis { WeekMarks() }
                 .chartYAxis { AxisMarks(position: .leading, values: [0, 5, 10]) }
                 .frame(height: 150)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .padding(16)
             }
         }

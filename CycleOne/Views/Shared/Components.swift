@@ -50,6 +50,7 @@ struct FilledButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .foregroundStyle(Color.onAccent)
             .padding(.horizontal, 20)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(.tint, in: .rect(cornerRadius: 14, style: .continuous))
             .opacity(configuration.isPressed ? 0.75 : 1)
@@ -63,6 +64,7 @@ struct QuietButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .foregroundStyle(Palette.ink)
             .padding(.horizontal, 20)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(Palette.sunken, in: .rect(cornerRadius: 14, style: .continuous))
             .opacity(configuration.isPressed ? 0.75 : 1)
@@ -192,6 +194,9 @@ extension View {
     /// The background every screen sits on.
     func paperBackground() -> some View {
         background(Palette.paper.ignoresSafeArea())
+            // Without this, text sliding under the title makes both hard to read.
+            .toolbarBackground(Palette.paper, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
     }
 
     /// Keeps lines readable on an iPad.
