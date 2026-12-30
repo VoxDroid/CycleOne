@@ -150,9 +150,12 @@ struct DaySummary: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-                Button(L10n[entry.isEmpty ? "calendar.log_day" : "calendar.edit_day"], action: onEdit)
-                    .buttonStyle(QuietButtonStyle())
-                    .accessibilityIdentifier("Calendar_LogButton")
+                // A log says what happened, so there's nothing to log on a day that hasn't come.
+                if day <= store.today {
+                    Button(L10n[entry.isEmpty ? "calendar.log_day" : "calendar.edit_day"], action: onEdit)
+                        .buttonStyle(QuietButtonStyle())
+                        .accessibilityIdentifier("Calendar_LogButton")
+                }
             }
             .padding(16)
         }

@@ -108,6 +108,22 @@ jobs:
                   print("SHOT", name, base64.b64encode(open("t.jpg", "rb").read()).decode())
           PY
 
+  release:
+    name: Release build
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # The App Store build leaves out the test setup, so it can break on its own.
+      - name: Build for a device
+        run: |
+          set -o pipefail
+          xcodebuild build -project CycleOne.xcodeproj -scheme CycleOne-Unit -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build/release CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | grep -E "error:|warning:|BUILD" | sort -u
+
   coverage:
     name: Merged coverage
     needs: tests
