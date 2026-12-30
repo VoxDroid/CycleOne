@@ -49,6 +49,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Start the simulator
+        run: |
+          for attempt in 1 2 3 4 5; do
+            xcrun simctl boot "$SIM_NAME" && break
+            sleep 10
+          done
+
       - name: Build
         run: |
           set -o pipefail

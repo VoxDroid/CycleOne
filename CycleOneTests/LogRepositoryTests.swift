@@ -7,24 +7,6 @@ import CoreData
 @testable import CycleOne
 import XCTest
 
-/// A store that opens and then fails at everything, to see what the app does when storage breaks.
-private final class BrokenStore: NSIncompleteStore {
-    static let type = "BrokenStore"
-    private static let failure = CocoaError(.fileWriteOutOfSpace)
-
-    override func loadMetadata() throws {
-        metadata = [NSStoreUUIDKey: UUID().uuidString, NSStoreTypeKey: Self.type]
-    }
-
-    override func execute(_ request: NSPersistentStoreRequest, with context: NSManagedObjectContext?) throws -> Any {
-        throw Self.failure
-    }
-
-    override func obtainPermanentIDs(for array: [NSManagedObject]) throws -> [NSManagedObjectID] {
-        throw Self.failure
-    }
-}
-
 @MainActor
 final class LogRepositoryTests: XCTestCase {
     private var world = TestWorld()
@@ -166,20 +148,56 @@ final class LogRepositoryTests: XCTestCase {
         }
     }
 
-    func testAFailedSaveIsReportedAndUndone() throws {
-        NSPersistentStoreCoordinator.registerStoreClass(BrokenStore.self, forStoreType: BrokenStore.type)
-        let coordinator = NSPersistentStoreCoordinator(managedObjectModel: PersistenceController.model)
-        try coordinator.addPersistentStore(ofType: BrokenStore.type, configurationName: nil, at: nil)
+    // MARK: Trouble
+
+    private func temporaryStore() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        return folder.appendingPathComponent("CycleOne.sqlite")
+    }
+
+    /// Saves some days, closes the file properly and opens it again.
+    private func reopenedContext(at url: URL, readOnly: Bool) throws -> NSManagedObjectContext {
+        let first = PersistenceController(url: url)
+        LogRepository(context: first.context).save((0 ..< 200).map {
+            DayEntry(day: day - $0, flow: .light, notes: String(repeating: "note ", count: 60))
+        })
+        let coordinator = first.container.persistentStoreCoordinator
+        try coordinator.persistentStores.forEach(coordinator.remove)
+
+        let again = NSPersistentStoreCoordinator(managedObjectModel: PersistenceController.model)
+        try again.addPersistentStore(
+            ofType: NSSQLiteStoreType,
+            configurationName: nil,
+            at: url,
+            options: [NSReadOnlyPersistentStoreOption: readOnly]
+        )
         let context = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
-        context.persistentStoreCoordinator = coordinator
-        let repository = LogRepository(context: context)
+        context.persistentStoreCoordinator = again
+        return context
+    }
+
+    func testAFailedSaveIsReportedAndUndone() throws {
+        let repository = try LogRepository(context: reopenedContext(at: temporaryStore(), readOnly: true))
         var failures = 0
         repository.onFailure = { failures += 1 }
 
-        repository.save(DayEntry(day: day, flow: .light))
+        repository.save(DayEntry(day: day, flow: .heavy))
         XCTAssertEqual(failures, 1)
-        XCTAssertFalse(context.hasChanges)
+        XCTAssertFalse(repository.context.hasChanges)
+        XCTAssertEqual(repository.entries()[day]?.flow, .light)
+    }
+
+    func testAFileThatBreaksWhileTheAppIsOpenDoesNotCrashIt() throws {
+        let url = try temporaryStore()
+        let repository = try LogRepository(context: reopenedContext(at: url, readOnly: false))
+        let file = try FileHandle(forWritingTo: url)
+        let size = try file.seekToEnd()
+        // The first page stays, so the file still looks like a database.
+        try file.seek(toOffset: 4096)
+        try file.write(contentsOf: Data(repeating: 0xAA, count: Int(size) - 4096))
+        try file.close()
         XCTAssertTrue(repository.entries().isEmpty)
-        XCTAssertTrue(repository.medications().isEmpty)
     }
 }
