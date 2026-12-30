@@ -26,18 +26,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Start the simulator
-        run: |
-          for attempt in 1 2 3 4 5; do
-            xcrun simctl boot "$SIM_NAME" && break
-            sleep 10
-          done
-
       - name: Build
-        timeout-minutes: 7
         run: |
-          (sleep 300; ps -Ao etime,time,args -r | head -25 | cut -c1-300; tail -c 1500 build.log) &
           set -o pipefail
+          until xcrun simctl list devices available | grep -q "$SIM_NAME ("; do sleep 5; done
           xcodebuild build-for-testing \
             -project CycleOne.xcodeproj \
             -scheme CycleOne-Unit \
@@ -45,9 +37,13 @@ jobs:
             -derivedDataPath build/deriveddata \
             -enableCodeCoverage YES 2>&1 | tee build.log | grep -E "error:|warning: .*(will never|unused|deprecated|main actor)|BUILD" | sort -u
 
-      - name: Why the build stopped
-        if: failure() || cancelled()
-        run: tail -c 5000 build.log
+      # After the build, because starting it at the same time makes both crawl.
+      - name: Start the simulator
+        run: |
+          for attempt in 1 2 3 4 5; do
+            xcrun simctl boot "$SIM_NAME" && break
+            sleep 10
+          done
 
       - name: Test
         run: |
@@ -73,6 +69,22 @@ jobs:
           name: coverage-Unit
           path: UnitCoverage.xcresult
           if-no-files-found: ignore
+
+      - name: Pictures
+        if: always()
+        run: |
+          [ -d UnitCoverage.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path UnitCoverage.xcresult --output-path shots
+          python3 - <<'PY'
+          import base64, json, os, subprocess
+          for test in json.load(open("shots/manifest.json")):
+              for item in test["attachments"]:
+                  name = item["suggestedHumanReadableName"].split("_")[0]
+                  if not item["exportedFileName"].lower().endswith((".png", ".jpeg", ".jpg", ".heic")): print("other", item["exportedFileName"]); continue
+                  src = os.path.join("shots", item["exportedFileName"])
+                  subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "70", "--resampleWidth", "480", src, "--out", "t.jpg"], capture_output=True)
+                  print("SHOT", name, base64.b64encode(open("t.jpg", "rb").read()).decode())
+          PY
 
   ui:
     name: UI tests, ${{ matrix.suite }}
@@ -101,22 +113,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Start the simulator
-        run: |
-          for attempt in 1 2 3 4 5; do
-            xcrun simctl boot "$SIM_NAME" && break
-            sleep 10
-          done
-
       - name: Build
         run: |
           set -o pipefail
+          until xcrun simctl list devices available | grep -q "$SIM_NAME ("; do sleep 5; done
           xcodebuild build-for-testing \
             -project CycleOne.xcodeproj \
             -scheme CycleOne-UI \
             -destination "platform=iOS Simulator,name=$SIM_NAME" \
             -derivedDataPath build/deriveddata \
             -enableCodeCoverage YES 2>&1 | tee build.log | grep -E "error:|warning: .*(will never|unused|deprecated|main actor)|BUILD" | sort -u
+
+      # After the build, because starting it at the same time makes both crawl.
+      - name: Start the simulator
+        run: |
+          for attempt in 1 2 3 4 5; do
+            xcrun simctl boot "$SIM_NAME" && break
+            sleep 10
+          done
 
       - name: Test
         run: |

@@ -47,6 +47,14 @@ final class ReportServiceTests: XCTestCase {
         XCTAssertTrue(content.cycles.isEmpty)
     }
 
+    private func keep(_ image: UIImage?, as name: String) {
+        guard let image else { return }
+        let attachment = XCTAttachment(image: image)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testThePDFSaysWhatTheContentSays() throws {
         let content = ReportContent(store: world.store, cycleCount: 6, includesNotes: true)
         let document = try XCTUnwrap(PDFDocument(data: ReportRenderer().render(content)))
@@ -55,6 +63,7 @@ final class ReportServiceTests: XCTestCase {
             XCTAssertTrue(text.contains(expected), expected)
         }
         XCTAssertEqual(document.pageCount, 1)
+        keep(document.page(at: 0)?.thumbnail(of: CGSize(width: 1190, height: 1684), for: .mediaBox), as: "report")
     }
 
     func testALongReportRunsOverSeveralPages() throws {

@@ -84,7 +84,14 @@ final class WidgetTests: XCTestCase {
         let view = CycleWidgetView(entry: entry, family: family)
             .frame(width: family == .systemMedium ? 300 : 140, height: 140)
             .background(Color.white)
-        return try XCTUnwrap(ImageRenderer(content: view).uiImage)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 3
+        let image = try XCTUnwrap(renderer.uiImage)
+        let attachment = XCTAttachment(image: image)
+        attachment.name = "widget-\(family)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        return image
     }
 
     func testEverySizeDrawsSomethingOfItsOwn() throws {
