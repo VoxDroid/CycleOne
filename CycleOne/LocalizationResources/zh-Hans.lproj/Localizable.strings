@@ -227,7 +227,6 @@
 "report.symptom" = "症状";
 "report.logged_on" = "记录天数";
 "report.usually" = "通常出现";
-"report.cycle_days" = "周期第%d至%d天";
 "report.medications" = "药物";
 "report.notes" = "备注";
 "report.footer" = "由 CycleOne 根据用户在自己手机上的记录生成。估算值和平均值不构成诊断。";

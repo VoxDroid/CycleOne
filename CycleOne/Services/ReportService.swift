@@ -64,7 +64,7 @@ struct ReportContent: Equatable {
                 Row(cells: [
                     store.symptom(id: pattern.id).title,
                     L10n.days(pattern.count),
-                    L10n.format("report.cycle_days", pattern.usualDays.lowerBound, pattern.usualDays.upperBound),
+                    SymptomPatternSection.usualDays(pattern),
                 ])
             }
 

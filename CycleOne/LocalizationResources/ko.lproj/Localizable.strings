@@ -227,7 +227,6 @@
 "report.symptom" = "증상";
 "report.logged_on" = "기록한 날";
 "report.usually" = "주로";
-"report.cycle_days" = "주기 %d~%d일째";
 "report.medications" = "약";
 "report.notes" = "메모";
 "report.footer" = "사용자가 자신의 휴대폰에 기록한 내용으로 CycleOne이 작성했습니다. 추정치와 평균은 진단이 아닙니다.";

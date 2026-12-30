@@ -97,7 +97,7 @@ struct CycleWidgetView: View {
             Text(today.title)
                 .font(.system(family == .systemMedium ? .title2 : .headline, weight: .bold))
                 .foregroundStyle(Palette.ink)
-            if !hidesDetails {
+            if !hidesDetails, !today.detail.isEmpty {
                 Text(today.detail)
                     .font(family == .systemMedium ? .subheadline : .caption2)
                     .foregroundStyle(Palette.inkSoft)

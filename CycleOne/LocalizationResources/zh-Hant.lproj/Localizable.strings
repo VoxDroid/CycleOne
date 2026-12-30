@@ -227,7 +227,6 @@
 "report.symptom" = "症狀";
 "report.logged_on" = "記錄天數";
 "report.usually" = "通常出現";
-"report.cycle_days" = "週期第%d至%d天";
 "report.medications" = "藥物";
 "report.notes" = "備註";
 "report.footer" = "由 CycleOne 根據使用者在自己手機上的記錄產生。估算值和平均值不構成診斷。";

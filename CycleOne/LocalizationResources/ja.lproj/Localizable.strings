@@ -227,7 +227,6 @@
 "report.symptom" = "症状";
 "report.logged_on" = "記録した日数";
 "report.usually" = "出やすい時期";
-"report.cycle_days" = "周期の%d〜%d日目";
 "report.medications" = "薬";
 "report.notes" = "メモ";
 "report.footer" = "利用者が自分のスマートフォンに記録した内容から、CycleOneが作成しました。目安や平均値は診断ではありません。";

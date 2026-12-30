@@ -227,7 +227,6 @@
 "report.symptom" = "Sintomas";
 "report.logged_on" = "Na-log sa";
 "report.usually" = "Kadalasan";
-"report.cycle_days" = "ika-%d hanggang ika-%d araw ng cycle";
 "report.medications" = "Mga gamot";
 "report.notes" = "Mga tala";
 "report.footer" = "Ginawa ng CycleOne mula sa mga na-log ng gumagamit sa sarili nilang phone. Hindi diagnosis ang mga tantiya at average.";

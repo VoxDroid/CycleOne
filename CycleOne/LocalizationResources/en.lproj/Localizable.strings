@@ -227,7 +227,6 @@
 "report.symptom" = "Symptom";
 "report.logged_on" = "Logged on";
 "report.usually" = "Usually";
-"report.cycle_days" = "cycle days %d to %d";
 "report.medications" = "Medication";
 "report.notes" = "Notes";
 "report.footer" = "Written by CycleOne from entries the user made on their own phone. Estimates and averages are not a diagnosis.";
