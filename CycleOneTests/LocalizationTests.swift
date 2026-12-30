@@ -64,13 +64,21 @@ final class LocalizationTests: XCTestCase {
         for language in languages {
             L10nTesting.use(language)
             var titles: [String] = []
-            titles += FlowLevel.allCases.map(\.title) + Mood.allCases.map(\.title) + EnergyLevel.allCases.map(\.title)
-            titles += CervicalFluid.allCases.map(\.title) + OvulationTest.allCases.map(\.title)
-            titles += Intimacy.allCases.map(\.title) + LogSection.allCases.map(\.title)
-            titles += SymptomCategory.allCases.map(\.title) + SymptomType.builtIn.map(\.title)
-            titles += CyclePhase.allCases.flatMap { [$0.title, $0.explanation] }
-            titles += AppTheme.allCases.map(\.title) + AccentTheme.allCases.map(\.title)
-            titles += HelpView.topics.flatMap { [L10n["help.\($0).title"], L10n["help.\($0).text"]] }
+            titles += FlowLevel.allCases.map(\.title)
+            titles += Mood.allCases.map(\.title)
+            titles += EnergyLevel.allCases.map(\.title)
+            titles += CervicalFluid.allCases.map(\.title)
+            titles += OvulationTest.allCases.map(\.title)
+            titles += Intimacy.allCases.map(\.title)
+            titles += LogSection.allCases.map(\.title)
+            titles += SymptomCategory.allCases.map(\.title)
+            titles += SymptomType.builtIn.map(\.title)
+            titles += CyclePhase.allCases.map(\.title)
+            titles += CyclePhase.allCases.map(\.explanation)
+            titles += AppTheme.allCases.map(\.title)
+            titles += AccentTheme.allCases.map(\.title)
+            titles += HelpView.topics.map { L10n["help.\($0).title"] }
+            titles += HelpView.topics.map { L10n["help.\($0).text"] }
             titles += SourcesView.sources.map { L10n["sources.\($0.id)"] }
             titles += AppLanguage.allCases.map(\.title)
             for title in titles {

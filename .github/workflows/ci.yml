@@ -36,7 +36,7 @@ jobs:
       - name: Build
         timeout-minutes: 7
         run: |
-          (sleep 300; ps -Ao etime,time,args | grep swift-frontend | grep -v grep | cut -c1-400) &
+          (sleep 300; ps -Ao etime,time,args -r | head -25 | cut -c1-300; tail -c 1500 build.log) &
           set -o pipefail
           xcodebuild build-for-testing \
             -project CycleOne.xcodeproj \
