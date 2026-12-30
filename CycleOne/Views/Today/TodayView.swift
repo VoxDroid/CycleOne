@@ -213,6 +213,7 @@ struct UpcomingList: View {
             if settings.showsFertility {
                 RowDivider()
                 row(L10n["today.fertile_window"], first.fertileWindow.text, color: Palette.fertile)
+                    .accessibilityIdentifier("Today_FertileWindow")
                 RowDivider()
                 row(ovulationTitle, first.ovulation.shortText, color: Palette.fertile)
             }

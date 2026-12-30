@@ -5,6 +5,7 @@
 
 import AppIntents
 @testable import CycleOne
+import LocalAuthentication
 import SwiftUI
 import UserNotifications
 import WidgetKit
@@ -174,28 +175,83 @@ final class AppDelegateTests: XCTestCase {
     }
 }
 
-/// Screens that only appear when something is wrong, which a UI test can't bring about.
+/// What the root screen does when something is wrong, which a UI test can't bring about.
 @MainActor
-final class TroubleScreenTests: XCTestCase {
-    private func show(_ view: some View) -> UIWindow {
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        window.rootViewController = UIHostingController(rootView: view)
-        window.makeKeyAndVisible()
-        window.layoutIfNeeded()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
-        return window
+final class RootViewTests: XCTestCase {
+    private final class Owner: DeviceOwnerAuthenticating {
+        var isRecognized = false
+
+        func canEvaluatePolicy(_ policy: LAPolicy, error: NSErrorPointer) -> Bool {
+            true
+        }
+
+        func evaluatePolicy(_ policy: LAPolicy, localizedReason: String) async throws -> Bool {
+            isRecognized
+        }
     }
 
-    func testTheRecoveryNoticeCanBeShown() {
-        L10nTesting.use(.english)
+    private var world = TestWorld()
+    private var window: UIWindow?
+
+    override func setUp() async throws {
+        world = TestWorld()
+        world.settings.hasSeenOnboarding = true
+    }
+
+    override func tearDown() async throws {
+        window?.isHidden = true
+        window = nil
+    }
+
+    private func show(state: PersistenceController.State = .ready, lock: AppLock = AppLock(isLocked: false)) throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(
+            rootView: RootView(storeState: state)
+                .environmentObject(world.store)
+                .environmentObject(world.settings)
+                .environmentObject(ThemeManager(defaults: world.defaults))
+                .environmentObject(lock)
+        )
+        window.makeKeyAndVisible()
+        self.window = window
+    }
+
+    private func wait(until condition: @escaping () -> Bool) {
+        let done = expectation(for: NSPredicate { _, _ in condition() }, evaluatedWith: nil)
+        wait(for: [done], timeout: 10)
+    }
+
+    func testAProblemWithTheStoreIsSaidOutLoud() throws {
         for state in [
             PersistenceController.State.startedFresh(keptAt: URL(fileURLWithPath: "/kept")),
             .unavailable("Disk says no"),
         ] {
-            let window = show(RecoveryView(state: state))
-            XCTAssertGreaterThan(window.rootViewController?.view.bounds.height ?? 0, 0)
-            window.isHidden = true
+            try show(state: state)
+            wait { self.window?.rootViewController?.presentedViewController != nil }
+            window?.isHidden = true
         }
+    }
+
+    func testAFailedSaveIsSaidOutLoud() throws {
+        try show()
+        XCTAssertNil(window?.rootViewController?.presentedViewController)
+        world.store.saveFailed = true
+        wait { self.window?.rootViewController?.presentedViewController is UIAlertController }
+    }
+
+    func testTheLockScreenAsksForTheOwnerRightAway() throws {
+        world.settings.usesAppLock = true
+        let owner = Owner()
+        let lock = AppLock(isLocked: true) { owner }
+        try show(lock: lock)
+        RunLoop.main.run(until: Date().addingTimeInterval(1))
+        XCTAssertTrue(lock.isLocked)
+
+        window?.isHidden = true
+        owner.isRecognized = true
+        try show(lock: lock)
+        wait { !lock.isLocked }
     }
 }
 

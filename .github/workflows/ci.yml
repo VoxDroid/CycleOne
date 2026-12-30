@@ -26,7 +26,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [ Unit, UI ]
+        include:
+          - suite: Unit
+            scheme: CycleOne-Unit
+          - suite: UI-1
+            scheme: CycleOne-UI
+            filter: >-
+              -only-testing:CycleOneUITests/TodayTests
+              -only-testing:CycleOneUITests/LogTests
+              -only-testing:CycleOneUITests/CalendarTests
+          # Whatever the first one doesn't name, so a new file can't be forgotten.
+          - suite: UI-2
+            scheme: CycleOne-UI
+            filter: >-
+              -skip-testing:CycleOneUITests/TodayTests
+              -skip-testing:CycleOneUITests/LogTests
+              -skip-testing:CycleOneUITests/CalendarTests
+              -skip-testing:CycleOneUITests/ScreenshotTour
+          - suite: Tour
+            scheme: CycleOne-UI
+            filter: -only-testing:CycleOneUITests/ScreenshotTour
     steps:
       - uses: actions/checkout@v4
 
@@ -35,7 +54,7 @@ jobs:
           set -o pipefail
           xcodebuild build-for-testing \
             -project CycleOne.xcodeproj \
-            -scheme CycleOne-${{ matrix.suite }} \
+            -scheme ${{ matrix.scheme }} \
             -destination "platform=iOS Simulator,name=$SIM_NAME" \
             -derivedDataPath build/deriveddata \
             -enableCodeCoverage YES 2>&1 | tee build.log | grep -E "error:|warning: .*(will never|unused|deprecated|main actor)|BUILD" | sort -u
@@ -45,8 +64,9 @@ jobs:
           set -o pipefail
           xcodebuild test-without-building \
             -project CycleOne.xcodeproj \
-            -scheme CycleOne-${{ matrix.suite }} \
+            -scheme ${{ matrix.scheme }} \
             -destination "platform=iOS Simulator,name=$SIM_NAME" \
+            ${{ matrix.filter }} \
             -parallel-testing-enabled NO \
             -derivedDataPath build/deriveddata \
             -enableCodeCoverage YES \
@@ -58,11 +78,18 @@ jobs:
           [ -d ${{ matrix.suite }}Coverage.xcresult ] || exit 0
           xcrun xccov view --report ${{ matrix.suite }}Coverage.xcresult | grep -E "^\S|\.swift" | cut -c1-200 | grep -vE "XCTest|Tests"
 
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-${{ matrix.suite }}
+          path: ${{ matrix.suite }}Coverage.xcresult
+          if-no-files-found: ignore
+
       - name: Pictures
-        if: always() && matrix.suite == 'UI'
+        if: always() && matrix.suite != 'Unit'
         run: |
-          [ -d UICoverage.xcresult ] || exit 0
-          xcrun xcresulttool export attachments --path UICoverage.xcresult --output-path shots
+          [ -d ${{ matrix.suite }}Coverage.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path ${{ matrix.suite }}Coverage.xcresult --output-path shots
           python3 - <<'PY'
           import base64, json, os, subprocess
           for test in json.load(open("shots/manifest.json")):
@@ -73,3 +100,24 @@ jobs:
                   subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "70", "--resampleWidth", "480", src, "--out", "t.jpg"], capture_output=True)
                   print("SHOT", name, base64.b64encode(open("t.jpg", "rb").read()).decode())
           PY
+
+  coverage:
+    name: Merged coverage
+    needs: tests
+    if: always()
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-*
+          path: results
+
+      - name: Merge and report
+        run: |
+          for folder in results/coverage-*; do mv "$folder" "$folder.xcresult"; done
+          xcrun xcresulttool merge results/*.xcresult --output-path Merged.xcresult
+          xcrun xccov view --report --json Merged.xcresult > coverage.json
+          python3 scripts/coverage.py coverage.json Merged.xcresult

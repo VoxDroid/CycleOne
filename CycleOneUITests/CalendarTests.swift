@@ -1,0 +1,96 @@
+//
+//  CalendarTests.swift
+//  CycleOneUITests
+//
+
+import XCTest
+
+@MainActor
+final class CalendarTests: AppTestCase {
+    override func setUp() async throws {
+        try await super.setUp()
+        launch()
+        see(element("CycleDial"), timeout: 30)
+        open(.calendar)
+        see(element("Calendar_Month"))
+    }
+
+    func testMovingBetweenMonths() {
+        let title = element("Calendar_Month")
+        let start = title.label
+        XCTAssertFalse(element("Calendar_Today").exists)
+
+        element("Calendar_Previous").tap()
+        expectation(for: NSPredicate(format: "label != %@", start), evaluatedWith: title)
+        waitForExpectations(timeout: 5)
+        let earlier = title.label
+
+        element("Calendar_Next").tap()
+        expectation(for: NSPredicate(format: "label == %@", start), evaluatedWith: title)
+        waitForExpectations(timeout: 5)
+
+        // Swiping does the same. The rows below the month name are the grid.
+        let left = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.35))
+        let right = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.36))
+        left.press(forDuration: 0.02, thenDragTo: right)
+        expectation(for: NSPredicate(format: "label == %@", earlier), evaluatedWith: title)
+        waitForExpectations(timeout: 5)
+        right.press(forDuration: 0.02, thenDragTo: left)
+        expectation(for: NSPredicate(format: "label == %@", start), evaluatedWith: title)
+        waitForExpectations(timeout: 5)
+
+        element("Calendar_Previous").tap()
+        see(element("Calendar_Today")).tap()
+        expectation(for: NSPredicate(format: "label == %@", start), evaluatedWith: title)
+        waitForExpectations(timeout: 5)
+    }
+
+    func testADayShowsWhatWasLogged() {
+        openMonth(of: -10)
+        press("Day_\(day(-10))")
+        scroll(to: text(containing: "Heavy"))
+        press("Calendar_LogButton")
+        see(element("Log_DoneButton"))
+        press("Flow_light")
+        element("Log_DoneButton").tap()
+        see(text(containing: "Light"))
+    }
+
+    func testDaysAreReadWithTheirMeaning() {
+        openMonth(of: -11)
+        XCTAssertTrue(element("Day_\(day(-11))").label.contains("Period"))
+    }
+
+    func testMarkingAndClearingPeriodDays() {
+        element("Calendar_EditPeriod").tap()
+        see(element("PeriodPicker_Save"))
+        element("PeriodPicker_Cancel").tap()
+
+        element("Calendar_EditPeriod").tap()
+        see(element("PeriodPicker_Save"))
+        openMonth(of: -11)
+        press("Day_\(day(-11))")
+        element("PeriodPicker_Save").tap()
+        open(.today)
+        // Without its first day the period starts a day later.
+        XCTAssertTrue(see(element("CycleDial")).label.contains("Day 11"))
+    }
+
+    func testTheWholeYear() {
+        element("Calendar_Year").tap()
+        let title = see(element("Year_Title"))
+        let year = Int(title.label) ?? 0
+        XCTAssertGreaterThan(year, 2025)
+        element("Year_Previous").tap()
+        XCTAssertEqual(title.label, "\(year - 1)")
+        element("Year_Next").tap()
+        XCTAssertEqual(title.label, "\(year)")
+    }
+
+    private func openMonth(of offset: Int) {
+        if !element("Day_\(day(offset))").exists {
+            element("Calendar_Previous").tap()
+        }
+        see(element("Day_\(day(offset))"))
+    }
+}
