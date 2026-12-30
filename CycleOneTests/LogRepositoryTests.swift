@@ -7,19 +7,21 @@ import CoreData
 @testable import CycleOne
 import XCTest
 
-/// Fails every save or fetch, to see what the app does when storage breaks.
-private final class BrokenContext: NSManagedObjectContext, @unchecked Sendable {
-    var failsFetches = false
+/// A store that opens and then fails at everything, to see what the app does when storage breaks.
+private final class BrokenStore: NSIncompleteStore {
+    static let type = "BrokenStore"
+    private static let failure = CocoaError(.fileWriteOutOfSpace)
 
-    override func save() throws {
-        throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)
+    override func loadMetadata() throws {
+        metadata = [NSStoreUUIDKey: UUID().uuidString, NSStoreTypeKey: Self.type]
     }
 
-    override func fetch(_ request: NSFetchRequest<any NSFetchRequestResult>) throws -> [Any] {
-        if failsFetches {
-            throw NSError(domain: NSCocoaErrorDomain, code: NSFileReadUnknownError)
-        }
-        return try super.fetch(request)
+    override func execute(_ request: NSPersistentStoreRequest, with context: NSManagedObjectContext?) throws -> Any {
+        throw Self.failure
+    }
+
+    override func obtainPermanentIDs(for array: [NSManagedObject]) throws -> [NSManagedObjectID] {
+        throw Self.failure
     }
 }
 
@@ -164,9 +166,12 @@ final class LogRepositoryTests: XCTestCase {
         }
     }
 
-    func testAFailedSaveIsReportedAndUndone() {
-        let context = BrokenContext(concurrencyType: .mainQueueConcurrencyType)
-        context.persistentStoreCoordinator = world.persistence.container.persistentStoreCoordinator
+    func testAFailedSaveIsReportedAndUndone() throws {
+        NSPersistentStoreCoordinator.registerStoreClass(BrokenStore.self, forStoreType: BrokenStore.type)
+        let coordinator = NSPersistentStoreCoordinator(managedObjectModel: PersistenceController.model)
+        try coordinator.addPersistentStore(ofType: BrokenStore.type, configurationName: nil, at: nil)
+        let context = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        context.persistentStoreCoordinator = coordinator
         let repository = LogRepository(context: context)
         var failures = 0
         repository.onFailure = { failures += 1 }
@@ -175,8 +180,6 @@ final class LogRepositoryTests: XCTestCase {
         XCTAssertEqual(failures, 1)
         XCTAssertFalse(context.hasChanges)
         XCTAssertTrue(repository.entries().isEmpty)
-
-        context.failsFetches = true
         XCTAssertTrue(repository.medications().isEmpty)
     }
 }

@@ -3,96 +3,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CycleOne プライバシーポリシー</title>
+    <meta name="color-scheme" content="light dark">
+    <title>プライバシーポリシー</title>
     <style>
-        :root {
-            --text: #333;
-            --bg: #fff;
-            --accent: #FF6B9D;
-            --card-bg: #f9f9f9;
-            --card-border: #e0e0e0;
-            --muted: #888;
-        }
+        :root { --text: #26262a; --soft: #62625e; --line: #dcdcd3; --link: #b43d56; }
         @media (prefers-color-scheme: dark) {
-            :root {
-                --text: #e0e0e0;
-                --bg: #1c1c1e;
-                --card-bg: #2c2c2e;
-                --card-border: #3a3a3c;
-                --muted: #8e8e93;
-            }
+            :root { --text: #f4f4ee; --soft: #b4b4ae; --line: #3c3c42; --link: #ec7f95; }
         }
         body {
+            font: -apple-system-body;
             font-family: -apple-system, sans-serif;
-            line-height: 1.7;
+            line-height: 1.55;
             color: var(--text);
-            background: var(--bg);
-            max-width: 680px;
+            background: transparent;
+            max-width: 640px;
             margin: 0 auto;
-            padding: 32px 20px;
+            padding: 24px 22px 48px;
         }
-        h1 { color: var(--accent); font-size: 1.6em; }
-        h2 {
-            border-bottom: 2px solid var(--card-border);
-            padding-bottom: 8px;
-            margin-top: 28px;
-            font-size: 1.15em;
-        }
-        .privacy-box {
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            padding: 16px 20px;
-            border-radius: 12px;
-            margin: 16px 0;
-        }
-        .privacy-box strong {
-            display: block;
-            margin-bottom: 6px;
-        }
-        p { margin: 10px 0; }
-        .footer {
-            margin-top: 40px;
-            padding-top: 16px;
-            border-top: 1px solid var(--card-border);
-            font-size: 0.8em;
-            color: var(--muted);
-            text-align: center;
-        }
+        h1 { font-size: 1.7em; line-height: 1.2; margin: 0 0 12px; }
+        h2 { font-size: 1.05em; margin: 28px 0 4px; }
+        p { margin: 0; }
+        a { color: var(--link); }
+        footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--soft); font-size: 0.85em; }
     </style>
 </head>
 <body>
-    <h1>プライバシー最優先。クラウドなし。</h1>
-    <p>CycleOne は、あなたの周期データを誰からも守ることを唯一の目的として作られました。私たち自身も例外ではありません。</p>
+    <h1>プライバシーポリシー</h1>
+    <p>CycleOneに記録した内容は、あなたのiPhoneの中にとどまります。開発者が見ることはできません。</p>
 
-    <div class="privacy-box">
-        <strong>1. 端末内保存のみ</strong>
-        <p>あなたのデータ（日付、症状、気分）はすべて Core Data を使って iPhone 内だけに保存されます。サーバーは保有せず、iCloud 同期も利用しません。</p>
-    </div>
+    <h2>データの保存場所</h2>
+    <p>記録はすべてiPhoneのアプリ内に保存されます。アカウントもサーバーもなく、アプリがインターネットに接続することはありません。</p>
+    <h2>アプリの外に出るもの</h2>
+    <p>ご自身で作成して共有したファイルだけです（表計算ファイル、カレンダーの予定、PDFレポート、バックアップ）。バックアップは、あなたが決めたパスワードで暗号化されます。それ以外のファイルは、送った相手が読めます。</p>
+    <h2>ウィジェット、Siri、リマインダー</h2>
+    <p>ウィジェットに渡るのは周期の形と次の目安だけで、CycleOneだけが使える領域に保存されます。Siriとショートカットは、使ったときにアプリへ問い合わせます。リマインダーはiPhone内で作られ、設定を変えない限り内容がわからない文面で表示されます。</p>
+    <h2>アプリのロック</h2>
+    <p>オンにすると、iOSが顔、指紋、またはパスコードを確認し、本人かどうかだけをアプリに伝えます。</p>
+    <h2>iPhone自体のバックアップ</h2>
+    <p>iPhoneをiCloudやパソコンにバックアップしている場合、Appleの仕組みにより、このアプリを含むアプリのデータも含まれます。iPhoneのバックアップ設定でCycleOneを外すことができます。</p>
+    <h2>追跡はしません</h2>
+    <p>広告、アクセス解析、他社のコードは一切含まれていません。</p>
+    <h2>削除</h2>
+    <p>1日分だけ、または設定からすべてをまとめて削除できます。アプリを削除すると、iPhone内のデータも消えます。バックアップがない限り、元に戻すことはできません。</p>
+    <h2>お子さまについて</h2>
+    <p>CycleOneは13歳未満のお子さまを対象としていません。また、誰からも情報を収集しません。</p>
+    <h2>お問い合わせ</h2>
+    <p><a href="https://github.com/VoxDroid/CycleOne">github.com/VoxDroid/CycleOne</a></p>
 
-    <h2>2. アカウント不要</h2>
-    <p>登録やメールアドレスの入力は不要です。データはあなたの身元ではなく、あなたの端末に紐づきます。</p>
-
-    <h2>3. 広告トラッキング・解析なし</h2>
-    <p>サードパーティ SDK、広告トラッカー、解析ツールは一切使用しません。あなたの利用頻度や記録内容を私たちが把握することはありません。</p>
-
-    <h2>4. データの主導権はあなたに</h2>
-    <p>データはいつでも CSV として書き出せます。アプリ内から全データを削除することも、アプリを削除して消去することもできます。</p>
-
-    <h2>5. 外部サービスとの連携なし</h2>
-    <p>CycleOne は外部サービスに接続しません。アプリからネットワークリクエストは行われず、外部サーバーや API への依存はゼロです。</p>
-
-    <h2>6. データ保持期間</h2>
-    <p>データはアプリがインストールされている間だけ保持されます。CycleOne をアンインストールすると、すべてのデータは完全に削除され、復元はできません。</p>
-
-    <h2>7. 子どものプライバシー</h2>
-    <p>CycleOne は 13 歳未満の子どもを対象としていません。子どもの個人データを意図的に収集することはありません。</p>
-
-    <h2>8. お問い合わせ</h2>
-    <p>このポリシーについてのご質問は、GitHub リポジトリからご連絡ください: <a href="https://github.com/VoxDroid/CycleOne" style="color: var(--accent)">github.com/VoxDroid/CycleOne</a></p>
-
-    <div class="footer">
-        <p>&copy; 2026 CycleOne by VoxDroid. 無断転載を禁じます。</p>
-        <p>最終更新: 2026年4月</p>
-    </div>
+    <footer>最終更新：2026年12月</footer>
 </body>
 </html>

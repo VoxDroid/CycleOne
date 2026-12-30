@@ -203,7 +203,7 @@ final class RootViewTests: XCTestCase {
         window = nil
     }
 
-    private func show(state: PersistenceController.State = .ready, lock: AppLock = AppLock(isLocked: false)) throws {
+    private func show(state: PersistenceController.State = .ready, lock: AppLock? = nil) throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = UIHostingController(
@@ -211,7 +211,7 @@ final class RootViewTests: XCTestCase {
                 .environmentObject(world.store)
                 .environmentObject(world.settings)
                 .environmentObject(ThemeManager(defaults: world.defaults))
-                .environmentObject(lock)
+                .environmentObject(lock ?? AppLock(isLocked: false))
         )
         window.makeKeyAndVisible()
         self.window = window

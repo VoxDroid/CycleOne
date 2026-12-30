@@ -164,7 +164,15 @@ final class SettingsPagesTests: AppTestCase {
         see(text(containing: "Bull"))
         goBack()
         press("Settings_PrivacyPolicy")
-        see(app.webViews.staticTexts.firstMatch, timeout: 20)
+        // Links leave for the browser, so the app itself never goes online.
+        let link = see(app.webViews.links.firstMatch, timeout: 20)
+        scroll(to: link)
+        link.tap()
+        XCTAssertTrue(XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").wait(
+            for: .runningForeground,
+            timeout: 20
+        ))
+        app.activate()
         goBack()
         press("Settings_About")
         see(text(containing: "2.0"))
