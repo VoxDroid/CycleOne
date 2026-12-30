@@ -40,8 +40,7 @@ final class TodayTests: AppTestCase {
         element("Welcome_Next").tap()
 
         see(element("Today_PickDays")).tap()
-        see(element("PeriodPicker_Save"))
-        XCTAssertFalse(element("PeriodPicker_Save").isEnabled)
+        XCTAssertFalse(isEnabled("PeriodPicker_Save"))
         press("Day_\(day(0))")
         press("Day_\(day(0))")
         press("Day_\(day(0))")
@@ -117,12 +116,23 @@ final class TodayTests: AppTestCase {
 
     // MARK: Lock
 
-    func testAPhoneWithoutAPasscodeNeverLocksItsOwnerOut() {
+    func testNothingShowsUntilTheOwnerUnlocks() {
         launch("-ui-testing-locked")
-        see(element("CycleDial"), timeout: 30)
+        enterPasscode()
+        see(element("CycleDial"), timeout: 20)
+
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
         app.activate()
-        see(element("CycleDial"))
+        enterPasscode()
+        see(element("CycleDial"), timeout: 20)
+    }
+
+    /// The simulator takes anything as its passcode.
+    private func enterPasscode() {
+        let field = XCUIApplication(bundleIdentifier: "com.apple.springboard").secureTextFields.firstMatch
+        see(field, timeout: 30)
+        XCTAssertFalse(element("CycleDial").exists)
+        field.typeText("1234\n")
     }
 }

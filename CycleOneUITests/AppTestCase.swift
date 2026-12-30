@@ -31,7 +31,7 @@ class AppTestCase: XCTestCase {
     }
 
     func text(containing words: String) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
     }
 
     @discardableResult
@@ -49,6 +49,8 @@ class AppTestCase: XCTestCase {
     /// Rows that are off the screen may not exist yet, so it looks further down first and then all the way up.
     func scroll(to element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         let height = app.windows.firstMatch.frame.height
+        // A closing menu or keyboard can be in the way for a moment.
+        if element.exists, !element.isHittable { sleep(1) }
         for attempt in 0 ..< 24 {
             if element.exists, element.isHittable, element.frame.midY < height - 110 { return }
             let goesUp = element.exists && !element.frame.isEmpty ? element.frame.midY < 110 : attempt >= 9
@@ -116,6 +118,10 @@ class AppTestCase: XCTestCase {
         let date = calendar.date(byAdding: .day, value: offset, to: Date()) ?? Date()
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    func isEnabled(_ id: String) -> Bool {
+        see(app.buttons[id].firstMatch).isEnabled
     }
 
     func isSelected(_ id: String) -> Bool {

@@ -48,7 +48,7 @@ final class SettingsPagesTests: AppTestCase {
 
     func testYourOwnSymptoms() {
         press("Settings_Symptoms")
-        XCTAssertFalse(see(element("Symptom_Add")).isEnabled)
+        XCTAssertFalse(isEnabled("Symptom_Add"))
         type("Cold feet", into: "Symptom_Name")
         pick("Digestion", in: "Symptom_Category")
         press("Symptom_Add")
@@ -63,7 +63,7 @@ final class SettingsPagesTests: AppTestCase {
         press("Medication_Add")
         see(element("Medication_Cancel")).tap()
         press("Medication_Add")
-        XCTAssertFalse(see(element("Medication_Save")).isEnabled)
+        XCTAssertFalse(isEnabled("Medication_Save"))
         type("Zinc", into: "Medication_Name")
         type("10 mg", into: "Medication_Detail")
         flip("Medication_Remind")
@@ -128,7 +128,7 @@ final class SettingsPagesTests: AppTestCase {
 
     func testMakingABackup() {
         press("Settings_Backup")
-        XCTAssertFalse(see(element("Backup_Make")).isEnabled)
+        XCTAssertFalse(isEnabled("Backup_Make"))
         type("secret1", into: "Backup_Password")
         type("secret1", into: "Backup_Repeat")
         press("Backup_Make")
