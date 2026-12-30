@@ -75,6 +75,12 @@ enum ReminderPlanner {
             result += dated("late", next.startRange.upperBound + 2, L10n.string("notifications.late"))
         }
 
+        return result + daily(settings: settings, medications: medications)
+    }
+
+    /// The ones that come back every day.
+    private static func daily(settings: ReminderSettings, medications: [MedicationItem]) -> [PlannedReminder] {
+        var result: [PlannedReminder] = []
         if settings.dailyLog {
             result.append(PlannedReminder(
                 id: "log",

@@ -1,0 +1,75 @@
+//
+//  ReportTests.swift
+//  CycleOneTests
+//
+
+@testable import CycleOne
+import PDFKit
+import XCTest
+
+@MainActor
+final class ReportServiceTests: XCTestCase {
+    private var world = TestWorld()
+
+    override func setUp() async throws {
+        world = TestWorld()
+        world.logPeriods(startingDaysAgo: [94, 64, 36, 8])
+        world.log(daysAgo: 64) { $0.pain = 8 }
+        world.log(daysAgo: 63) { $0.symptoms = ["cramps"] }
+        world.log(daysAgo: 35) { $0.symptoms = ["cramps"] }
+        world.log(daysAgo: 7) { $0.notes = "Slept badly" }
+        world.store.save(MedicationItem(id: UUID(), name: "Iron", detail: "65 mg"))
+        world.store.save(MedicationItem(id: UUID(), name: "Zinc"))
+    }
+
+    func testContent() {
+        let content = ReportContent(store: world.store, cycleCount: 3, includesNotes: false)
+        XCTAssertEqual(content.subtitle, "Apr 12, 2026 to Jun 15, 2026")
+        XCTAssertEqual(content.facts.map(\.value), ["28 days", "28 and 28 days", "5 days", "Jun 7, 2026", "8/10"])
+        XCTAssertEqual(content.cycles.map(\.cells), [
+            ["Jun 7, 2026", "Still running", "5 days", "–"],
+            ["May 10, 2026", "28 days", "5 days", "–"],
+            ["Apr 12, 2026", "28 days", "5 days", "8/10"],
+        ])
+        XCTAssertEqual(content.symptoms.map(\.cells), [["Cramps", "2 days", "cycle days 2 to 2"]])
+        XCTAssertEqual(content.medications, ["Iron, 65 mg", "Zinc"])
+        XCTAssertTrue(content.notes.isEmpty)
+    }
+
+    func testNotesGoInOnlyWhenAsked() {
+        let content = ReportContent(store: world.store, cycleCount: 3, includesNotes: true)
+        XCTAssertEqual(content.notes.map(\.cells), [["Jun 8, 2026", "Slept badly"]])
+    }
+
+    func testAnEmptyLogStillMakesAReport() {
+        let content = ReportContent(store: TestWorld().store, cycleCount: 6, includesNotes: true)
+        XCTAssertEqual(content.facts.map(\.label), ["Worst pain logged"])
+        XCTAssertTrue(content.cycles.isEmpty)
+    }
+
+    func testThePDFSaysWhatTheContentSays() throws {
+        let content = ReportContent(store: world.store, cycleCount: 6, includesNotes: true)
+        let document = try XCTUnwrap(PDFDocument(data: ReportRenderer().render(content)))
+        let text = document.string ?? ""
+        for expected in ["Report for a doctor", "Still running", "Cramps", "Iron, 65 mg", "Slept badly"] {
+            XCTAssertTrue(text.contains(expected), expected)
+        }
+        XCTAssertEqual(document.pageCount, 1)
+    }
+
+    func testALongReportRunsOverSeveralPages() throws {
+        var content = ReportContent(store: world.store, cycleCount: 6, includesNotes: false)
+        content.notes = (1 ... 60).map {
+            ReportContent.Row(cells: ["Day \($0)", String(repeating: "A long note. ", count: 20) + "End \($0)."])
+        }
+        let document = try XCTUnwrap(PDFDocument(data: ReportRenderer().render(content)))
+        XCTAssertGreaterThan(document.pageCount, 2)
+        XCTAssertTrue(document.string?.contains("End 60.") == true)
+    }
+
+    func testTheFileIsReadyToShare() throws {
+        let url = try XCTUnwrap(ReportView.file(for: world.store, cycleCount: 3, includesNotes: true))
+        XCTAssertEqual(url.lastPathComponent, "CycleOne 2026-06-15.pdf")
+        XCTAssertNotNil(PDFDocument(url: url))
+    }
+}

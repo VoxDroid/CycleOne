@@ -97,8 +97,11 @@ final class CycleStore: ObservableObject {
             showsFertility: settings.showsFertility,
             medications: medications
         )
-        reminderTask?.cancel()
+        // Wait for the older plan to stop, so it can't add a reminder after the newer one has cleared the list.
+        let older = reminderTask
+        older?.cancel()
         reminderTask = Task { [notifications] in
+            await older?.value
             await notifications.replaceAll(with: plan)
         }
     }

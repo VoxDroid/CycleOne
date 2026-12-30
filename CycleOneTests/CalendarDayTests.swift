@@ -52,10 +52,8 @@ final class CalendarDayTests: XCTestCase {
         let calendar = gregorian(manila)
         let midnight = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 10)))
         XCTAssertEqual(CalendarDay(legacyMidnight: midnight, timeZone: manila).isoString, "2026-03-10")
-        XCTAssertEqual(
-            CalendarDay(legacyMidnight: midnight, timeZone: XCTUnwrap(TimeZone(identifier: "Europe/London"))).isoString,
-            "2026-03-10"
-        )
+        let london = try XCTUnwrap(TimeZone(identifier: "Europe/London"))
+        XCTAssertEqual(CalendarDay(legacyMidnight: midnight, timeZone: london).isoString, "2026-03-10")
     }
 
     func testMidnightSurvivesClockChanges() {

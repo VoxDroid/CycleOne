@@ -29,7 +29,7 @@ enum ExportService {
                 entry.intimacy?.title ?? "",
                 entry.sleepHours.map { String(format: "%.1f", $0) } ?? "",
                 entry.notes,
-            ].map(field).joined(separator: ",")
+            ].map { field($0) }.joined(separator: ",")
         }
         // The byte order mark is what makes Excel read Japanese, Korean and Chinese correctly.
         return "\u{FEFF}" + ([header] + rows).joined(separator: "\r\n") + "\r\n"

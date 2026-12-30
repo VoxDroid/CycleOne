@@ -1,0 +1,243 @@
+//
+//  WidgetAndAppTests.swift
+//  CycleOneTests
+//
+
+import AppIntents
+@testable import CycleOne
+import SwiftUI
+import UserNotifications
+import WidgetKit
+import XCTest
+
+@MainActor
+final class RingTests: XCTestCase {
+    private let ring = RingModel(length: 28, periodLength: 5, fertileStart: 9, fertileEnd: 15, ovulation: 14)
+
+    func testDaysSpreadEvenlyRoundTheRing() {
+        XCTAssertEqual(ring.fraction(ofOffset: 0), 0.5 / 28, accuracy: 0.0001)
+        XCTAssertEqual(ring.fraction(ofOffset: 13), 13.5 / 28, accuracy: 0.0001)
+        XCTAssertEqual(ring.fraction(ofOffset: 40), 1)
+        for offset in 0 ..< 28 {
+            XCTAssertEqual(ring.offset(atFraction: ring.fraction(ofOffset: offset)), offset)
+        }
+        XCTAssertEqual(ring.offset(atFraction: 1), 27)
+    }
+
+    func testTheLineIsThickestAtOvulation() {
+        let peak = 14.5 / 28
+        XCTAssertEqual(ring.trackHalfWidth(at: peak), RingStyle.swell, accuracy: 0.001)
+        XCTAssertGreaterThan(ring.trackHalfWidth(at: 11.0 / 28), RingStyle.thin)
+        XCTAssertEqual(ring.trackHalfWidth(at: 0.05), RingStyle.thin)
+        XCTAssertEqual(ring.trackHalfWidth(at: 0.9), RingStyle.thin)
+        XCTAssertEqual(RingModel(length: 28, periodLength: 5).trackHalfWidth(at: peak), RingStyle.thin)
+    }
+
+    func testThePeriodThinsOutTowardItsEnd() {
+        XCTAssertEqual(ring.periodHalfWidth(at: 0), RingStyle.thick)
+        XCTAssertEqual(ring.periodHalfWidth(at: ring.periodEndFraction), RingStyle.thin, accuracy: 0.001)
+        XCTAssertEqual(RingModel(length: 3, periodLength: 9).periodEndFraction, 1)
+    }
+
+    func testTheBandStaysInsideItsSquare() {
+        let square = CGRect(x: 0, y: 0, width: 200, height: 200)
+        let path = RibbonShape(from: 0, to: 1, halfWidth: { _ in RingStyle.thick }).path(in: square)
+        XCTAssertTrue(square.insetBy(dx: -0.01, dy: -0.01).contains(path.boundingRect))
+        XCTAssertGreaterThan(path.boundingRect.width, 198)
+    }
+}
+
+@MainActor
+final class WidgetTests: XCTestCase {
+    private let today = CalendarDay(year: 2026, month: 6, day: 15)
+
+    private var snapshot: WidgetSnapshot {
+        WidgetSnapshot(
+            ring: RingModel(length: 28, periodLength: 5),
+            days: (0 ..< 3).map {
+                WidgetSnapshot.Day(day: today + $0, title: "Day \($0)", detail: "Soon", short: "\($0)", offset: $0)
+            },
+            placeholder: "Open the app"
+        )
+    }
+
+    func testTheTimelineChangesAtMidnight() {
+        let now = today.midnight().addingTimeInterval(3600)
+        let entries = CycleWidgetEntry.timeline(from: snapshot, now: now)
+        XCTAssertEqual(entries.count, 7)
+        XCTAssertEqual(entries[0].date, now)
+        XCTAssertEqual(entries[1].date, (today + 1).midnight())
+        XCTAssertEqual(entries.map { $0.today?.title }, ["Day 0", "Day 1", "Day 2", nil, nil, nil, nil])
+    }
+
+    func testTheSharedStore() {
+        let store = WidgetSnapshotStore(suiteName: "widget-" + UUID().uuidString)
+        XCTAssertNil(store.read())
+        store.write(snapshot)
+        XCTAssertEqual(store.read(), snapshot)
+        store.write(snapshot)
+        XCTAssertEqual(store.read(), snapshot)
+    }
+
+    private func picture(_ entry: CycleWidgetEntry, _ family: WidgetFamily) throws -> UIImage {
+        let view = CycleWidgetView(entry: entry, family: family)
+            .frame(width: family == .systemMedium ? 300 : 140, height: 140)
+            .background(Color.white)
+        return try XCTUnwrap(ImageRenderer(content: view).uiImage)
+    }
+
+    func testEverySizeDrawsSomethingOfItsOwn() throws {
+        let families: [WidgetFamily] = [
+            .systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline,
+        ]
+        let pictures = try families.map { try picture(.sample, $0).pngData() }
+        XCTAssertEqual(Set(pictures).count, families.count)
+    }
+
+    func testHiddenDetailsAreNotDrawn() throws {
+        var hidden = snapshot
+        hidden.hidesDetails = true
+        for family in [WidgetFamily.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline] {
+            let shown = CycleWidgetEntry(date: .now, snapshot: snapshot, today: snapshot.days[0])
+            let discreet = CycleWidgetEntry(date: .now, snapshot: hidden, today: hidden.days[0])
+            XCTAssertNotEqual(
+                try picture(shown, family).pngData(),
+                try picture(discreet, family).pngData(),
+                "\(family)"
+            )
+        }
+    }
+
+    func testWithoutDataTheWidgetSaysWhatToDo() throws {
+        var empty = snapshot
+        empty.ring = nil
+        let entry = CycleWidgetEntry(date: .now, snapshot: empty, today: empty.days[0])
+        let blank = CycleWidgetEntry(date: .now, snapshot: WidgetSnapshot(), today: nil)
+        XCTAssertNotEqual(
+            try picture(entry, .systemSmall).pngData(),
+            try picture(blank, .systemSmall).pngData()
+        )
+    }
+}
+
+@MainActor
+final class IntentTests: XCTestCase {
+    private var world = TestWorld()
+
+    override func setUp() async throws {
+        world = TestWorld()
+    }
+
+    func testLoggingBySiriKeepsTheFlowAlreadyThere() {
+        XCTAssertEqual(LogPeriodIntent.logPeriod(in: world.store), "Today is marked as a period day.")
+        XCTAssertEqual(world.store.today, .today)
+        XCTAssertEqual(world.store.entry(on: .today).flow, .medium)
+
+        var entry = world.store.entry(on: .today)
+        entry.flow = .heavy
+        world.store.save(entry)
+        _ = LogPeriodIntent.logPeriod(in: world.store)
+        XCTAssertEqual(world.store.entry(on: .today).flow, .heavy)
+    }
+
+    func testAskingForTheNextPeriod() {
+        XCTAssertTrue(NextPeriodIntent.answer(from: world.store).hasPrefix("There's no estimate yet."))
+        _ = LogPeriodIntent.logPeriod(in: world.store)
+        let range = CalendarDay.today + 24 ... CalendarDay.today + 32
+        XCTAssertEqual(
+            NextPeriodIntent.answer(from: world.store),
+            "Your next period is likely to start \(range.text)."
+        )
+    }
+
+    func testShortcutsWorkOnTheRealStore() async throws {
+        _ = try await NextPeriodIntent().perform()
+        _ = try await LogPeriodIntent().perform()
+        XCTAssertTrue(AppServices.shared.store.entry(on: .today).flow.isBleeding)
+        XCTAssertEqual(CycleShortcuts.appShortcuts.count, 2)
+    }
+}
+
+@MainActor
+final class AppDelegateTests: XCTestCase {
+    func testRemindersShowWhileTheAppIsOpen() {
+        let delegate = AppDelegate()
+        XCTAssertTrue(delegate.application(.shared, didFinishLaunchingWithOptions: nil))
+        XCTAssertTrue(UNUserNotificationCenter.current().delegate === delegate)
+
+        // iOS has no public way to make a notification, and the answer doesn't depend on it.
+        let notification = unsafeBitCast(NSObject(), to: UNNotification.self)
+        var options: UNNotificationPresentationOptions = []
+        delegate.userNotificationCenter(.current(), willPresent: notification) { options = $0 }
+        XCTAssertEqual(options, [.banner, .sound])
+        UNUserNotificationCenter.current().delegate = UIApplication.shared.delegate as? AppDelegate
+    }
+}
+
+/// Screens that only appear when something is wrong, which a UI test can't bring about.
+@MainActor
+final class TroubleScreenTests: XCTestCase {
+    private func show(_ view: some View) -> UIWindow {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = UIHostingController(rootView: view)
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        return window
+    }
+
+    func testTheRecoveryNoticeCanBeShown() {
+        L10nTesting.use(.english)
+        for state in [
+            PersistenceController.State.startedFresh(keptAt: URL(fileURLWithPath: "/kept")),
+            .unavailable("Disk says no"),
+        ] {
+            let window = show(RecoveryView(state: state))
+            XCTAssertGreaterThan(window.rootViewController?.view.bounds.height ?? 0, 0)
+            window.isHidden = true
+        }
+    }
+}
+
+/// The state UI tests start from.
+@MainActor
+final class UITestSetupTests: XCTestCase {
+    private var world = TestWorld()
+
+    override func setUp() async throws {
+        world = TestWorld()
+    }
+
+    private func prepare(_ arguments: String...) {
+        UITestSetup.prepare(arguments: arguments, defaults: world.defaults, context: world.persistence.context)
+    }
+
+    func testNothingHappensOnAnOrdinaryLaunch() {
+        world.repository.save(DayEntry(day: TestWorld.today, flow: .light))
+        prepare("/path/to/app")
+        XCTAssertEqual(world.repository.entries().count, 1)
+    }
+
+    func testTheSampleLogIsRealistic() {
+        prepare("-ui-testing", "-ui-testing-language", "ja", "-ui-testing-theme", "Dark", "-ui-testing-all-sections")
+        let entries = world.repository.entries()
+        let cycles = CycleEngine.cycles(from: entries.values.map(\.observation))
+        XCTAssertEqual(cycles.compactMap(\.length), [29, 28, 31, 27, 29, 30])
+        XCTAssertEqual(cycles.last?.start, .today - 11)
+        XCTAssertEqual(world.repository.medications(), [UITestSetup.sampleMedication])
+        XCTAssertEqual(world.defaults.string(forKey: AppLanguage.storageKey), "ja")
+        XCTAssertEqual(world.defaults.string(forKey: ThemeManager.themeKey), "Dark")
+        XCTAssertEqual(AppSettings(defaults: world.defaults).visibleSections, Set(LogSection.allCases))
+        XCTAssertTrue(AppSettings(defaults: world.defaults).hasSeenOnboarding)
+    }
+
+    func testEmptyWelcomeAndLockedStarts() {
+        prepare("-ui-testing", "-ui-testing-empty", "-ui-testing-locked", "-ui-testing-language")
+        XCTAssertTrue(world.repository.entries().isEmpty)
+        XCTAssertTrue(AppSettings(defaults: world.defaults).usesAppLock)
+        XCTAssertEqual(world.defaults.string(forKey: AppLanguage.storageKey), "en")
+        prepare("-ui-testing", "-ui-testing-welcome")
+        XCTAssertFalse(AppSettings(defaults: world.defaults).hasSeenOnboarding)
+        XCTAssertTrue(world.repository.medications().isEmpty)
+    }
+}

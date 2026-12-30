@@ -54,10 +54,7 @@ final class PersistenceController {
         guard let url, Self.isUnreadable(error), let kept = Self.moveAside(url) else {
             return .unavailable(error.localizedDescription)
         }
-        if let retryError = load() {
-            return .unavailable(retryError.localizedDescription)
-        }
-        return .startedFresh(keptAt: kept)
+        return load().map { .unavailable($0.localizedDescription) } ?? .startedFresh(keptAt: kept)
     }
 
     /// Stores load synchronously, so the error is known when this returns.

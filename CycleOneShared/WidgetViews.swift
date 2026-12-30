@@ -33,26 +33,6 @@ nonisolated struct CycleWidgetEntry: TimelineEntry, Equatable {
     static let sample = CycleWidgetEntry(date: .now, snapshot: .sample, today: WidgetSnapshot.sample.days.first)
 }
 
-nonisolated struct CycleTimelineProvider: TimelineProvider {
-    var store = WidgetSnapshotStore.shared
-
-    func placeholder(in context: Context) -> CycleWidgetEntry {
-        .sample
-    }
-
-    func getSnapshot(in context: Context, completion: @escaping (CycleWidgetEntry) -> Void) {
-        completion(context.isPreview ? .sample : entries(now: .now)[0])
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<CycleWidgetEntry>) -> Void) {
-        completion(Timeline(entries: entries(now: .now), policy: .atEnd))
-    }
-
-    func entries(now: Date) -> [CycleWidgetEntry] {
-        CycleWidgetEntry.timeline(from: store.read() ?? WidgetSnapshot(), now: now)
-    }
-}
-
 struct CycleWidgetView: View {
     let entry: CycleWidgetEntry
     let family: WidgetFamily
