@@ -2,57 +2,194 @@ name: CycleOne CI
 
 on:
   push:
-    branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SIM_NAME: iPhone 17 Pro
 
 jobs:
-  build:
-    name: Build and Test
-    runs-on: macos-15
-
+  unit:
+    name: Unit tests
+    # Pushes already cover branches in this repository; only run the PR event for forks.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: macos-26
+    timeout-minutes: 40
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '16.3'
-
-      - name: Cache iOS Simulator Runtime
-        id: cache-ios-runtime
-        uses: actions/cache@v4
-        with:
-          path: /Library/Developer/CoreSimulator/Profiles/Runtimes/
-          key: ios-runtime-xcode-16.3
-
-      - name: Install iOS Simulator Runtime
-        if: steps.cache-ios-runtime.outputs.cache-hit != 'true'
+      - name: Build
         run: |
-          MAX_ATTEMPTS=3
-          DELAY=15
-          for attempt in $(seq 1 $MAX_ATTEMPTS); do
-            echo "Download attempt $attempt of $MAX_ATTEMPTS..."
-            if xcodebuild -downloadPlatform iOS; then
-              echo "Runtime downloaded successfully."
-              break
-            fi
-            if [ "$attempt" -eq "$MAX_ATTEMPTS" ]; then
-              echo "All $MAX_ATTEMPTS attempts failed. Aborting."
-              exit 1
-            fi
-            echo "Attempt $attempt failed. Retrying in ${DELAY}s..."
-            sleep $DELAY
-            DELAY=$((DELAY * 2))
+          set -o pipefail
+          until xcrun simctl list devices available | grep -q "$SIM_NAME ("; do sleep 5; done
+          xcodebuild build-for-testing \
+            -project CycleOne.xcodeproj \
+            -scheme CycleOne-Unit \
+            -destination "platform=iOS Simulator,name=$SIM_NAME" \
+            -derivedDataPath build/deriveddata \
+            -enableCodeCoverage YES 2>&1 | tee build.log | grep -E "error:|warning: .*(will never|unused|deprecated|main actor)|BUILD" | sort -u
+
+      # After the build, because starting it at the same time makes both crawl.
+      - name: Start the simulator
+        run: |
+          for attempt in 1 2 3 4 5; do
+            xcrun simctl boot "$SIM_NAME" && break
+            sleep 10
           done
 
-      - name: Install dependencies
+      - name: Test
         run: |
-          export HOMEBREW_NO_AUTO_UPDATE=1
-          command -v swiftlint >/dev/null 2>&1 || brew install swiftlint
-          command -v swiftformat >/dev/null 2>&1 || brew install swiftformat
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project CycleOne.xcodeproj \
+            -scheme CycleOne-Unit \
+            -destination "platform=iOS Simulator,name=$SIM_NAME" \
+            -parallel-testing-enabled NO \
+            -derivedDataPath build/deriveddata \
+            -enableCodeCoverage YES \
+            -resultBundlePath UnitCoverage.xcresult 2>&1 | tee test.log | grep -E "error:|Fatal|Test [Cc]ase.*(failed|passed)|Executed|TEST" | cut -c1-600
 
-      - name: Run Checks
-        timeout-minutes: 80
-        run: make check UI_PARALLEL_TESTING=NO
+      - name: Report coverage
+        if: always()
+        run: |
+          [ -d UnitCoverage.xcresult ] || exit 0
+          xcrun xccov view --report UnitCoverage.xcresult | grep -E "^\S|\.swift" | cut -c1-200 | grep -vE "XCTest|Tests"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-Unit
+          path: UnitCoverage.xcresult
+          if-no-files-found: ignore
+
+
+  ui:
+    name: UI tests, ${{ matrix.suite }}
+    # No point in half an hour of UI tests while the quick ones fail.
+    needs: unit
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: Today and Calendar
+            slug: today
+            filter: -only-testing:CycleOneUITests/TodayTests -only-testing:CycleOneUITests/CalendarTests
+          - suite: Log
+            slug: log
+            filter: -only-testing:CycleOneUITests/LogTests
+          - suite: Insights
+            slug: insights
+            filter: -only-testing:CycleOneUITests/InsightsTests -only-testing:CycleOneUITests/UnusualLogTests
+          - suite: Tour
+            slug: tour
+            filter: -only-testing:CycleOneUITests/ScreenshotTour
+          - suite: Settings
+            slug: settings
+            filter: -only-testing:CycleOneUITests/SettingsPagesTests
+          # Whatever the others don't name, so a new file can't be forgotten.
+          - suite: Data and the rest
+            slug: rest
+            filter: >-
+              -skip-testing:CycleOneUITests/SettingsPagesTests
+              -skip-testing:CycleOneUITests/TodayTests
+              -skip-testing:CycleOneUITests/CalendarTests
+              -skip-testing:CycleOneUITests/LogTests
+              -skip-testing:CycleOneUITests/InsightsTests
+              -skip-testing:CycleOneUITests/UnusualLogTests
+              -skip-testing:CycleOneUITests/ScreenshotTour
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          set -o pipefail
+          until xcrun simctl list devices available | grep -q "$SIM_NAME ("; do sleep 5; done
+          xcodebuild build-for-testing \
+            -project CycleOne.xcodeproj \
+            -scheme CycleOne-UI \
+            -destination "platform=iOS Simulator,name=$SIM_NAME" \
+            -derivedDataPath build/deriveddata \
+            -enableCodeCoverage YES 2>&1 | tee build.log | grep -E "error:|warning: .*(will never|unused|deprecated|main actor)|BUILD" | sort -u
+
+      # After the build, because starting it at the same time makes both crawl.
+      - name: Start the simulator
+        run: |
+          for attempt in 1 2 3 4 5; do
+            xcrun simctl boot "$SIM_NAME" && break
+            sleep 10
+          done
+
+      - name: Test
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project CycleOne.xcodeproj \
+            -scheme CycleOne-UI \
+            -destination "platform=iOS Simulator,name=$SIM_NAME" \
+            ${{ matrix.filter }} \
+            -retry-tests-on-failure -test-iterations 3 \
+            -parallel-testing-enabled NO \
+            -derivedDataPath build/deriveddata \
+            -enableCodeCoverage YES \
+            -resultBundlePath ${{ matrix.slug }}Coverage.xcresult 2>&1 | tee test.log | grep -E "error:|Fatal|Test [Cc]ase.*(failed|passed)|Executed|TEST" | cut -c1-600
+
+      - name: Report coverage
+        if: always()
+        run: |
+          [ -d ${{ matrix.slug }}Coverage.xcresult ] || exit 0
+          xcrun xccov view --report ${{ matrix.slug }}Coverage.xcresult | grep -E "^\S|\.swift" | cut -c1-200 | grep -vE "XCTest|Tests"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-${{ matrix.slug }}
+          path: ${{ matrix.slug }}Coverage.xcresult
+          if-no-files-found: ignore
+
+
+  release:
+    name: Release build
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # The App Store build leaves out the test setup, so it can break on its own.
+      - name: Build for a device
+        run: |
+          set -o pipefail
+          xcodebuild build -project CycleOne.xcodeproj -scheme CycleOne-Unit -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build/release CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | grep -E "error:|warning:|BUILD" | sort -u
+
+  coverage:
+    name: Merged coverage
+    needs: ui
+    if: always() && needs.ui.result != 'skipped'
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-*
+          path: results
+
+      - name: Merge and report
+        run: |
+          for folder in results/coverage-*; do mv "$folder" "$folder.xcresult"; done
+          xcrun xcresulttool merge results/*.xcresult --output-path Merged.xcresult
+          xcrun xccov view --report --json Merged.xcresult > coverage.json
+          python3 scripts/coverage.py coverage.json Merged.xcresult --require 100

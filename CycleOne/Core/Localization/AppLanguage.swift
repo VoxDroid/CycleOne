@@ -4,8 +4,8 @@
 //
 
 import Foundation
-import SwiftUI
 
+/// The language picked in Settings. Apart from `system`, raw values are the names of the `.lproj` folders.
 enum AppLanguage: String, CaseIterable, Identifiable {
     case system
     case english = "en"
@@ -21,144 +21,47 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         rawValue
     }
 
+    /// The language of the words, with the region and the 12 or 24 hour clock of the phone. A phone in a
+    /// language the app doesn't have would otherwise mix English sentences with its own month names.
     var locale: Locale {
-        switch self {
-        case .system:
-            .autoupdatingCurrent
-        case .english:
-            Locale(identifier: "en")
-        case .filipino:
-            Locale(identifier: "fil")
-        case .japanese:
-            Locale(identifier: "ja")
-        case .chineseSimplified:
-            Locale(identifier: "zh-Hans")
-        case .chineseTraditional:
-            Locale(identifier: "zh-Hant")
-        case .korean:
-            Locale(identifier: "ko")
-        }
+        let language = self == .system ? Bundle.main.preferredLocalizations.first ?? "en" : rawValue
+        var parts = Locale.Components(identifier: language)
+        parts.region = Locale.current.region
+        parts.hourCycle = Locale.current.hourCycle
+        return Locale(components: parts)
     }
 
-    var displayNameKey: LocalizedStringKey {
+    /// Each language in its own words, so it can be found by someone who can't read the current one.
+    var title: String {
         switch self {
-        case .system:
-            "settings.language.system"
-        case .english:
-            "settings.language.english"
-        case .filipino:
-            "settings.language.filipino"
-        case .japanese:
-            "settings.language.japanese"
-        case .chineseSimplified:
-            "settings.language.simplified_chinese"
-        case .chineseTraditional:
-            "settings.language.traditional_chinese"
-        case .korean:
-            "settings.language.korean"
-        }
-    }
-
-    var englishDisplayName: String {
-        switch self {
-        case .system:
-            "System"
-        case .english:
-            "English"
-        case .filipino:
-            "Filipino"
-        case .japanese:
-            "Japanese"
-        case .chineseSimplified:
-            "Simplified Chinese"
-        case .chineseTraditional:
-            "Traditional Chinese"
-        case .korean:
-            "Korean"
+        case .system: L10n["settings.language.system"]
+        case .english: "English"
+        case .filipino: "Filipino"
+        case .japanese: "日本語"
+        case .chineseSimplified: "简体中文"
+        case .chineseTraditional: "繁體中文"
+        case .korean: "한국어"
         }
     }
 
     static func fromStoredValue(_ rawValue: String?) -> AppLanguage {
-        AppLanguage(rawValue: rawValue ?? "") ?? .system
+        rawValue.flatMap(AppLanguage.init) ?? .system
     }
 
-    static func currentSelection(
-        userDefaults: UserDefaults = .standard
-    ) -> AppLanguage {
-        fromStoredValue(
-            userDefaults.string(forKey: storageKey)
-        )
+    static func currentSelection(userDefaults: UserDefaults = .app) -> AppLanguage {
+        fromStoredValue(userDefaults.string(forKey: storageKey))
     }
 
-    var resourceLanguageCode: String? {
-        switch self {
-        case .system:
-            nil
-        case .english:
-            "en"
-        case .filipino:
-            "fil"
-        case .japanese:
-            "ja"
-        case .chineseSimplified:
-            "zh-Hans"
-        case .chineseTraditional:
-            "zh-Hant"
-        case .korean:
-            "ko"
-        }
+    var bundle: Bundle {
+        let path = self == .system ? nil : Bundle.main.path(forResource: rawValue, ofType: "lproj")
+        return path.flatMap(Bundle.init(path:)) ?? .main
     }
 
-    var localizedBundle: Bundle {
-        guard
-            let languageCode = resourceLanguageCode,
-            let bundle = Bundle.localizedBundle(for: languageCode)
-        else {
-            return .main
-        }
-        return bundle
+    func localizedResourceURL(forResource name: String, withExtension fileExtension: String) -> URL? {
+        bundle.url(forResource: name, withExtension: fileExtension)
     }
 
-    func localizedResourceURL(
-        forResource name: String,
-        withExtension ext: String
-    ) -> URL? {
-        localizedBundle.url(forResource: name, withExtension: ext)
-    }
-
-    func localizedString(
-        _ key: String,
-        defaultValue: String
-    ) -> String {
-        let value = localizedBundle.localizedString(
-            forKey: key,
-            value: defaultValue,
-            table: nil
-        )
-        return value == key ? defaultValue : value
-    }
-
-    static func localizedString(
-        _ key: String,
-        defaultValue: String
-    ) -> String {
-        currentSelection().localizedString(
-            key,
-            defaultValue: defaultValue
-        )
-    }
-}
-
-private extension Bundle {
-    static func localizedBundle(for languageCode: String) -> Bundle? {
-        let localizationPath = Bundle.main.path(
-            forResource: languageCode,
-            ofType: "lproj",
-            inDirectory: "LocalizationResources"
-        ) ?? Bundle.main.path(
-            forResource: languageCode,
-            ofType: "lproj"
-        )
-        return localizationPath.flatMap(Bundle.init(path:))
+    func localizedString(_ key: String, defaultValue: String) -> String {
+        bundle.localizedString(forKey: key, value: defaultValue, table: nil)
     }
 }

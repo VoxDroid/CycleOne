@@ -6,8 +6,8 @@ We currently support the latest release of CycleOne.
 
 | Version | Supported |
 | ------- | --------- |
-| 1.0.x   | ✓         |
-| < 1.0   | ✗         |
+| 2.0.x   | Yes       |
+| 1.0.x   | No        |
 
 ## Reporting a Vulnerability
 

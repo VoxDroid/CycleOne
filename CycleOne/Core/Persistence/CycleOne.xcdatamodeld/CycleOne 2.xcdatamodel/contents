@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<model type="com.apple.IDECoreDataModeler.DataModel" documentVersion="1.0" lastSavedToolsVersion="22751" systemVersion="23E214" minimumToolsVersion="Automatic" sourceLanguage="Swift" userDefinedModelVersionIdentifier="2">
+    <entity name="Contraception" kt-model-name="Contraception" representedClassName="Contraception" syncable="YES" codeGenerationType="class">
+        <attribute name="endDay" optional="NO" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="isReminderOn" optional="NO" attributeType="Boolean" defaultValueString="YES" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="method" optional="NO" attributeType="String" syncable="YES"/>
+        <attribute name="minutes" optional="NO" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="replaceDay" optional="NO" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="rhythm" optional="NO" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="startDay" optional="NO" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+    </entity>
+    <entity name="CustomSymptom" kt-model-name="CustomSymptom" representedClassName="CustomSymptom" syncable="YES" codeGenerationType="class">
+        <attribute name="category" optional="NO" attributeType="String" syncable="YES"/>
+        <attribute name="createdAt" optional="NO" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="id" optional="NO" attributeType="String" syncable="YES"/>
+        <attribute name="isArchived" optional="NO" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="name" optional="NO" attributeType="String" syncable="YES"/>
+    </entity>
+    <entity name="Cycle" kt-model-name="Cycle" representedClassName="Cycle" syncable="YES" codeGenerationType="class">
+        <attribute name="createdAt" optional="NO" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="cycleLength" optional="NO" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="endDate" optional="YES" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="isConfirmed" optional="NO" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="isExcluded" optional="NO" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="periodLength" optional="NO" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="startDate" optional="NO" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
+        <relationship name="dayLogs" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="DayLog" inverseName="cycle" inverseEntity="DayLog" syncable="YES"/>
+    </entity>
+    <entity name="DayLog" kt-model-name="DayLog" representedClassName="DayLog" syncable="YES" codeGenerationType="class">
+        <attribute name="basalTemperature" optional="NO" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="birthControlDone" optional="NO" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="cervicalFluid" optional="NO" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="date" optional="NO" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="dayNumber" optional="NO" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="energyLevel" optional="NO" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="flowLevel" optional="NO" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="ignoresTemperature" optional="NO" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="intimacy" optional="NO" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="mood" optional="NO" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="notes" optional="YES" attributeType="String" syncable="YES">
+            <userInfo>
+                <entry key="maximumLength" value="500"/>
+            </userInfo>
+        </attribute>
+        <attribute name="ovulationTest" optional="NO" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="painLevel" optional="NO" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="pregnancyTest" optional="NO" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="saidNoFlow" optional="NO" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="sleepHours" optional="NO" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES" syncable="YES"/>
+        <relationship name="cycle" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Cycle" inverseName="dayLogs" inverseEntity="Cycle" syncable="YES"/>
+        <relationship name="symptoms" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Symptom" inverseName="dayLog" inverseEntity="Symptom" syncable="YES"/>
+    </entity>
+    <entity name="LifeStage" kt-model-name="LifeStage" representedClassName="LifeStage" syncable="YES" codeGenerationType="class">
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="isUndated" optional="NO" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="kind" optional="NO" attributeType="String" syncable="YES"/>
+        <attribute name="startDay" optional="NO" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+    </entity>
+    <entity name="Medication" kt-model-name="Medication" representedClassName="Medication" syncable="YES" codeGenerationType="class">
+        <attribute name="createdAt" optional="NO" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="detail" optional="YES" attributeType="String" syncable="YES"/>
+        <attribute name="hour" optional="NO" attributeType="Integer 16" defaultValueString="8" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="isArchived" optional="NO" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="isReminderOn" optional="NO" attributeType="Boolean" defaultValueString="YES" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="minute" optional="NO" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="name" optional="NO" attributeType="String" syncable="YES"/>
+        <relationship name="doses" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="MedicationDose" inverseName="medication" inverseEntity="MedicationDose" syncable="YES"/>
+    </entity>
+    <entity name="MedicationDose" kt-model-name="MedicationDose" representedClassName="MedicationDose" syncable="YES" codeGenerationType="class">
+        <attribute name="dayNumber" optional="NO" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
+        <attribute name="takenAt" optional="NO" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
+        <relationship name="medication" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Medication" inverseName="doses" inverseEntity="Medication" syncable="YES"/>
+    </entity>
+    <entity name="Symptom" kt-model-name="Symptom" representedClassName="Symptom" syncable="YES" codeGenerationType="class">
+        <attribute name="category" optional="NO" attributeType="String" syncable="YES"/>
+        <attribute name="id" optional="NO" attributeType="String" syncable="YES"/>
+        <attribute name="name" optional="NO" attributeType="String" syncable="YES"/>
+        <relationship name="dayLog" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="DayLog" inverseName="symptoms" inverseEntity="DayLog" syncable="YES"/>
+    </entity>
+</model>

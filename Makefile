@@ -1,6 +1,6 @@
 # Makefile
 
-.PHONY: lint lint-fix format check test test-ui test-reset clean build
+.PHONY: lint lint-fix format check build test test-ui coverage test-reset clean
 
 SIM_DEST ?= platform=iOS Simulator,name=iPhone 17 Pro
 DERIVED_DATA_PATH ?= build/deriveddata
@@ -18,6 +18,14 @@ format:
 	swiftformat . --config .swiftformat
 
 check: lint format test test-ui
+
+build:
+	xcodebuild build \
+		-project CycleOne.xcodeproj \
+		-scheme CycleOne-Unit \
+		-destination 'generic/platform=iOS Simulator' \
+		-derivedDataPath $(DERIVED_DATA_PATH) \
+		-quiet
 
 test:
 	rm -rf TestResults.xcresult
@@ -41,6 +49,16 @@ test-ui:
 		-parallel-testing-enabled $(UI_PARALLEL_TESTING) \
 		-derivedDataPath $(DERIVED_DATA_PATH)
 
+coverage:
+	rm -rf UnitCoverage.xcresult UICoverage.xcresult Coverage.xcresult
+	xcodebuild test -project CycleOne.xcodeproj -scheme CycleOne-Unit -destination '$(SIM_DEST)' \
+		-derivedDataPath $(DERIVED_DATA_PATH) -enableCodeCoverage YES -resultBundlePath UnitCoverage.xcresult
+	xcodebuild test -project CycleOne.xcodeproj -scheme CycleOne-UI -destination '$(SIM_DEST)' \
+		-derivedDataPath $(DERIVED_DATA_PATH) -enableCodeCoverage YES -resultBundlePath UICoverage.xcresult
+	xcrun xcresulttool merge UnitCoverage.xcresult UICoverage.xcresult --output-path Coverage.xcresult
+	xcrun xccov view --report --json Coverage.xcresult > build/coverage.json
+	python3 scripts/coverage.py build/coverage.json Coverage.xcresult
+
 test-reset:
 	# Use only when simulator state is corrupted; this is intentionally expensive.
 	xcrun simctl shutdown all || true
@@ -50,5 +68,5 @@ test-reset:
 
 clean:
 	rm -rf build/
-	rm -rf TestResults.xcresult
+	rm -rf *.xcresult
 	rm -rf DerivedData/

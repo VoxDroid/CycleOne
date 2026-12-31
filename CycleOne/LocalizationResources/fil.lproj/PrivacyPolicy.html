@@ -3,96 +3,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Patakaran sa Privacy ng CycleOne</title>
+    <meta name="color-scheme" content="light dark">
+    <title>Patakaran sa privacy</title>
     <style>
-        :root {
-            --text: #333;
-            --bg: #fff;
-            --accent: #FF6B9D;
-            --card-bg: #f9f9f9;
-            --card-border: #e0e0e0;
-            --muted: #888;
-        }
+        :root { --text: #26262a; --soft: #62625e; --line: #dcdcd3; --link: #b43d56; }
         @media (prefers-color-scheme: dark) {
-            :root {
-                --text: #e0e0e0;
-                --bg: #1c1c1e;
-                --card-bg: #2c2c2e;
-                --card-border: #3a3a3c;
-                --muted: #8e8e93;
-            }
+            :root { --text: #f4f4ee; --soft: #b4b4ae; --line: #3c3c42; --link: #ec7f95; }
         }
         body {
+            font: -apple-system-body;
             font-family: -apple-system, sans-serif;
-            line-height: 1.7;
+            line-height: 1.55;
             color: var(--text);
-            background: var(--bg);
-            max-width: 680px;
+            background: transparent;
+            max-width: 640px;
             margin: 0 auto;
-            padding: 32px 20px;
+            padding: 24px 22px 48px;
         }
-        h1 { color: var(--accent); font-size: 1.6em; }
-        h2 {
-            border-bottom: 2px solid var(--card-border);
-            padding-bottom: 8px;
-            margin-top: 28px;
-            font-size: 1.15em;
-        }
-        .privacy-box {
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            padding: 16px 20px;
-            border-radius: 12px;
-            margin: 16px 0;
-        }
-        .privacy-box strong {
-            display: block;
-            margin-bottom: 6px;
-        }
-        p { margin: 10px 0; }
-        .footer {
-            margin-top: 40px;
-            padding-top: 16px;
-            border-top: 1px solid var(--card-border);
-            font-size: 0.8em;
-            color: var(--muted);
-            text-align: center;
-        }
+        h1 { font-size: 1.7em; line-height: 1.2; margin: 0 0 12px; }
+        h2 { font-size: 1.05em; margin: 28px 0 4px; }
+        p { margin: 0; }
+        a { color: var(--link); }
+        footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--soft); font-size: 0.85em; }
     </style>
 </head>
 <body>
-    <h1>Privacy Muna. Walang Cloud.</h1>
-    <p>Ginawa ang CycleOne para sa iisang layunin: protektahan ang cycle data mo laban sa kahit sino, kasama na kami.</p>
+    <h1>Patakaran sa privacy</h1>
+    <p>Nananatili sa phone mo ang lahat ng itinatala mo sa CycleOne. Hindi ito nakikita ng mga gumawa ng app.</p>
 
-    <div class="privacy-box">
-        <strong>1. Lokal na Storage Lang</strong>
-        <p>Lahat ng data mo (mga petsa, sintomas, mood) ay naka-save lang sa iPhone mo gamit ang Core Data. Wala kaming servers at hindi kami gumagamit ng iCloud sync.</p>
-    </div>
+    <h2>Nasaan ang data mo</h2>
+    <p>Nakatabi sa app sa iPhone mo ang lahat ng itinatala mo. Walang account at walang server, at hindi kailanman kumokonekta sa internet ang app. Kung mag-import ka ng file mula sa ibang app, sa phone din ito binabasa.</p>
+    <h2>Ano ang puwedeng lumabas sa app</h2>
+    <p>Mga file lang na ikaw mismo ang gumawa at nag-share: spreadsheet, mga event sa kalendaryo, PDF na ulat o backup. Naka-encrypt ang backup gamit ang password na pinili mo. Mababasa ng sinumang padalhan mo ang ibang file.</p>
+    <h2>Mga widget, Siri at paalala</h2>
+    <p>Hugis ng cycle mo at mga susunod na tantiya lang ang nakukuha ng mga widget, at nakatabi iyon sa lugar na CycleOne lang ang nakakaabot. Sa app nagtatanong ang Siri at Shortcuts kapag ginamit mo sila. Sa phone ginagawa ang mga paalala, at walang ibinubunyag ang mga salita nito maliban kung iba ang piliin mo.</p>
+    <h2>Lock ng app</h2>
+    <p>Kapag binuksan mo ito, iOS ang tumitingin sa mukha, fingerprint o passcode mo at sinasabi lang nito sa app kung ikaw nga iyon.</p>
+    <h2>Sariling backup ng phone mo</h2>
+    <p>Kung bina-back up mo ang iPhone mo sa iCloud o computer, isinasama ng Apple ang data ng mga app mo, pati ito. Puwede mong alisin ang CycleOne sa backup settings ng phone mo.</p>
+    <h2>Walang pagsubaybay</h2>
+    <p>Walang ads, walang analytics at walang code mula sa ibang kompanya.</p>
+    <h2>Pagbura</h2>
+    <p>Puwede mong burahin ang isang araw, o lahat nang sabay sa Settings. Kapag inalis mo ang app, mabubura rin ang data nito sa phone. Walang makapagbabalik nito maliban kung may backup ka.</p>
+    <h2>Mga bata</h2>
+    <p>Hindi para sa mga batang wala pang 13 ang CycleOne, at wala itong kinokolekta mula sa kahit kanino.</p>
+    <h2>Mga tanong</h2>
+    <p><a href="https://github.com/VoxDroid/CycleOne">github.com/VoxDroid/CycleOne</a></p>
 
-    <h2>2. Walang Account</h2>
-    <p>Hindi mo kailangang mag-sign up o magbigay ng email. Nakakabit ang data mo sa device mo, hindi sa pagkakakilanlan mo.</p>
-
-    <h2>3. Walang Ad Tracking o Analytics</h2>
-    <p>Hindi kami gumagamit ng third-party SDK, ad tracker, o analytics tools. Wala kaming alam kung gaano kadalas mong gamitin ang app o kung ano ang nilolog mo.</p>
-
-    <h2>4. Data Mo, Ikaw ang Masusunod</h2>
-    <p>Puwede mong i-export ang data mo bilang CSV anumang oras. Puwede mo ring burahin ang lahat ng data sa loob ng app o sa pagbura mismo ng app sa device mo.</p>
-
-    <h2>5. Third-Party Services</h2>
-    <p>Hindi kumokonekta ang CycleOne sa anumang third-party service. Walang network request na ginagawa ang app. Zero dependency sa external servers o APIs.</p>
-
-    <h2>6. Data Retention</h2>
-    <p>Mananatili lang ang data mo habang naka-install ang app. Kapag in-uninstall ang CycleOne, permanenteng mabubura ang lahat ng data. Hindi namin ito maibabalik.</p>
-
-    <h2>7. Privacy ng mga Bata</h2>
-    <p>Hindi para sa mga batang wala pang 13 taon ang CycleOne. Hindi kami sadyang nangongolekta ng personal na data mula sa mga bata.</p>
-
-    <h2>8. Contact</h2>
-    <p>Kung may tanong ka tungkol sa patakarang ito, kontakin kami sa aming GitHub repository: <a href="https://github.com/VoxDroid/CycleOne" style="color: var(--accent)">github.com/VoxDroid/CycleOne</a></p>
-
-    <div class="footer">
-        <p>&copy; 2026 CycleOne by VoxDroid. Lahat ng karapatan ay nakalaan.</p>
-        <p>Huling update: Abril 2026</p>
-    </div>
+    <footer>Huling binago: Disyembre 2026</footer>
 </body>
 </html>

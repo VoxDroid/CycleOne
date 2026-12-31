@@ -1,105 +1,50 @@
-# CycleOne Development Checklist
+# CycleOne checklist
 
-## Foundation & Tooling
-- [x] Configure SwiftLint & SwiftFormat
-- [x] Set up pre-commit hooks
-- [x] Project structure alignment (App, Core, Views, etc.)
-- [x] Makefile for common tasks
+What's in 2.0, and what to look at before a release. The rules behind the estimates are in [predictions.md](predictions.md).
 
-## Core Logic (CycleEngine)
-- [x] Period prediction (avg of last 3 cycles)
-- [x] Ovulation prediction (-14 days from next period)
-- [x] Irregularity detection (>10 days variation)
-- [x] Outlier filtering (21-45 days valid range)
+## Logging
+- [x] Flow with spotting, pain, mood, energy, 27 symptoms and notes
+- [x] Temperature, cervical fluid, ovulation and pregnancy test, sex and sleep, each with its own switch
+- [x] Symptoms added by the user
+- [x] Pills and medication to tick off
+- [x] Marking many period days at once, or a whole period with one tap
+- [x] "Is it still going?" while a period runs
+- [x] Undo for everything done with one tap
+- [x] The day before and after, without leaving the log
+- [x] Saves when the page closes and when the app leaves the screen
 
-## Data Persistence (Core Data)
-- [x] `DayLog` entity (Date, Flow, Mood, Pain, Energy, Symptoms, Notes)
-- [x] `Cycle` entity (StartDate, CycleLength, PeriodLength)
-- [x] `Symptom` entity & `SymptomType` enum
-- [x] Duplicate prevention logic in `LogViewModel`
+## Estimates
+- [x] Mean of the last six cycles, with a range
+- [x] A year ahead
+- [x] Ovulation from the calendar, a test or a temperature rise
+- [x] Late periods move the later ones along
+- [x] Cycles can be left out of the averages
+- [x] Estimates and fertility can each be switched off
+- [x] Trying to conceive, pregnancy, after a birth, perimenopause, no periods
+- [x] Birth control with its schedule and reminders
 
-## UI Implementation (SwiftUI)
-- [x] **Calendar**: Modular `CalendarDayCell` and `CycleHeaderView`
-- [x] **Logging**: `LogView` with `FlowPicker` and `SymptomGrid`
-- [x] **Insights**: `InsightsView` with `CycleHistoryList`
-- [x] **Settings**: Persistence via `@AppStorage`, Export CSV, Delete Data
+## Looking back
+- [x] Cycle lengths, temperature, symptoms by cycle day, pain and moods
+- [x] History, search and comparison
+- [x] Notes about seeing a doctor, each with its source
 
-## Testing & CI
-- [x] Unit Tests: `CycleEngineTests`, `PersistenceControllerTests`
-- [x] UI Tests: `CalendarViewUITests`, `LogFlowUITests`, `SettingsUITests`
-- [x] CI/CD: GitHub Actions with Xcode 16.1
+## Data
+- [x] CSV, calendar events and a PDF report
+- [x] Encrypted backup and restore, with a look inside first and a monthly reminder
+- [x] Import from Clue, Flo, drip and Apple Health
+- [x] Logs from 1.0 open in 2.0
+- [x] A damaged store is kept, never deleted
 
-## App Store Readiness
-- [x] Privacy Manifest (`PrivacyInfo.xcprivacy`)
-- [x] Bundled Privacy Policy
-- [x] High-resolution App Icon (1024x1024)
+## Around the phone
+- [x] Widgets in five sizes, with a discreet version
+- [x] Siri and Shortcuts
+- [x] Reminders that keep to themselves on the lock screen
+- [x] Face ID, Touch ID or passcode lock
 
-## Advanced Features (Phase 7)
-- [x] **Calendar**: Swipable `TabView`, Month/Year Picker
-- [x] **Theming**: System/Light/Dark mode switcher
-- [x] **Stability**: Fixed layout frames for cards
-
-## Robust Overhaul (Phase 8, 9 & 10)
-- [x] **Native Calendar**: `UICalendarView` with red circle decorations
-- [x] **Logging Flow**: Navigation-based logging (No modals)
-- [x] **Auto-Save**: Automatic persistence on dismiss
-- [x] **UX Polish**: Scrollable main screen, energy highlights
-- [x] **Stability**: Fixed symptom selection & navigation bugs
-- [x] **Onboarding**: Lightweight first-launch tip overlay (Section 8 & 9.1)
-- [x] **UI Polish**: Prediction Engine Disclaimer Label (Section 9.3)
-- [x] **UI Polish**: Ovulation window line in Header Banner (Section 9.1)
-
-## UX Upgrades (Phase 11)
-- [x] **Legend**: Calendar legend for dot decorations
-- [x] **Guide**: Dedicated Help & Guide page in Settings
-- [x] **Navigation**: Navigation tips and support links
-
-## Premium UI/UX Overhaul (Phase 12)
-- [x] **Cleanup**: Removed `TestDataSeeder` from app
-- [x] **Theming**: Premium gradient palette & animation constants
-- [x] **Splash Screen**: Animated launch with logo, gradient ring, sliding text
-- [x] **Onboarding**: Multi-page carousel (4 steps) with skip & page indicators
-- [x] **Calendar**: Gradient background, staggered fade-slide animations
-- [x] **Header**: Gradient icon, pulsing day counter, gradient border
-- [x] **Day Detail**: Gradient buttons, color-coded symptom pills
-- [x] **Log View**: Date header, staggered animations, emoji pain anchors
-- [x] **Flow Picker**: SF Symbol icons, gradient selection, spring animation
-- [x] **Symptoms**: Category icons/colors, spring bounce on selection
-- [x] **Insights**: Gradient stat cards, mini variation cards, medal symptoms
-- [x] **History**: Timeline-style design, staggered row animations
-- [x] **Settings**: Logo header, Apple Settings-style colored icon rows
-- [x] **Help**: Guide cards, numbered tips, philosophy items
-- [x] **App Logo**: Generated and added to Assets.xcassets
-- [x] **Enums**: Added icon/color to `FlowLevel`, `SymptomCategory`
-
-## Phase 13: Theme Refinement & Feature Expansion
-- [x] **Bug Fix**: Fixed FlowPicker "stuck on Heavy" bug (`.buttonStyle(.plain)`)
-- [x] **Bug Fix**: Fixed invalid SF Symbol in `FlowLevel.heavy` icon
-- [x] **UI Cleanup**: Removed all emojis app-wide (replaced with SF Symbols)
-- [x] **UI Cleanup**: Removed all gradients in favor of unified accent themes
-- [x] **Theming**: Added 5-accent color themes (Rose, Lavender, Ocean, Sage, Sunset)
-- [x] **Splash**: Added smooth exit animation (scale-up + fade-out)
-- [x] **Assets**: Transitioned to App Icon as the primary app logo
-- [x] **Privacy**: Improved Privacy Policy with dark mode & expanded sections
-- [x] **Copyright**: Updated footer to "© 2026 CycleOne by VoxDroid"
-- [x] **Feature**: Implemented "Delete Log" functionality with confirmation
-- [x] **Symptoms**: Expanded symptom list (Mood swings, Irritability, Fatigue, etc.)
-- [x] **Charts**: Added Cycle Length Trend bar chart to Insights
-- [x] **Analytics**: Added Mood Distribution & Symptom Breakdown visualizations
-- [x] **Metrics**: Added Avg Pain Level & Total Logged Days counters
-- [x] **Bug Fix**: Fixed stale insights data bug with `NSManagedObjectContextDidSave` refresh logic
-- [x] **Splash**: Enhanced with floating animation, ring burst effect, and upward fly-off exit
-- [x] **Feature**: Added `CycleComparisonView` for current vs previous cycle analysis
-- [x] **Feature**: Added `AboutView` with developer info (VoxDroid), email, and GitHub links
-
-## Internationalization (Phase 14)
-- [x] **Runtime Locale**: Added in-app language selection with persisted preference
-- [x] **Languages**: Added English, Filipino/Tagalog, and Japanese localizations
-- [x] **Views**: Localized all user-facing SwiftUI pages/components via `Localizable.strings`
-- [x] **Custom Pages**: Added localized Privacy Policy HTML resources (`en`, `fil`, `ja`)
-- [x] **Testing**: Added localization coverage + language behavior tests
-- [x] **UI Testing**: Added language-switch UI test and locale-safe accessibility-ID interactions
-- [x] **Docs**: Updated README and QA commands for localization maintenance
-- [x] **Bug Fix**: Calendar legend now resolves translated labels instead of showing localization keys
-- [x] **Bug Fix**: Insights recalculates localized aggregate labels when in-app language changes
-- [x] **Regression Test**: Added language round-trip UI check (Japanese -> English) with legend assertions
+## Before a release
+- [ ] `make check` and `make coverage`
+- [ ] Install over the App Store version on a real phone and compare the log
+- [ ] Widgets on a real Home and Lock Screen
+- [ ] Face ID on a real phone
+- [ ] VoiceOver through Today, Calendar and Log
+- [ ] A native speaker reads the new texts in each language

@@ -3,96 +3,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CycleOne Privacy Policy</title>
+    <meta name="color-scheme" content="light dark">
+    <title>Privacy policy</title>
     <style>
-        :root {
-            --text: #333;
-            --bg: #fff;
-            --accent: #FF6B9D;
-            --card-bg: #f9f9f9;
-            --card-border: #e0e0e0;
-            --muted: #888;
-        }
+        :root { --text: #26262a; --soft: #62625e; --line: #dcdcd3; --link: #b43d56; }
         @media (prefers-color-scheme: dark) {
-            :root {
-                --text: #e0e0e0;
-                --bg: #1c1c1e;
-                --card-bg: #2c2c2e;
-                --card-border: #3a3a3c;
-                --muted: #8e8e93;
-            }
+            :root { --text: #f4f4ee; --soft: #b4b4ae; --line: #3c3c42; --link: #ec7f95; }
         }
         body {
+            font: -apple-system-body;
             font-family: -apple-system, sans-serif;
-            line-height: 1.7;
+            line-height: 1.55;
             color: var(--text);
-            background: var(--bg);
-            max-width: 680px;
+            background: transparent;
+            max-width: 640px;
             margin: 0 auto;
-            padding: 32px 20px;
+            padding: 24px 22px 48px;
         }
-        h1 { color: var(--accent); font-size: 1.6em; }
-        h2 {
-            border-bottom: 2px solid var(--card-border);
-            padding-bottom: 8px;
-            margin-top: 28px;
-            font-size: 1.15em;
-        }
-        .privacy-box {
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            padding: 16px 20px;
-            border-radius: 12px;
-            margin: 16px 0;
-        }
-        .privacy-box strong {
-            display: block;
-            margin-bottom: 6px;
-        }
-        p { margin: 10px 0; }
-        .footer {
-            margin-top: 40px;
-            padding-top: 16px;
-            border-top: 1px solid var(--card-border);
-            font-size: 0.8em;
-            color: var(--muted);
-            text-align: center;
-        }
+        h1 { font-size: 1.7em; line-height: 1.2; margin: 0 0 12px; }
+        h2 { font-size: 1.05em; margin: 28px 0 4px; }
+        p { margin: 0; }
+        a { color: var(--link); }
+        footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--soft); font-size: 0.85em; }
     </style>
 </head>
 <body>
-    <h1>Privacy First. No Clouds.</h1>
-    <p>CycleOne was built with one goal: to protect your cycle data from everyone, including us.</p>
+    <h1>Privacy policy</h1>
+    <p>CycleOne keeps what you log on your phone. The people who make it can't see any of it.</p>
 
-    <div class="privacy-box">
-        <strong>1. Local Storage Only</strong>
-        <p>All your data (dates, symptoms, moods) is stored exclusively on your iPhone using Core Data. We do not have any servers, and we do not use iCloud sync.</p>
-    </div>
+    <h2>Where your data is</h2>
+    <p>Everything you log is stored in the app on your iPhone. There's no account and no server, and the app never goes online. If you bring in a file from another app, it's read on the phone too.</p>
+    <h2>What can leave the app</h2>
+    <p>Only files you make and share yourself: a spreadsheet, calendar events, a PDF report or a backup. Backups are encrypted with a password you pick. The other files can be read by anyone you send them to.</p>
+    <h2>Widgets, Siri and reminders</h2>
+    <p>Widgets get the shape of your cycle and the next estimates, kept in storage that only CycleOne can reach. Siri and Shortcuts ask the app for an answer when you use them. Reminders are made on the phone, and their wording gives nothing away unless you choose otherwise.</p>
+    <h2>App lock</h2>
+    <p>If you turn it on, iOS checks your face, finger or passcode and tells the app only whether it was you.</p>
+    <h2>Your phone's own backup</h2>
+    <p>If you back up your iPhone to iCloud or a computer, Apple includes the data of your apps, this one too. You can leave CycleOne out in the backup settings of your phone.</p>
+    <h2>No tracking</h2>
+    <p>There are no ads, no analytics and no code from other companies.</p>
+    <h2>Deleting</h2>
+    <p>You can delete one day, or everything at once in Settings. Removing the app removes its data from the phone. Nobody can bring it back unless you made a backup.</p>
+    <h2>Children</h2>
+    <p>CycleOne isn't aimed at children under 13, and it collects nothing from anyone.</p>
+    <h2>Questions</h2>
+    <p><a href="https://github.com/VoxDroid/CycleOne">github.com/VoxDroid/CycleOne</a></p>
 
-    <h2>2. No Accounts</h2>
-    <p>You don't need to sign up or provide an email. Your data is tied to your device, not an identity.</p>
-
-    <h2>3. No Ad-Tracking or Analytics</h2>
-    <p>We do not use any third-party SDKs, ad-trackers, or analytics tools. We have no idea how often you use the app or what you log.</p>
-
-    <h2>4. Your Data, Your Choice</h2>
-    <p>You can export your data as a CSV file at any time. You can also delete all data from within the app, or by deleting the app from your device.</p>
-
-    <h2>5. Third-Party Services</h2>
-    <p>CycleOne does not connect to any third-party services. No network requests are made by the app. Zero dependencies on external servers or APIs.</p>
-
-    <h2>6. Data Retention</h2>
-    <p>Your data exists only as long as the app is installed. Uninstalling CycleOne permanently removes all data. We cannot recover it for you.</p>
-
-    <h2>7. Children's Privacy</h2>
-    <p>CycleOne is not directed at children under 13. We do not knowingly collect personal data from children.</p>
-
-    <h2>8. Contact</h2>
-    <p>For questions about this policy, reach us via our GitHub repository: <a href="https://github.com/VoxDroid/CycleOne" style="color: var(--accent)">github.com/VoxDroid/CycleOne</a></p>
-
-    <div class="footer">
-        <p>&copy; 2026 CycleOne by VoxDroid. All rights reserved.</p>
-        <p>Last updated: April 2026</p>
-    </div>
+    <footer>Last updated: December 2026</footer>
 </body>
 </html>
