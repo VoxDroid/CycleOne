@@ -14,6 +14,7 @@ class AppTestCase: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
+        launched = Date()
         // Permission questions can cover the app at any time.
         addUIInterruptionMonitor(withDescription: "System alert") { alert in
             alert.buttons.element(boundBy: alert.buttons.count - 1).tap()
