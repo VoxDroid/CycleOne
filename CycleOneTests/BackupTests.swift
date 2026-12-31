@@ -3,6 +3,7 @@
 //  CycleOneTests
 //
 
+import CoreData
 @testable import CycleOne
 import XCTest
 
