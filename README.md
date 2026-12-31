@@ -25,7 +25,7 @@
 
 ## What it does
 
-**Logging.** Flow, pain, mood, energy and 22 symptoms, plus any you add yourself. Temperature, cervical fluid, ovulation tests, sex, sleep and notes are there too, switched off until you want them. Today's flow and your pills take one tap.
+**Logging.** Flow, pain, mood, energy, notes and 22 symptoms, plus any you add yourself. Temperature, cervical fluid, ovulation tests, sex and sleep are there too, switched off until you want them. Today's flow and your pills take one tap.
 
 **Estimates.** The next six periods with a range, ovulation and the fertile window. A positive ovulation test or a lasting rise in temperature moves the estimate. If you'd rather not see fertility, or estimates at all, turn them off. [How it works, with sources](CycleOneDocs/predictions.md).
 
