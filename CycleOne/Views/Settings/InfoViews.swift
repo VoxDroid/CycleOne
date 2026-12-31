@@ -13,9 +13,11 @@ struct HelpView: View {
     var body: some View {
         Form {
             ForEach(Self.topics, id: \.self) { topic in
-                Section(L10n["help.\(topic).title"]) {
+                Section {
                     Text(L10n["help.\(topic).text"])
                         .foregroundStyle(Palette.ink)
+                } header: {
+                    HeaderText(L10n["help.\(topic).title"])
                 }
             }
             .listRowBackground(Palette.surface)
