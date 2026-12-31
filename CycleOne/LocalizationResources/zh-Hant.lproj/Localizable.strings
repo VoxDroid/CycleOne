@@ -18,7 +18,7 @@
 "flow.none" = "無";
 "flow.spotting" = "點滴出血";
 "flow.light" = "少";
-"flow.medium" = "中等";
+"flow.medium" = "適中";
 "flow.heavy" = "多";
 
 "mood.happy" = "開心";
@@ -105,24 +105,23 @@
 "today.due_in" = "預計%d天後來月經";
 "today.due_in.one" = "預計明天來月經";
 "today.due_today" = "預計今天來月經";
-"today.late" = "月經推遲%d天";
-"today.late.one" = "月經推遲1天";
+"today.late" = "月經晚了%d天";
+"today.late.one" = "月經晚了1天";
 "today.dial_hint" = "上下滑動可查看其他日期";
 "today.back_to_today" = "回到今天";
 "today.log_more" = "記錄今天";
-"today.log_something_else" = "記錄其他內容";
 "today.empty_title" = "上次月經是什麼時候開始的？";
 "today.empty_returning" = "距離上次記錄的月經已經有一段時間了，之後又來過嗎？";
 "today.pick_days" = "選擇日期";
 "today.flow" = "今天的經量";
-"today.around_now" = "你常在這段時間記錄";
+"today.around_now" = "這段時間你常記錄的症狀";
 "today.expected_count" = "%2$d個週期中有%1$d個";
 "today.coming_up" = "接下來";
-"today.next_period" = "下次月經可能開始於";
+"today.next_period" = "下次月經預計開始";
 "today.fertile_window" = "易孕期";
-"today.ovulation" = "排卵日（按日期推算）";
-"today.ovulation_from_test" = "排卵日（根據試紙）";
-"today.ovulation_from_temperature" = "排卵日（根據體溫）";
+"today.ovulation" = "預計排卵日（按日期）";
+"today.ovulation_from_test" = "預計排卵日（按試紙）";
+"today.ovulation_from_temperature" = "預計排卵日（按體溫）";
 "today.later_periods" = "之後的月經";
 "today.give_or_take" = "前後%d天";
 "today.give_or_take.one" = "前後1天";
@@ -140,10 +139,8 @@
 "calendar.edit_period" = "標記經期";
 "calendar.log_day" = "記錄這一天";
 "calendar.edit_day" = "編輯這一天";
-"calendar.period_days" = "%d天經期";
-"calendar.period_days.one" = "1天經期";
-
-"period_picker.help" = "點選來月經的每一天，再點一次可取消。";
+"calendar.period_days" = "經期%d天";
+"calendar.period_days.one" = "經期1天";
 
 "log.delete" = "刪除這一天的記錄";
 "log.delete_title" = "刪除這筆記錄？";
@@ -166,27 +163,25 @@
 "insights.basis.one" = "目前僅根據1個週期計算。";
 "insights.range" = "長度在%d到%d天之間。";
 "insights.all_same" = "長度全部相同。";
-"insights.irregular" = "差別較大，因此估算的把握較低。";
+"insights.irregular" = "差別較大，因此估算可能不太準確。";
 "insights.skipped" = "有%d個明顯過長的間隔未計入，因為可能漏記了月經。";
 "insights.skipped.one" = "有1個明顯過長的間隔未計入，因為可能漏記了月經。";
 "insights.cycle_lengths" = "各週期長度";
-"insights.temperature" = "本週期體溫";
 "insights.temperature_rise" = "體溫從%@升高並保持，這通常發生在排卵之後。";
 "insights.temperature_no_rise" = "尚未出現持續升高。需要升高前6次、升高後3次讀數才能看出來。";
-"insights.coverline" = "升高前";
+"insights.coverline" = "升高前的最高體溫";
 "insights.symptoms" = "症狀出現的時間";
-"insights.symptoms_help" = "每個方格代表週期中的一天，從第1天開始。顏色越深，出現過的週期越多。";
 "insights.days_range" = "第%d至%d天";
 "insights.pain" = "各週期日的平均疼痛";
 "insights.moods" = "你記錄的情緒";
-"insights.more" = "查看詳情";
+"insights.more" = "更多";
 
-"note.title" = "值得告訴醫生";
+"note.title" = "建議向醫師提及";
 "note.short_cycles" = "你最近有%d個週期短於21天。";
 "note.long_cycles" = "你最近有%d個週期長於35天。這在青少年時期很常見。";
-"note.variable_cycles" = "你最近最短和最長的週期相差%d天，通常在9天左右以內。";
+"note.variable_cycles" = "你最近最短和最長的週期相差%d天，通常不超過9天左右。";
 "note.long_periods" = "你最近有%d次經期超過7天。";
-"note.no_period" = "已有%d天沒有記錄月經。如果確實沒來且沒有懷孕，三個月不來月經就值得檢查。";
+"note.no_period" = "已有%d天沒有記錄月經。如果確實沒來且沒有懷孕，三個月不來月經建議就醫檢查。";
 "note.between_periods" = "你最近有%d個週期記錄了非經期出血。";
 "note.severe_pain" = "過去三個月裡，你有%d天記錄的疼痛達到8或以上。";
 "note.footer" = "App 無法判斷原因，很多時候並無大礙。如果感到不適，請不要等這裡出現提示。";
@@ -245,23 +240,22 @@
 "settings.app_lock" = "使用 Face ID 或密碼鎖定";
 "settings.app_lock_help" = "每次返回 App 時都會驗證，並在 App 切換器中隱藏內容。";
 "settings.app_lock_unavailable" = "請先為手機設定密碼，才能使用鎖定功能。";
-"settings.discreet_widget" = "小工具只顯示圓環";
 "settings.appearance" = "外觀";
 "settings.theme" = "主題";
-"settings.theme.system" = "跟隨手機";
+"settings.theme.system" = "跟隨系統";
 "settings.theme.light" = "淺色";
 "settings.theme.dark" = "深色";
 "settings.language" = "語言";
-"settings.language.system" = "跟隨手機";
+"settings.language.system" = "跟隨系統";
 "settings.accent" = "按鈕顏色";
-"settings.accent.rose" = "玫瑰";
-"settings.accent.lavender" = "薰衣草";
-"settings.accent.ocean" = "海洋";
-"settings.accent.sage" = "鼠尾草";
-"settings.accent.sunset" = "日落";
+"settings.accent.rose" = "玫瑰紅";
+"settings.accent.lavender" = "薰衣草紫";
+"settings.accent.ocean" = "海洋藍";
+"settings.accent.sage" = "鼠尾草綠";
+"settings.accent.sunset" = "日落橙";
 "settings.data" = "你的資料";
 "settings.delete_all" = "刪除全部";
-"settings.delete_title" = "刪除全部？";
+"settings.delete_title" = "要刪除全部內容嗎？";
 "settings.delete_message" = "所有記錄、自訂症狀和藥物都將永久刪除。如果以後可能需要，請先備份。";
 "settings.app" = "關於 App";
 "settings.privacy_policy" = "隱私權政策";
@@ -269,8 +263,8 @@
 "settings.fertility" = "顯示易孕期和排卵";
 "settings.starting_values" = "初始值";
 "settings.starting_values_help" = "在記錄滿一個完整週期之前使用，之後以你最近六個週期為準。";
-"settings.cycle_length" = "週期";
-"settings.period_length" = "經期";
+"settings.cycle_length" = "週期長度";
+"settings.period_length" = "經期天數";
 "settings.luteal_length" = "從排卵到月經";
 "settings.luteal_help" = "通常按14天計算。一項涵蓋60萬個週期的研究顯示平均為12.4天，大多在7到17天之間。";
 "settings.sections_help" = "關閉後，已記錄的內容仍會保留。";
@@ -281,13 +275,12 @@
 "reminders.before_period" = "月經前";
 "reminders.days_before" = "提前多久";
 "reminders.before_fertile" = "易孕期前一天";
-"reminders.when_late" = "月經推遲時";
+"reminders.when_late" = "月經晚來時";
 "reminders.time" = "時間";
 "reminders.daily_log" = "每天提醒我記錄";
-"reminders.discreet" = "隱晦措辭";
+"reminders.discreet" = "隱藏通知內容";
 "reminders.discreet_help" = "通知只會說有內容可查看，旁人看不出是什麼。";
 "reminders.denied" = "CycleOne 的通知已關閉。你可以在手機的「設定」App 中開啟。";
-"reminders.need_predictions" = "這些提醒需要估算功能，而它目前已關閉。";
 
 "notifications.discreet" = "有內容等你查看。";
 "notifications.period" = "月經可能在%d天後開始。";
@@ -295,7 +288,7 @@
 "notifications.fertile" = "易孕期可能明天開始。";
 "notifications.late" = "你的月經比平時晚。如果已經開始，請記錄下來，讓估算保持準確。";
 "notifications.log" = "今天怎麼樣？幾秒鐘就能記錄。";
-"notifications.medication" = "該服用%@了。";
+"notifications.medication" = "該用%@了。";
 
 "medication.add" = "加入藥物";
 "medication.help" = "它們會顯示在「今天」頁面供你勾選，向左滑動可移除。";
@@ -308,8 +301,8 @@
 "export.csv" = "全部匯出為表格 (CSV)";
 "export.csv_help" = "每天一列。收到檔案的人都可以閱讀。";
 "export.include_fertile" = "包含易孕期";
-"export.calendar" = "將未來經期匯出為日曆行程";
-"export.calendar_help" = "可用於自己的日曆或分享給伴侶。只包含估算日期，不含其他記錄。";
+"export.calendar" = "匯出為行事曆行程";
+"export.calendar_help" = "可用於自己的行事曆或分享給伴侶。只包含估算日期，不含其他記錄。";
 "export.calendar.period" = "經期（估算）";
 "export.calendar.fertile" = "易孕期（估算）";
 "export.column.date" = "日期";
@@ -330,12 +323,9 @@
 "backup.password" = "密碼";
 "backup.repeat_password" = "再次輸入密碼";
 "backup.make" = "產生檔案";
-"backup.share" = "儲存或傳送備份";
 "backup.make_help" = "檔案使用此密碼加密，至少%d個字元。沒有密碼任何人都無法開啟，也無法重設。";
 "backup.restore_header" = "還原備份";
 "backup.choose_file" = "選擇檔案";
-"backup.restore" = "還原";
-"backup.restore_help" = "備份中的日期會取代這裡相同的日期，其他日期保持不變。";
 "backup.restored" = "已還原%d天。";
 "backup.restored.one" = "已還原1天。";
 "backup.error.not_a_backup" = "該檔案不是 CycleOne 備份，或已損壞。";
@@ -344,10 +334,8 @@
 
 "welcome.title" = "守口如瓶的經期記錄";
 "welcome.point_private" = "你記錄的一切都只保存在這部手機上。無需帳號，App 也從不連網。";
-"welcome.point_free" = "沒有訂閱，沒有廣告，沒有付費頁面。";
-"welcome.point_estimates" = "回答兩個問題，就能得到下次月經的初步估算。";
+"welcome.point_free" = "沒有訂閱，沒有廣告，沒有需要付費解鎖的功能。";
 "welcome.last_period" = "上次月經是什麼時候開始的？";
-"welcome.not_sure" = "不確定天數？保持預設即可，隨著記錄會自動修正。";
 "welcome.skip" = "暫時不填";
 "welcome.fertility" = "要顯示易孕期嗎？";
 "welcome.fertility_text" = "根據你的週期標出最容易懷孕的日子。如果用不到，可以關閉，之後可在設定中更改。";
@@ -374,13 +362,9 @@
 
 "help.title" = "說明";
 "help.log.title" = "記錄一天";
-"help.log.text" = "在「今天」頁面點選經量，或開啟「記錄今天」填寫其他內容，會自動儲存。其他日期請在日曆中點選。";
 "help.period.title" = "補記經期";
-"help.period.text" = "在日曆中點水滴按鈕，可以一次標記多天。點滴出血以及月經開始後兩週內的出血不會開啟新週期。";
 "help.ring.title" = "圓環";
-"help.ring.text" = "頂部是第1天。玫瑰色是經期，青色線條在預計排卵前後變粗，到下次月經時閉合。沿圓環拖曳可查看其他日期。";
 "help.estimates.title" = "估算方法";
-"help.estimates.text" = "下次月經 = 上次開始日 + 最近六個週期的平均值。範圍表示這些週期的變化幅度。排卵日由此倒推，如有試紙或體溫記錄則以其為準。";
 "help.patterns.title" = "規律";
 "help.patterns.text" = "三個週期後，「今天」頁面會提示你在這段時間常記錄的症狀。「分析」頁面顯示整個週期中的所有症狀。";
 "help.privacy.title" = "資料在哪裡";
@@ -392,9 +376,8 @@
 "sources.intro" = "估算和提示所用的數字來自以下資料。CycleOne 與它們沒有關聯。";
 "sources.bull" = "612,613個週期：平均29.3天，排卵約在下次月經前12.4天。";
 "sources.wilcox" = "易孕期為六天：排卵前五天和排卵當天。即使週期規律，時間也可能相差很大。";
-"sources.figo" = "成年人的常見範圍：月經間隔24至38天，出血不超過8天，最短與最長週期相差約9天以內。";
+"sources.figo" = "成年人的常見範圍：月經間隔24至38天，出血不超過8天，最短與最長週期相差不超過9天左右。";
 "sources.nichd" = "短於21天或長於35天的週期、非經期出血，以及三個月沒有月經。";
-"sources.medlineplus" = "出血超過7天，以及劇烈疼痛。";
 "sources.lh" = "排卵試紙呈陽性，意味著可能在24至36小時內排卵。";
 "sources.mayo" = "排卵後靜息體溫略微升高，通常不到0.3°C，並持續三天或更久。";
 
@@ -406,3 +389,223 @@
 "about.email" = "寄信給開發者";
 "about.rate" = "在 App Store 評分";
 "about.copyright" = "© 2026 VoxDroid";
+
+"common.yes" = "是";
+"common.back" = "返回";
+"common.undo" = "還原";
+"common.try_again" = "再試一次";
+"common.load_failed" = "暫時無法讀取你的記錄，內容沒有遺失。請再試一次，如果反覆出現，請重新開機。";
+"common.range" = "%@至%@";
+"common.label_value" = "%@：%@";
+
+"undo.day" = "已修改%@";
+"undo.days" = "已修改%d天";
+
+"today.dial" = "你的週期";
+"today.dial_above" = "週期第";
+"today.dial_below" = "天";
+"today.any_day" = "月經隨時可能來";
+"today.likely_ovulation" = "預計排卵日";
+"today.fertile_days" = "易孕期";
+"today.first_guess" = "這只是初步估算，記錄的週期越多就越接近。";
+"today.still_bleeding" = "月經還在繼續嗎？";
+"today.still_yes" = "是，還在繼續";
+"today.still_no" = "不，已經結束";
+"today.mood" = "今天感覺怎麼樣？";
+"today.also_logged" = "今天還記錄了";
+"today.coming_up_conceiving" = "最容易懷孕的日子";
+"today.was_expected" = "%@左右";
+
+"log.more" = "記錄更多";
+"log.previous_day" = "前一天";
+"log.next_day" = "後一天";
+"log.clear" = "清除";
+"log.ignore_temperature" = "不計入這次體溫";
+"log.sleep_hours.one" = "%@小時";
+
+"pain.worst" = "最嚴重";
+
+"section.birth_control" = "避孕";
+"section.pregnancy_test" = "驗孕";
+
+"pregnancy_test.negative" = "陰性";
+"pregnancy_test.positive" = "陽性";
+
+"symptom.pelvic_pain" = "骨盆疼痛";
+"symptom.leg_pain" = "腿痛";
+"symptom.clots" = "血塊";
+"symptom.heart_racing" = "心悸";
+"symptom.vaginal_dryness" = "陰道乾澀";
+
+"settings.situation" = "使用目的";
+
+"situation.tracking" = "記錄月經";
+"situation.tracking.about" = "月經、症狀以及接下來的日子。";
+"situation.conceiving" = "備孕";
+"situation.conceiving.about" = "優先顯示易孕期。";
+"situation.pregnant" = "懷孕中";
+"situation.pregnant.about" = "計算孕週，暫停月經預估。";
+"situation.postpartum" = "產後";
+"situation.postpartum.about" = "等月經恢復後再開始預估。";
+"situation.perimenopause" = "圍絕經期";
+"situation.perimenopause.about" = "週期波動更大，因此預估範圍更寬。";
+"situation.no_periods" = "目前沒有月經";
+"situation.no_periods.about" = "因其他原因沒有月經，仍可記錄其他內容。";
+"situation.resume" = "月經恢復了";
+"situation.last_period" = "最後一次月經第一天";
+"situation.since" = "從何時起";
+"situation.pause_help" = "從這天起停止月經和易孕期預估。記錄會保留，這段時間不計入平均值。";
+"situation.start_help" = "將根據已記錄的月經繼續預估。";
+
+"pregnancy.weeks" = "孕%d週";
+"pregnancy.extra_days" = "又%d天";
+"pregnancy.extra_days.one" = "又1天";
+"pregnancy.due" = "預產期約為%@";
+"pregnancy.note" = "按最後一次月經第一天起40週計算。超音波檢查可能更準確，請以醫師或助產師的說法為準。";
+"pregnancy.change" = "情況有變化";
+
+"method.pill" = "口服避孕藥";
+"method.patch" = "避孕貼片";
+"method.ring" = "陰道環";
+"method.injection" = "避孕針";
+"method.implant" = "皮下植入";
+"method.hormonal_iud" = "荷爾蒙子宮內避孕器";
+"method.copper_iud" = "含銅子宮內避孕器";
+
+"birth_control.none" = "無";
+"birth_control.take_pill" = "服藥";
+"birth_control.new_patch" = "貼上新的貼片";
+"birth_control.remove_patch" = "取下貼片";
+"birth_control.insert_ring" = "放入新的陰道環";
+"birth_control.remove_ring" = "取出陰道環";
+"birth_control.injection" = "下次注射";
+"birth_control.replace" = "該更換了";
+"birth_control.help" = "選擇你使用的方法，即可看到下一步並收到提醒。App 只計算天數，無法判斷避孕是否有效。如有漏用，請諮詢藥師或醫師。";
+"birth_control.rhythm" = "週期安排";
+"birth_control.set_replace" = "提醒我更換時間";
+"birth_control.pill_help" = "停藥期間每天的提醒仍會出現，因為手機的重複提醒無法跳過某些天。";
+"birth_control.hormonal_help" = "荷爾蒙會改變出血情況，其中許多方法會抑制排卵。因此使用期間不顯示易孕期。";
+"birth_control.earlier" = "以前用過";
+"birth_control.start_pack" = "這盒藥的第一天";
+"birth_control.start_patch" = "貼上這片的日期";
+"birth_control.start_ring" = "放入此環的日期";
+"birth_control.start_injection" = "上次注射";
+"birth_control.start_device" = "放置日期";
+"birth_control.every_weeks" = "每%d週";
+"birth_control.no_break" = "不停藥";
+"birth_control.with_break" = "服%d天，停%d天";
+"birth_control.pack_day" = "這盒第%d天，共%d天";
+"birth_control.next" = "%@，%@";
+"birth_control.since" = "自%@起使用";
+
+"notifications.backup" = "距離上次備份已有一段時間。重新備份一次，手機遺失時記錄也不會不見。";
+"notifications.pill" = "該服避孕藥了。";
+"notifications.pill_with_break" = "該服避孕藥了（停藥期除外）。";
+
+"reminders.open_settings" = "打開「設定」";
+"reminders.need_predictions" = "這些提醒需要預估。請在設定的「週期和估算」中開啟。";
+
+"widget.ring_label" = "你的週期，詳情已隱藏。";
+
+"export.column.ignored_temperature" = "不計入的體溫";
+"export.column.pregnancy_test" = "驗孕";
+"export.column.birth_control" = "避孕已完成";
+"export.column.medications" = "已服藥物";
+
+"report.between" = "經期間出血";
+"report.since" = "%@，自%@起";
+"report.left_out" = "%@（未計入）";
+
+"finding.symptom" = "%@：%@，出現在%d個週期中";
+"finding.same" = "你最近的週期都是%d天。";
+"finding.range" = "你最近的週期在%d到%d天之間。";
+
+"insights.temperature" = "體溫";
+"insights.temperature_cycle" = "顯示的週期";
+"insights.logged_days" = "已記錄：%@";
+"insights.show_all" = "顯示全部";
+"insights.symptoms_help" = "每個方格代表週期中的一天，從第1天開始。顏色越鮮明，出現過的週期越多。";
+
+"history.paused" = "這段時間不預估";
+"history.maybe_missed" = "這看起來不止一個週期。你的週期通常約%d天，可能有一次月經沒有記錄。";
+"history.add_missed" = "補記漏掉的月經";
+
+"compare.same" = "相同";
+"compare.longer" = "長%@";
+"compare.shorter" = "短%@";
+
+"calendar.no_period_days" = "沒有經期記錄";
+
+"period_picker.help" = "點第一天，會按你平時的天數填好。之後可逐天點選，新增或取消。";
+
+"import.title" = "從其他 App 匯入";
+"import.choose" = "選擇檔案";
+"import.reading" = "正在讀取檔案";
+"import.help" = "檔案只在這部手機上讀取。新增之前，你會先看到裡面的內容。";
+"import.how" = "如何取得檔案";
+"import.preview" = "檔案內容";
+"import.from" = "來源";
+"import.days" = "天數";
+"import.period" = "日期";
+"import.skipped" = "以下內容在 CycleOne 中沒有對應項目，不會新增：";
+"import.add" = "加入我的記錄";
+"import.keeps_yours" = "你在這裡已有的記錄保持不變，只補上缺少的部分。";
+"import.done" = "已新增%d天。";
+"import.done.one" = "已新增1天。";
+"import.source.apple_health" = "健康";
+"import.source.clue" = "Clue";
+"import.source.flo" = "Flo";
+"import.source.drip" = "drip";
+"import.steps.apple_health" = "在「健康」App 中點你的頭像，選擇「輸出所有健康資料」。把 zip 存到「檔案」，點一下解壓縮，然後在這裡選擇 export.xml（也可能叫「輸出.xml」）。";
+"import.steps.clue" = "在 Clue 的設定中申請匯出資料。收到的 zip 有密碼，請在電腦或支援的 App 中用密碼解壓縮，然後在這裡選擇 measurements.json。";
+"import.steps.flo" = "在 Flo 的設定中或聯絡其客服索取資料副本。如果收到的是 zip，請先解壓縮，再在這裡選擇 JSON 檔案。";
+"import.steps.drip" = "在 drip 中打開選單，進入設定和資料並匯出。然後在這裡選擇 CSV 檔案。";
+"import.error.zipped" = "這個檔案還是壓縮檔。請在「檔案」App 中點一下解壓縮，再選擇裡面的檔案。";
+"import.error.unknown" = "CycleOne 無法辨識這種檔案。可讀取 Clue、Flo、drip 和「健康」App 匯出的檔案。";
+"import.error.empty" = "這個檔案裡沒有 CycleOne 可用的內容。";
+
+"backup.last" = "上次備份";
+"backup.never" = "還沒有";
+"backup.mismatch" = "兩次輸入的密碼不一致。";
+"backup.too_short" = "請至少使用%d個字元。";
+"backup.remind" = "每兩個月提醒我";
+"backup.open" = "打開備份";
+"backup.restore" = "還原，以備份為準";
+"backup.restore_missing" = "只還原這裡沒有的內容";
+"backup.restore_help" = "在做任何更改之前，你會先看到備份裡的內容。";
+"backup.contains" = "備份中有%d天的記錄。";
+"backup.contains.one" = "備份中有1天的記錄。";
+"backup.differs" = "其中%d天與這部手機上的不同。";
+"backup.differs.one" = "其中1天與這部手機上的不同。";
+
+"recovery.kept" = "無法開啟的舊檔案";
+"recovery.kept_help" = "CycleOne 無法開啟這份記錄，已另外保存。如需協助找回，請儲存一份副本。這個檔案未加密。";
+
+"settings.hide_widget_too" = "小工具裡的詳情也隱藏嗎？";
+"settings.discreet_widget" = "小工具只顯示圓環";
+"settings.keep_widget" = "保持不變";
+"settings.accent.ink" = "黑白";
+
+"welcome.situation" = "你想用它做什麼？";
+"welcome.situation_help" = "之後可隨時在設定中更改。";
+"welcome.have_backup" = "我有 CycleOne 備份";
+"welcome.other_app" = "我從其他 App 轉來";
+"welcome.point_estimates" = "回答幾個問題，就能得到下次月經的初步估算。";
+"welcome.not_sure" = "不確定天數？保持預設即可，隨著記錄會自動修正。";
+
+"intent.locked" = "CycleOne 已鎖定，請打開 App 查看。";
+"intent.late_answer" = "月經預計在%@左右開始，目前還沒有記錄。";
+
+"help.log.text" = "在「今天」頁面點選經量或表情，其他內容在「記錄今天」中。在日曆中點任意一天即可補充。點錯了可以還原。";
+"help.period.text" = "在日曆中使用「標記經期」，點一下就能填好整個經期。點滴出血以及月經開始後兩週內的出血不會開啟新週期。";
+"help.ring.text" = "每顆珠子代表一天，頂部是第1天。紅色部分是經期，青色部分是易孕期，圓點是預計排卵日。沿圓環拖曳可查看其他日期。";
+"help.estimates.text" = "下次月經從上次開始日算起，加上最近六個週期的平均天數。範圍反映這些週期的變化幅度，越不規律範圍越寬。排卵日由此倒推，如有試紙或體溫記錄則以其為準。";
+"help.situation.title" = "懷孕、生產和其他中斷";
+"help.situation.text" = "在設定的「使用目的」中，可以選擇懷孕中、產後或目前沒有月經。預估會暫停，這段時間也不計入平均值。";
+"help.import.title" = "從其他 App 轉來";
+"help.import.text" = "設定中的「從其他 App 匯入」可讀取 Clue、Flo、drip 和「健康」的檔案，頁面上有取得方法。";
+
+"sources.medlineplus" = "出血超過7天。";
+"sources.pain" = "哪些經痛值得就醫。";
+"sources.due" = "孕期從最後一次月經第一天算起，為280天，即40週。";
+"sources.postpartum" = "產後月經可能數月後才恢復，起初可能不規律。排卵可能早於第一次月經恢復。";

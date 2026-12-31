@@ -1,3 +1,3 @@
 "Log my period in ${applicationName}" = "${applicationName}에 생리 기록";
-"${applicationName} period started" = "${applicationName}에 생리 기록";
+"My period started in ${applicationName}" = "${applicationName}에 생리 시작했어";
 "When is my next period in ${applicationName}" = "${applicationName}에서 다음 생리 언제야";

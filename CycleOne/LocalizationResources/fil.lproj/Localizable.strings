@@ -12,30 +12,30 @@
 "common.save" = "I-save";
 "common.days_format" = "%d araw";
 "common.days_one" = "1 araw";
-"common.estimate_note" = "Tantiya lang ito mula sa sarili mong tala. Hindi ito pang-iwas sa pagbubuntis at hindi ito payong medikal.";
+"common.estimate_note" = "Tantiya lang ang mga ito mula sa sarili mong log. Hindi ito pang-iwas sa pagbubuntis at hindi ito payong medikal.";
 "common.save_failed" = "Hindi ito na-save. Tingnan kung may libreng espasyo ang phone mo, tapos subukan ulit.";
 
 "flow.none" = "Wala";
 "flow.spotting" = "Patak";
-"flow.light" = "Kaunti";
+"flow.light" = "Mahina";
 "flow.medium" = "Katamtaman";
 "flow.heavy" = "Malakas";
 
 "mood.happy" = "Masaya";
 "mood.calm" = "Kalmado";
-"mood.neutral" = "Karaniwan";
+"mood.neutral" = "Sakto lang";
 "mood.sad" = "Malungkot";
 "mood.anxious" = "Balisa";
 "mood.angry" = "Galit";
 
 "energy.low" = "Mababa";
-"energy.medium" = "Karaniwan";
+"energy.medium" = "Katamtaman";
 "energy.high" = "Mataas";
 
 "fluid.dry" = "Tuyo";
 "fluid.sticky" = "Malagkit";
-"fluid.creamy" = "Parang krema";
-"fluid.watery" = "Malabnaw";
+"fluid.creamy" = "Parang cream";
+"fluid.watery" = "Matubig";
 "fluid.egg_white" = "Parang puti ng itlog";
 
 "ovulation_test.negative" = "Negatibo";
@@ -46,11 +46,11 @@
 "intimacy.solo" = "Mag-isa";
 
 "pain.none" = "Walang sakit";
-"pain.mild" = "%d sa 10, bahagya";
+"pain.mild" = "%d sa 10, banayad";
 "pain.moderate" = "%d sa 10, katamtaman";
 "pain.severe" = "%d sa 10, matindi";
 
-"section.flow" = "Daloy";
+"section.flow" = "Lakas ng regla";
 "section.pain" = "Sakit";
 "section.mood" = "Mood";
 "section.energy" = "Enerhiya";
@@ -68,7 +68,7 @@
 "symptom.category.digestion" = "Panunaw";
 "symptom.category.other" = "Iba pa";
 "symptom.cramps" = "Pananakit ng puson";
-"symptom.bloating" = "Kabag";
+"symptom.bloating" = "Bloated ang tiyan";
 "symptom.headache" = "Sakit ng ulo";
 "symptom.migraine" = "Migraine";
 "symptom.acne" = "Taghiyawat";
@@ -78,14 +78,14 @@
 "symptom.dizziness" = "Pagkahilo";
 "symptom.hot_flashes" = "Biglang init ng katawan";
 "symptom.mood_swings" = "Pabago-bagong mood";
-"symptom.irritability" = "Pagiging mainitin ang ulo";
+"symptom.irritability" = "Mainitin ang ulo";
 "symptom.fatigue" = "Pagod";
 "symptom.brain_fog" = "Hirap mag-isip";
 "symptom.tearfulness" = "Madaling maiyak";
-"symptom.nausea" = "Pagduduwal";
+"symptom.nausea" = "Nasusuka";
 "symptom.constipation" = "Hirap dumumi";
 "symptom.diarrhea" = "Pagtatae";
-"symptom.cravings" = "Paghahanap ng pagkain";
+"symptom.cravings" = "Cravings sa pagkain";
 "symptom.insomnia" = "Hirap makatulog";
 "symptom.night_sweats" = "Pagpapawis sa gabi";
 "symptom.sex_drive" = "Mas mataas na libido";
@@ -102,30 +102,29 @@
 "today.day" = "Araw";
 "today.cycle_day" = "Ika-%d araw";
 "today.period_day" = "Ika-%d araw ng regla";
-"today.due_in" = "Malamang datnan sa loob ng %d araw";
-"today.due_in.one" = "Malamang datnan bukas";
-"today.due_today" = "Malamang datnan ngayon";
+"today.due_in" = "Mga %d araw pa bago datnan";
+"today.due_in.one" = "Malamang datnan ka bukas";
+"today.due_today" = "Malamang datnan ka ngayon";
 "today.late" = "%d araw nang huli ang regla";
 "today.late.one" = "1 araw nang huli ang regla";
 "today.dial_hint" = "Mag-swipe pataas o pababa para tingnan ang ibang araw";
 "today.back_to_today" = "Bumalik sa ngayon";
 "today.log_more" = "Mag-log ngayong araw";
-"today.log_something_else" = "Mag-log ng iba";
 "today.empty_title" = "Kailan nagsimula ang huli mong regla?";
 "today.empty_returning" = "Matagal na ang huling regla na na-log mo. Niregla ka ba ulit mula noon?";
 "today.pick_days" = "Piliin ang mga araw";
-"today.flow" = "Daloy ngayon";
-"today.around_now" = "Madalas mong i-log ito sa ganitong panahon";
+"today.flow" = "Lakas ng regla ngayon";
+"today.around_now" = "Madalas mong i-log sa ganitong mga araw";
 "today.expected_count" = "%d sa %d cycle";
-"today.coming_up" = "Mga paparating";
-"today.next_period" = "Malamang simula ng regla";
+"today.coming_up" = "Paparating";
+"today.next_period" = "Inaasahang simula ng regla";
 "today.fertile_window" = "Fertile window";
 "today.ovulation" = "Obulasyon, ayon sa kalendaryo";
 "today.ovulation_from_test" = "Obulasyon, ayon sa test mo";
 "today.ovulation_from_temperature" = "Obulasyon, ayon sa temperatura mo";
 "today.later_periods" = "Mga susunod pang regla";
-"today.give_or_take" = "mga %d araw ang palugit";
-"today.give_or_take.one" = "mga 1 araw ang palugit";
+"today.give_or_take" = "± %d araw";
+"today.give_or_take.one" = "± 1 araw";
 
 "calendar.previous_month" = "Nakaraang buwan";
 "calendar.next_month" = "Susunod na buwan";
@@ -133,17 +132,15 @@
 "calendar.next_year" = "Susunod na taon";
 "calendar.year" = "Buong taon";
 "calendar.period" = "Regla";
-"calendar.predicted" = "Malamang na regla";
+"calendar.predicted" = "Inaasahang regla";
 "calendar.fertile" = "Fertile window";
-"calendar.ovulation" = "Malamang na obulasyon";
+"calendar.ovulation" = "Inaasahang obulasyon";
 "calendar.logged" = "May na-log";
 "calendar.edit_period" = "Markahan ang mga araw ng regla";
 "calendar.log_day" = "I-log ang araw na ito";
 "calendar.edit_day" = "I-edit ang araw na ito";
 "calendar.period_days" = "%d araw ng regla";
 "calendar.period_days.one" = "1 araw ng regla";
-
-"period_picker.help" = "I-tap ang bawat araw na may regla ka. I-tap ulit para alisin.";
 
 "log.delete" = "Burahin ang log sa araw na ito";
 "log.delete_title" = "Burahin ang log na ito?";
@@ -164,29 +161,27 @@
 "insights.basis_none" = "Panimulang halaga pa lang ito. Pagkatapos ng una mong buong cycle, galing na ito sa sarili mong log.";
 "insights.basis" = "Batay sa huling %d cycle mo.";
 "insights.basis.one" = "Batay sa isang cycle pa lang.";
-"insights.range" = "Umabot ang mga ito mula %d hanggang %d araw.";
+"insights.range" = "Nasa %d hanggang %d araw ang haba ng mga ito.";
 "insights.all_same" = "Pare-pareho ang haba ng mga ito.";
 "insights.irregular" = "Malaki ang pagkakaiba, kaya hindi gaanong tiyak ang mga tantiya.";
-"insights.skipped" = "%d mas mahabang pagitan ang hindi isinama, dahil baka may reglang hindi na-log.";
-"insights.skipped.one" = "Isang mas mahabang pagitan ang hindi isinama, dahil baka may reglang hindi na-log.";
-"insights.cycle_lengths" = "Bawat cycle";
-"insights.temperature" = "Temperatura ngayong cycle";
+"insights.skipped" = "Hindi isinama ang %d na sobrang habang pagitan dahil baka may reglang hindi na-log.";
+"insights.skipped.one" = "Hindi isinama ang isang sobrang habang pagitan dahil baka may reglang hindi na-log.";
+"insights.cycle_lengths" = "Haba ng bawat cycle";
 "insights.temperature_rise" = "Tumaas ito noong %@ at nanatiling mataas, na karaniwang kasunod ng obulasyon.";
 "insights.temperature_no_rise" = "Wala pang tumatagal na pagtaas. Kailangan ng anim na sukat bago tumaas at tatlo pagkatapos para makita ito.";
-"insights.coverline" = "Bago tumaas";
+"insights.coverline" = "Pinakamataas bago tumaas";
 "insights.symptoms" = "Kailan lumalabas ang mga sintomas";
-"insights.symptoms_help" = "Bawat kahon ay isang araw ng cycle mo, simula sa unang araw. Mas madilim, mas maraming cycle ang nagkaroon nito.";
-"insights.days_range" = "Araw %d hanggang %d";
+"insights.days_range" = "Ika-%d hanggang ika-%d araw";
 "insights.pain" = "Average na sakit bawat araw ng cycle";
 "insights.moods" = "Mga mood na na-log mo";
-"insights.more" = "Tingnan nang mabuti";
+"insights.more" = "Iba pa";
 
-"note.title" = "Sulit banggitin sa doktor";
+"note.title" = "Magandang banggitin sa doktor";
 "note.short_cycles" = "%d sa mga kamakailang cycle mo ang mas maikli sa 21 araw.";
-"note.long_cycles" = "%d sa mga kamakailang cycle mo ang mas mahaba sa 35 araw. Karaniwan ito sa mga tinedyer.";
+"note.long_cycles" = "%d sa mga kamakailang cycle mo ang mas mahaba sa 35 araw. Karaniwan ito sa mga teenager.";
 "note.variable_cycles" = "%d araw ang pagitan ng pinakamaikli at pinakamahaba mong cycle kamakailan. Hanggang mga 9 ang karaniwan.";
 "note.long_periods" = "%d sa mga kamakailang regla mo ang tumagal nang higit sa 7 araw.";
-"note.no_period" = "%d araw nang walang na-log na regla. Kung tama ito at hindi ka buntis, sulit magpatingin kapag tatlong buwan nang walang regla.";
+"note.no_period" = "%d araw nang walang na-log na regla. Kung tama ito at hindi ka buntis, mabuting magpatingin kapag tatlong buwan ka nang walang regla.";
 "note.between_periods" = "Nag-log ka ng pagdurugo sa pagitan ng regla sa %d kamakailang cycle.";
 "note.severe_pain" = "Nag-log ka ng sakit na 8 pataas sa %d araw nitong nakaraang tatlong buwan.";
 "note.footer" = "Hindi masasabi ng app kung bakit, at madalas ay walang dapat ipag-alala. Kung masama ang pakiramdam mo, huwag nang hintayin pa ang paalala rito.";
@@ -194,7 +189,7 @@
 "history.title" = "Mga nakaraang cycle";
 "history.empty_title" = "Wala pang cycle";
 "history.empty_message" = "Markahan ang mga araw ng regla at lalabas ito rito.";
-"history.current" = "Kasalukuyan pa";
+"history.current" = "Kasalukuyan";
 "history.left_out" = "Hindi kasama sa average";
 "history.leave_out" = "Huwag isama sa average";
 "history.leave_out_help" = "Para sa cycle na hindi karaniwan, halimbawa pagkatapos magkasakit, bumiyahe o tumigil sa pills.";
@@ -205,7 +200,7 @@
 "journal.prompt" = "Tala, sintomas, mood";
 "journal.no_results" = "Walang nakita";
 
-"compare.title" = "Paghambingin ang dalawang cycle";
+"compare.title" = "Ikumpara ang dalawang cycle";
 "compare.first" = "Unang cycle";
 "compare.second" = "Ikalawang cycle";
 
@@ -222,10 +217,10 @@
 "report.cycle" = "Cycle";
 "report.period" = "Regla";
 "report.most_pain" = "Pinakamasakit";
-"report.running" = "Kasalukuyan pa";
+"report.running" = "Kasalukuyan";
 "report.symptoms" = "Mga sintomas";
 "report.symptom" = "Sintomas";
-"report.logged_on" = "Na-log sa";
+"report.logged_on" = "Bilang ng araw";
 "report.usually" = "Kadalasan";
 "report.medications" = "Mga gamot";
 "report.notes" = "Mga tala";
@@ -238,15 +233,14 @@
 
 "settings.tracking" = "Pag-track";
 "settings.cycle" = "Cycle at mga tantiya";
-"settings.sections" = "Ano ang nila-log mo";
+"settings.sections" = "Mga ila-log mo";
 "settings.symptoms" = "Sarili mong mga sintomas";
 "settings.reminders" = "Mga paalala";
 "settings.privacy" = "Privacy";
 "settings.app_lock" = "I-lock gamit ang Face ID o passcode";
-"settings.app_lock_help" = "Magtatanong tuwing babalik ka sa app, at itatago ito sa app switcher.";
+"settings.app_lock_help" = "Hihingin ito tuwing babalik ka sa app, at itatago ito sa app switcher.";
 "settings.app_lock_unavailable" = "Maglagay muna ng passcode sa phone mo para magamit ang lock.";
-"settings.discreet_widget" = "Ring lang ang ipakita ng widgets";
-"settings.appearance" = "Itsura";
+"settings.appearance" = "Hitsura";
 "settings.theme" = "Tema";
 "settings.theme.system" = "Sundin ang phone";
 "settings.theme.light" = "Maliwanag";
@@ -269,10 +263,10 @@
 "settings.fertility" = "Ipakita ang fertile window at obulasyon";
 "settings.starting_values" = "Panimulang halaga";
 "settings.starting_values_help" = "Ginagamit hanggang makapag-log ka ng buong cycle. Pagkatapos, ang huling anim mong cycle na ang batayan.";
-"settings.cycle_length" = "Cycle";
-"settings.period_length" = "Regla";
+"settings.cycle_length" = "Haba ng cycle";
+"settings.period_length" = "Haba ng regla";
 "settings.luteal_length" = "Mula obulasyon hanggang regla";
-"settings.luteal_help" = "14 araw ang karaniwang palagay. Sa pag-aaral ng 600,000 cycle, 12.4 araw ang average, at karamihan ay nasa 7 hanggang 17.";
+"settings.luteal_help" = "14 araw ang karaniwang ipinapalagay. Sa pag-aaral ng 600,000 cycle, 12.4 araw ang average, at karamihan ay nasa 7 hanggang 17.";
 "settings.sections_help" = "Mananatili ang mga na-log mo na kahit i-off ang isa.";
 "settings.temperature_unit" = "Unit ng temperatura";
 "settings.symptom_group" = "Grupo";
@@ -284,13 +278,12 @@
 "reminders.when_late" = "Kapag huli ang regla";
 "reminders.time" = "Oras";
 "reminders.daily_log" = "Mag-log araw-araw";
-"reminders.discreet" = "Hindi halata ang mensahe";
+"reminders.discreet" = "Itago ang detalye sa notification";
 "reminders.discreet_help" = "Sasabihin lang ng notification na may dapat tingnan. Hindi malalaman ng iba kung ano.";
 "reminders.denied" = "Naka-off ang notifications para sa CycleOne. Puwede mo itong i-on sa Settings app ng phone mo.";
-"reminders.need_predictions" = "Kailangan nito ng mga tantiya, na naka-off ngayon.";
 
 "notifications.discreet" = "May kailangan kang tingnan.";
-"notifications.period" = "Malamang magsimula ang regla mo sa loob ng %d araw.";
+"notifications.period" = "Mga %d araw na lang, malamang magsimula na ang regla mo.";
 "notifications.period.one" = "Malamang magsimula ang regla mo bukas.";
 "notifications.fertile" = "Malamang magsimula ang fertile window mo bukas.";
 "notifications.late" = "Mas huli kaysa karaniwan ang regla mo. Kung nagsimula na, i-log ito para tama ang mga tantiya.";
@@ -298,7 +291,7 @@
 "notifications.medication" = "Oras na para sa %@.";
 
 "medication.add" = "Magdagdag ng gamot";
-"medication.help" = "Lalabas ang mga ito sa Ngayon para ma-check. Mag-swipe pakaliwa para alisin.";
+"medication.help" = "Lalabas ang mga ito sa page na Ngayon para ma-check. Mag-swipe pakaliwa para alisin.";
 "medication.name" = "Pangalan";
 "medication.detail" = "Dose, o iba pa";
 "medication.remind" = "Paalalahanan ako araw-araw";
@@ -313,7 +306,7 @@
 "export.calendar.period" = "Regla (tantiya)";
 "export.calendar.fertile" = "Fertile window (tantiya)";
 "export.column.date" = "Petsa";
-"export.column.flow" = "Daloy";
+"export.column.flow" = "Lakas ng regla";
 "export.column.pain" = "Sakit (0-10)";
 "export.column.mood" = "Mood";
 "export.column.energy" = "Enerhiya";
@@ -330,12 +323,9 @@
 "backup.password" = "Password";
 "backup.repeat_password" = "Ulitin ang password";
 "backup.make" = "Gawin ang file";
-"backup.share" = "I-save o ipadala ang backup";
 "backup.make_help" = "Naka-encrypt ang file gamit ang password na ito na may %d character pataas. Walang makakabukas nito kung walang password, at hindi ito mare-reset.";
 "backup.restore_header" = "Ibalik ang backup";
 "backup.choose_file" = "Pumili ng file";
-"backup.restore" = "Ibalik";
-"backup.restore_help" = "Papalitan ng mga araw sa backup ang kaparehong araw dito. Mananatili ang iba.";
 "backup.restored" = "%d araw ang naibalik.";
 "backup.restored.one" = "1 araw ang naibalik.";
 "backup.error.not_a_backup" = "Hindi CycleOne backup ang file na iyon, o sira ito.";
@@ -345,10 +335,8 @@
 "welcome.title" = "Period tracker na para sa iyo lang";
 "welcome.point_private" = "Nasa phone na ito lang ang lahat ng nila-log mo. Walang account, at hindi kumokonekta sa internet ang app.";
 "welcome.point_free" = "Walang subscription, walang ads, walang naka-lock na page.";
-"welcome.point_estimates" = "Dalawang tanong lang, may unang tantiya ka na ng susunod mong regla.";
 "welcome.last_period" = "Kailan nagsimula ang huli mong regla?";
-"welcome.not_sure" = "Hindi sigurado sa haba? Iwan lang. Itatama nito ang sarili habang nagla-log ka.";
-"welcome.skip" = "Ayaw ko munang sabihin";
+"welcome.skip" = "Laktawan muna";
 "welcome.fertility" = "Ipakita ang fertile window?";
 "welcome.fertility_text" = "Minamarkahan nito ang mga araw na pinakamalamang mabuntis, batay sa cycle mo. I-off lang kung hindi mo kailangan. Mababago mo ito sa Settings.";
 "welcome.not_contraception" = "Tantiya lang ito. Huwag umasa rito para makaiwas sa pagbubuntis.";
@@ -374,15 +362,11 @@
 
 "help.title" = "Tulong";
 "help.log.title" = "Pag-log ng araw";
-"help.log.text" = "Mag-tap ng antas ng daloy sa Ngayon, o buksan ang Mag-log ngayong araw para sa iba pa. Kusa itong nase-save. Para sa ibang araw, i-tap ito sa kalendaryo.";
-"help.period.title" = "Paghabol sa regla";
-"help.period.text" = "Sa kalendaryo, puwede kang magmarka ng maraming araw gamit ang drop button. Hindi nagsisimula ng bagong cycle ang patak, pati ang pagdurugo sa unang dalawang linggo mula nang magsimula ang regla.";
+"help.period.title" = "Pag-log ng mga nakaraang regla";
 "help.ring.title" = "Ang ring";
-"help.ring.text" = "Ang itaas ay unang araw. Rosas ang regla mo, at kumakapal ang teal na linya malapit sa obulasyon. Nagsasara ito kapag inaasahan ang susunod na regla. I-drag para tingnan ang ibang araw.";
 "help.estimates.title" = "Paano ginagawa ang mga tantiya";
-"help.estimates.text" = "Ang susunod na regla ay ang huling simula mo dagdag ang average ng huling anim mong cycle. Ipinapakita ng saklaw kung gaano nagbabago ang mga ito. Binibilang pabalik ang obulasyon, maliban kung iba ang sinasabi ng test o temperatura mo.";
 "help.patterns.title" = "Mga pattern";
-"help.patterns.text" = "Pagkatapos ng tatlong cycle, sasabihin ng Ngayon kung aling sintomas ang madalas mong i-log sa ganoong araw. Makikita sa Insights ang bawat sintomas sa buong cycle.";
+"help.patterns.text" = "Pagkatapos ng tatlong cycle, sasabihin ng page na Ngayon kung aling sintomas ang madalas mong i-log sa ganoong araw. Makikita sa Insights ang bawat sintomas sa buong cycle.";
 "help.privacy.title" = "Nasaan ang data mo";
 "help.privacy.text" = "Nasa phone na ito lang, at sa sariling backup ng phone mo kung gumagamit ka nito. Lalabas lang ang mga file kapag ikaw mismo ang nag-share.";
 "help.phone.title" = "Paglipat sa bagong phone";
@@ -392,9 +376,8 @@
 "sources.intro" = "Dito galing ang mga numero sa likod ng mga tantiya at paalala. Walang kaugnayan ang CycleOne sa alinman sa mga ito.";
 "sources.bull" = "612,613 cycle: 29.3 araw sa average, at obulasyon mga 12.4 araw bago ang susunod na regla.";
 "sources.wilcox" = "Anim na araw ang fertile window: limang araw bago ang obulasyon at ang mismong araw. Malaki ang pagbabago ng petsa nito kahit sa regular na cycle.";
-"sources.figo" = "Karaniwan sa matatanda: 24 hanggang 38 araw sa pagitan ng regla, hanggang 8 araw ng pagdurugo, at hanggang mga 9 araw ang pagitan ng pinakamaikli at pinakamahabang cycle.";
+"sources.figo" = "Karaniwan sa mga nasa hustong gulang: 24 hanggang 38 araw sa pagitan ng regla, hanggang 8 araw ng pagdurugo, at hanggang mga 9 araw ang pagitan ng pinakamaikli at pinakamahabang cycle.";
 "sources.nichd" = "Mga cycle na wala pang 21 o lampas 35 araw, pagdurugo sa pagitan ng regla, at tatlong buwang walang regla.";
-"sources.medlineplus" = "Pagdurugo nang higit sa 7 araw, at matinding sakit.";
 "sources.lh" = "Kapag positibo ang ovulation test, malamang na mag-obulate sa loob ng 24 hanggang 36 oras.";
 "sources.mayo" = "Pagkatapos ng obulasyon, bahagyang tumataas ang temperatura, karaniwang wala pang 0.3 °C, at nananatiling mataas nang tatlong araw o higit pa.";
 
@@ -406,3 +389,223 @@
 "about.email" = "I-email ang developer";
 "about.rate" = "I-rate sa App Store";
 "about.copyright" = "© 2026 VoxDroid";
+
+"common.yes" = "Oo";
+"common.back" = "Bumalik";
+"common.undo" = "I-undo";
+"common.try_again" = "Subukan ulit";
+"common.load_failed" = "Hindi mabasa ang log mo ngayon. Walang nawala. Subukan ulit, o i-restart ang phone mo kung paulit-ulit ito.";
+"common.range" = "%@ hanggang %@";
+"common.label_value" = "%@: %@";
+
+"undo.day" = "Binago ang %@";
+"undo.days" = "%d araw ang binago";
+
+"today.dial" = "Ang cycle mo";
+"today.dial_above" = "Araw";
+"today.dial_below" = "";
+"today.any_day" = "Puwedeng datnan ka anumang araw";
+"today.likely_ovulation" = "Malamang na obulasyon";
+"today.fertile_days" = "Fertile na mga araw";
+"today.first_guess" = "Unang hula pa lang ang mga ito. Mas lalapit sa tama sa bawat cycle na itala mo.";
+"today.still_bleeding" = "May regla ka pa ba?";
+"today.still_yes" = "Oo, meron pa";
+"today.still_no" = "Wala na, tapos na";
+"today.mood" = "Kumusta ang pakiramdam mo?";
+"today.also_logged" = "Naitala rin ngayong araw";
+"today.coming_up_conceiving" = "Pinakamagandang araw mo";
+"today.was_expected" = "Bandang %@";
+
+"log.more" = "Mag-log pa";
+"log.previous_day" = "Nakaraang araw";
+"log.next_day" = "Susunod na araw";
+"log.clear" = "Alisin";
+"log.ignore_temperature" = "Huwag isama ang sukat na ito";
+"log.sleep_hours.one" = "%@ oras";
+
+"pain.worst" = "Pinakamatindi";
+
+"section.birth_control" = "Birth control";
+"section.pregnancy_test" = "Pregnancy test";
+
+"pregnancy_test.negative" = "Negative";
+"pregnancy_test.positive" = "Positive";
+
+"symptom.pelvic_pain" = "Sakit sa puson at balakang";
+"symptom.leg_pain" = "Sakit sa binti";
+"symptom.clots" = "Buo-buong dugo";
+"symptom.heart_racing" = "Mabilis na tibok ng puso";
+"symptom.vaginal_dryness" = "Panunuyo ng ari";
+
+"settings.situation" = "Para saan mo ginagamit";
+
+"situation.tracking" = "Pagsubaybay sa regla";
+"situation.tracking.about" = "Regla, sintomas at kung ano ang susunod.";
+"situation.conceiving" = "Gustong magbuntis";
+"situation.conceiving.about" = "Uunahin ang fertile na mga araw.";
+"situation.pregnant" = "Buntis";
+"situation.pregnant.about" = "Binibilang ang mga linggo. Nakahinto ang tantiya ng regla.";
+"situation.postpartum" = "Pagkapanganak";
+"situation.postpartum.about" = "Maghihintay ang mga tantiya hanggang bumalik ang regla mo.";
+"situation.perimenopause" = "Perimenopause";
+"situation.perimenopause.about" = "Mas malawak na saklaw, dahil mas pabago-bago ang cycle.";
+"situation.no_periods" = "Walang regla sa ngayon";
+"situation.no_periods.about" = "Dahil sa ibang dahilan. Puwede mo pa ring i-log ang iba.";
+"situation.resume" = "Bumalik na ang regla ko";
+"situation.last_period" = "Unang araw ng huling regla";
+"situation.since" = "Simula noong";
+"situation.pause_help" = "Hihinto ang mga tantiya mula sa araw na ito. Mananatili ang log mo, at hindi isasama sa average ang panahong ito.";
+"situation.start_help" = "Magpapatuloy ang mga tantiya batay sa mga na-log mong regla.";
+
+"pregnancy.weeks" = "%d linggo";
+"pregnancy.extra_days" = "at %d araw";
+"pregnancy.extra_days.one" = "at 1 araw";
+"pregnancy.due" = "Kabuwanan bandang %@";
+"pregnancy.note" = "Binilang na 40 linggo mula sa unang araw ng huling regla. Mas tumpak ang ultrasound, kaya sundin ang sabi ng doktor o komadrona mo.";
+"pregnancy.change" = "May nagbago";
+
+"method.pill" = "Pills";
+"method.patch" = "Patch";
+"method.ring" = "Vaginal ring";
+"method.injection" = "Injectable";
+"method.implant" = "Implant";
+"method.hormonal_iud" = "IUD na may hormone";
+"method.copper_iud" = "Copper IUD";
+
+"birth_control.none" = "Wala";
+"birth_control.take_pill" = "Uminom ng pill";
+"birth_control.new_patch" = "Magkabit ng bagong patch";
+"birth_control.remove_patch" = "Tanggalin ang patch";
+"birth_control.insert_ring" = "Maglagay ng bagong ring";
+"birth_control.remove_ring" = "Alisin ang ring";
+"birth_control.injection" = "Susunod na injection";
+"birth_control.replace" = "Panahon nang palitan";
+"birth_control.help" = "Piliin ang gamit mo para makita ang susunod at mapaalalahanan. Nagbibilang lang ng araw ang app. Hindi nito masasabi kung protektado ka, kaya magtanong sa parmasyutiko o doktor kapag may nakaligtaan.";
+"birth_control.rhythm" = "Iskedyul";
+"birth_control.set_replace" = "Paalalahanan ako kung kailan papalitan";
+"birth_control.pill_help" = "Dumarating din ang paalala sa mga araw na walang pill, dahil hindi kayang laktawan ng phone ang araw sa paulit-ulit na paalala.";
+"birth_control.hormonal_help" = "Binabago ng hormone ang pagdurugo mo, at marami sa mga ito ang pumipigil sa obulasyon. Kaya walang ipinapakitang fertile na araw habang gumagamit ka nito.";
+"birth_control.earlier" = "Mga ginamit dati";
+"birth_control.start_pack" = "Unang araw ng pack na ito";
+"birth_control.start_patch" = "Unang araw ng patch na ito";
+"birth_control.start_ring" = "Araw na inilagay ang ring";
+"birth_control.start_injection" = "Huling injection";
+"birth_control.start_device" = "Araw na inilagay ito";
+"birth_control.every_weeks" = "Tuwing %d linggo";
+"birth_control.no_break" = "Walang pahinga";
+"birth_control.with_break" = "%d araw na may inom, %d araw na wala";
+"birth_control.pack_day" = "Ika-%d sa %d araw ng pack";
+"birth_control.next" = "%@, %@";
+"birth_control.since" = "Gamit mula %@";
+
+"notifications.backup" = "Matagal na mula noong huli mong backup. Gumawa ng bago para ligtas ang log mo kung mawala ang phone na ito.";
+"notifications.pill" = "Oras na para sa pill mo.";
+"notifications.pill_with_break" = "Oras na para sa pill mo, maliban kung pahinga mo ngayon.";
+
+"reminders.open_settings" = "Buksan ang Settings app";
+"reminders.need_predictions" = "Kailangan nito ang mga tantiya. I-on sa Settings, sa Cycle at mga tantiya.";
+
+"widget.ring_label" = "Ang cycle mo. Nakatago ang detalye.";
+
+"export.column.ignored_temperature" = "Hindi isinamang temperatura";
+"export.column.pregnancy_test" = "Pregnancy test";
+"export.column.birth_control" = "Nagawa ang birth control";
+"export.column.medications" = "Ininom na gamot";
+
+"report.between" = "Sa pagitan ng regla";
+"report.since" = "%@, mula %@";
+"report.left_out" = "%@, hindi isinama";
+
+"finding.symptom" = "%@: %@, sa %d sa mga cycle mo";
+"finding.same" = "%d araw ang lahat ng huling cycle mo.";
+"finding.range" = "Nasa %d hanggang %d araw ang mga huling cycle mo.";
+
+"insights.temperature" = "Temperatura";
+"insights.temperature_cycle" = "Ipinapakitang cycle";
+"insights.logged_days" = "Naitala: %@";
+"insights.show_all" = "Ipakita lahat";
+"insights.symptoms_help" = "Bawat kahon ay isang araw ng cycle mo, simula sa unang araw. Kapag mas matingkad, mas maraming cycle ang nagkaroon nito.";
+
+"history.paused" = "Walang tantiya sa panahong ito";
+"history.maybe_missed" = "Mukhang higit sa isang cycle ito. Karaniwang mga %d araw ang sa iyo, kaya baka may reglang hindi na-log.";
+"history.add_missed" = "Idagdag ang kulang na regla";
+
+"compare.same" = "Pareho";
+"compare.longer" = "%@ na mas mahaba";
+"compare.shorter" = "%@ na mas maikli";
+
+"calendar.no_period_days" = "Walang araw ng regla";
+
+"period_picker.help" = "I-tap ang unang araw at mapupuno ang karaniwang haba ng regla mo. Tapos i-tap ang bawat araw para magdagdag o mag-alis.";
+
+"import.title" = "Mag-import mula sa ibang app";
+"import.choose" = "Pumili ng file";
+"import.reading" = "Binabasa ang file";
+"import.help" = "Sa phone na ito lang babasahin ang file. Makikita mo muna ang laman bago may idagdag.";
+"import.how" = "Paano makuha ang file";
+"import.preview" = "Nasa file na ito";
+"import.from" = "Mula sa";
+"import.days" = "Mga araw";
+"import.period" = "Mga petsa";
+"import.skipped" = "Walang lugar ang CycleOne para sa mga ito, kaya hindi idadagdag:";
+"import.add" = "Idagdag sa log ko";
+"import.keeps_yours" = "Mananatili ang mga na-log mo na rito. Ang kulang lang ang pupunan.";
+"import.done" = "%d araw ang idinagdag.";
+"import.done.one" = "1 araw ang idinagdag.";
+"import.source.apple_health" = "Apple Health";
+"import.source.clue" = "Clue";
+"import.source.flo" = "Flo";
+"import.source.drip" = "drip";
+"import.steps.apple_health" = "Sa Health app, i-tap ang larawan mo, tapos ang Export All Health Data. I-save ang zip sa Files, i-tap doon para mabuksan, at piliin dito ang export.xml.";
+"import.steps.clue" = "Hingin ang data mo sa settings ng Clue. May password ang zip na ipapadala nila. Buksan iyon gamit ang password sa computer o app na kaya ito, tapos piliin dito ang measurements.json.";
+"import.steps.flo" = "Humingi ng kopya ng data mo sa settings ng Flo o sa kanilang support. Kung zip ang dumating, i-unpack muna, tapos piliin dito ang JSON file.";
+"import.steps.drip" = "Sa drip, buksan ang menu, pumunta sa Settings at Data, at mag-export. Piliin dito ang CSV file.";
+"import.error.zipped" = "Naka-zip pa ang file na iyan. I-tap ito sa Files app para mabuksan, tapos piliin ang file sa loob.";
+"import.error.unknown" = "Hindi kilala ng CycleOne ang ganitong file. Nababasa nito ang mga export ng Clue, Flo, drip at Apple Health.";
+"import.error.empty" = "Walang magagamit ang CycleOne sa file na iyan.";
+
+"backup.last" = "Huling backup";
+"backup.never" = "Wala pa";
+"backup.mismatch" = "Magkaiba ang dalawang password.";
+"backup.too_short" = "Gumamit ng hindi bababa sa %d character.";
+"backup.remind" = "Paalalahanan ako tuwing dalawang buwan";
+"backup.open" = "Buksan ang backup";
+"backup.restore" = "I-restore, at sundin ang backup";
+"backup.restore_missing" = "I-restore lang ang wala rito";
+"backup.restore_help" = "Makikita mo ang laman ng backup bago may magbago.";
+"backup.contains" = "May %d araw ang backup.";
+"backup.contains.one" = "May 1 araw ang backup.";
+"backup.differs" = "%d sa mga ito ang iba sa phone na ito.";
+"backup.differs.one" = "1 sa mga ito ang iba sa phone na ito.";
+
+"recovery.kept" = "Mga lumang file na hindi mabuksan";
+"recovery.kept_help" = "Hindi mabuksan ng CycleOne ang log na ito kaya itinabi. Mag-save ng kopya kung gusto mong subukang mabawi ito. Hindi naka-encrypt ang file.";
+
+"settings.hide_widget_too" = "Itago rin ang detalye sa widgets?";
+"settings.discreet_widget" = "Ring lang ang ipakita ng widgets";
+"settings.keep_widget" = "Huwag baguhin ang widgets";
+"settings.accent.ink" = "Itim at puti";
+
+"welcome.situation" = "Para saan mo ito gagamitin?";
+"welcome.situation_help" = "Puwede mo itong baguhin anumang oras sa Settings.";
+"welcome.have_backup" = "May backup ako ng CycleOne";
+"welcome.other_app" = "Galing ako sa ibang app";
+"welcome.point_estimates" = "Ilang tanong lang, may unang tantiya ka na ng susunod mong regla.";
+"welcome.not_sure" = "Hindi sigurado sa haba? Iwan lang. Kusa itong naaayos habang nagla-log ka.";
+
+"intent.locked" = "Naka-lock ang CycleOne. Buksan ang app para makita ito.";
+"intent.late_answer" = "Inaasahan ang regla mo bandang %@ at hindi pa ito nala-log.";
+
+"help.log.text" = "Sa Ngayon, i-tap ang lakas ng regla o isang mukha. Nasa Mag-log ngayong araw ang iba pa. Sa kalendaryo, i-tap ang kahit anong araw para dagdagan. Kung nagkamali ng tap, i-undo lang.";
+"help.period.text" = "Sa kalendaryo, isang tap lang sa Markahan ang mga araw ng regla para mapuno ang buong regla. Hindi nagsisimula ng bagong cycle ang patak, pati ang pagdurugo sa unang dalawang linggo mula nang magsimula ang regla.";
+"help.ring.text" = "Bawat butil ay isang araw, at nasa itaas ang unang araw. Ang pulang bahagi ang regla mo at ang teal na bahagi ang fertile na mga araw, na may tuldok sa malamang na araw ng obulasyon. I-drag sa ring para tingnan ang ibang araw.";
+"help.estimates.text" = "Ang susunod na regla ay ang huling simula mo dagdag ang average ng huling anim mong cycle. Ipinapakita ng saklaw kung gaano nagbabago ang mga ito. Binibilang pabalik ang obulasyon, maliban kung iba ang sinasabi ng test o temperatura mo.";
+"help.situation.title" = "Pagbubuntis, panganganak at iba pang pahinga";
+"help.situation.text" = "Sa Settings, sa Para saan mo ginagamit, puwede mong sabihing buntis ka, kakapanganak lang o walang regla sa ngayon. Hihinto ang mga tantiya, at hindi isasama sa average ang panahong iyon.";
+"help.import.title" = "Galing sa ibang app";
+"help.import.text" = "Sa Settings, nababasa ng Mag-import mula sa ibang app ang mga file ng Clue, Flo, drip at Apple Health. Nakasulat doon kung paano makuha ang bawat file.";
+
+"sources.medlineplus" = "Pagdurugo nang higit sa 7 araw.";
+"sources.pain" = "Kung kailan dapat ipatingin ang sakit sa regla.";
+"sources.due" = "Binibilang ang pagbubuntis na 280 araw, o 40 linggo, mula sa unang araw ng huling regla.";
+"sources.postpartum" = "Pagkapanganak, puwedeng ilang buwan bago bumalik ang regla at hindi agad regular. Puwedeng bumalik ang obulasyon bago ang unang regla.";

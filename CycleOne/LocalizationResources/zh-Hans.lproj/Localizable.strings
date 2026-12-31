@@ -18,7 +18,7 @@
 "flow.none" = "无";
 "flow.spotting" = "点滴出血";
 "flow.light" = "少";
-"flow.medium" = "中等";
+"flow.medium" = "适中";
 "flow.heavy" = "多";
 
 "mood.happy" = "开心";
@@ -110,19 +110,18 @@
 "today.dial_hint" = "上下轻扫可查看其他日期";
 "today.back_to_today" = "回到今天";
 "today.log_more" = "记录今天";
-"today.log_something_else" = "记录其他内容";
 "today.empty_title" = "上次月经是什么时候开始的？";
 "today.empty_returning" = "距离上次记录的月经已经有一段时间了，之后又来过吗？";
 "today.pick_days" = "选择日期";
 "today.flow" = "今天的经量";
-"today.around_now" = "你常在这段时间记录";
+"today.around_now" = "这段时间你常记录的症状";
 "today.expected_count" = "%2$d个周期中有%1$d个";
 "today.coming_up" = "接下来";
-"today.next_period" = "下次月经可能开始于";
+"today.next_period" = "下次月经预计开始";
 "today.fertile_window" = "易孕期";
-"today.ovulation" = "排卵日（按日期推算）";
-"today.ovulation_from_test" = "排卵日（根据试纸）";
-"today.ovulation_from_temperature" = "排卵日（根据体温）";
+"today.ovulation" = "预计排卵日（按日期）";
+"today.ovulation_from_test" = "预计排卵日（按试纸）";
+"today.ovulation_from_temperature" = "预计排卵日（按体温）";
 "today.later_periods" = "之后的月经";
 "today.give_or_take" = "前后%d天";
 "today.give_or_take.one" = "前后1天";
@@ -140,10 +139,8 @@
 "calendar.edit_period" = "标记经期";
 "calendar.log_day" = "记录这一天";
 "calendar.edit_day" = "编辑这一天";
-"calendar.period_days" = "%d天经期";
-"calendar.period_days.one" = "1天经期";
-
-"period_picker.help" = "点选来月经的每一天，再点一次可取消。";
+"calendar.period_days" = "经期%d天";
+"calendar.period_days.one" = "经期1天";
 
 "log.delete" = "删除这一天的记录";
 "log.delete_title" = "删除这条记录？";
@@ -166,27 +163,25 @@
 "insights.basis.one" = "目前仅根据1个周期计算。";
 "insights.range" = "长度在%d到%d天之间。";
 "insights.all_same" = "长度全部相同。";
-"insights.irregular" = "差别较大，因此估算的把握较低。";
+"insights.irregular" = "差别较大，因此估算可能不太准确。";
 "insights.skipped" = "有%d个明显过长的间隔未计入，因为可能漏记了月经。";
 "insights.skipped.one" = "有1个明显过长的间隔未计入，因为可能漏记了月经。";
 "insights.cycle_lengths" = "各周期长度";
-"insights.temperature" = "本周期体温";
 "insights.temperature_rise" = "体温从%@升高并保持，这通常发生在排卵之后。";
 "insights.temperature_no_rise" = "尚未出现持续升高。需要升高前6次、升高后3次读数才能看出来。";
-"insights.coverline" = "升高前";
+"insights.coverline" = "升高前的最高体温";
 "insights.symptoms" = "症状出现的时间";
-"insights.symptoms_help" = "每个方格代表周期中的一天，从第1天开始。颜色越深，出现过的周期越多。";
 "insights.days_range" = "第%d至%d天";
 "insights.pain" = "各周期日的平均疼痛";
 "insights.moods" = "你记录的情绪";
-"insights.more" = "查看详情";
+"insights.more" = "更多";
 
-"note.title" = "值得告诉医生";
+"note.title" = "建议向医生提及";
 "note.short_cycles" = "你最近有%d个周期短于21天。";
 "note.long_cycles" = "你最近有%d个周期长于35天。这在青少年时期很常见。";
-"note.variable_cycles" = "你最近最短和最长的周期相差%d天，通常在9天左右以内。";
+"note.variable_cycles" = "你最近最短和最长的周期相差%d天，通常不超过9天左右。";
 "note.long_periods" = "你最近有%d次经期超过7天。";
-"note.no_period" = "已有%d天没有记录月经。如果确实没来且没有怀孕，三个月不来月经就值得检查。";
+"note.no_period" = "已有%d天没有记录月经。如果确实没来且没有怀孕，三个月不来月经建议就医检查。";
 "note.between_periods" = "你最近有%d个周期记录了非经期出血。";
 "note.severe_pain" = "过去三个月里，你有%d天记录的疼痛达到8或以上。";
 "note.footer" = "应用无法判断原因，很多时候并无大碍。如果感到不适，请不要等这里出现提示。";
@@ -245,23 +240,22 @@
 "settings.app_lock" = "使用面容 ID 或密码锁定";
 "settings.app_lock_help" = "每次返回应用时都会验证，并在应用切换器中隐藏内容。";
 "settings.app_lock_unavailable" = "请先为手机设置密码，才能使用锁定功能。";
-"settings.discreet_widget" = "小组件只显示圆环";
 "settings.appearance" = "外观";
 "settings.theme" = "主题";
-"settings.theme.system" = "跟随手机";
+"settings.theme.system" = "跟随系统";
 "settings.theme.light" = "浅色";
 "settings.theme.dark" = "深色";
 "settings.language" = "语言";
-"settings.language.system" = "跟随手机";
+"settings.language.system" = "跟随系统";
 "settings.accent" = "按钮颜色";
-"settings.accent.rose" = "玫瑰";
-"settings.accent.lavender" = "薰衣草";
-"settings.accent.ocean" = "海洋";
-"settings.accent.sage" = "鼠尾草";
-"settings.accent.sunset" = "日落";
+"settings.accent.rose" = "玫瑰红";
+"settings.accent.lavender" = "薰衣草紫";
+"settings.accent.ocean" = "海洋蓝";
+"settings.accent.sage" = "鼠尾草绿";
+"settings.accent.sunset" = "日落橙";
 "settings.data" = "你的数据";
 "settings.delete_all" = "删除全部";
-"settings.delete_title" = "删除全部？";
+"settings.delete_title" = "要删除全部内容吗？";
 "settings.delete_message" = "所有记录、自定义症状和药物都将永久删除。如果以后可能需要，请先备份。";
 "settings.app" = "关于应用";
 "settings.privacy_policy" = "隐私政策";
@@ -269,8 +263,8 @@
 "settings.fertility" = "显示易孕期和排卵";
 "settings.starting_values" = "初始值";
 "settings.starting_values_help" = "在记录满一个完整周期之前使用，之后以你最近六个周期为准。";
-"settings.cycle_length" = "周期";
-"settings.period_length" = "经期";
+"settings.cycle_length" = "周期长度";
+"settings.period_length" = "经期天数";
 "settings.luteal_length" = "从排卵到月经";
 "settings.luteal_help" = "通常按14天计算。一项涵盖60万个周期的研究显示平均为12.4天，大多在7到17天之间。";
 "settings.sections_help" = "关闭后，已记录的内容仍会保留。";
@@ -284,10 +278,9 @@
 "reminders.when_late" = "月经推迟时";
 "reminders.time" = "时间";
 "reminders.daily_log" = "每天提醒我记录";
-"reminders.discreet" = "隐晦措辞";
+"reminders.discreet" = "隐藏通知内容";
 "reminders.discreet_help" = "通知只会说有内容可查看，旁人看不出是什么。";
 "reminders.denied" = "CycleOne 的通知已关闭。你可以在手机的“设置”应用中打开。";
-"reminders.need_predictions" = "这些提醒需要估算功能，而它目前已关闭。";
 
 "notifications.discreet" = "有内容等你查看。";
 "notifications.period" = "月经可能在%d天后开始。";
@@ -295,7 +288,7 @@
 "notifications.fertile" = "易孕期可能明天开始。";
 "notifications.late" = "你的月经比平时晚。如果已经开始，请记录下来，让估算保持准确。";
 "notifications.log" = "今天怎么样？几秒钟就能记录。";
-"notifications.medication" = "该服用%@了。";
+"notifications.medication" = "该用%@了。";
 
 "medication.add" = "添加药物";
 "medication.help" = "它们会显示在“今天”页面供你勾选，向左轻扫可移除。";
@@ -330,12 +323,9 @@
 "backup.password" = "密码";
 "backup.repeat_password" = "再次输入密码";
 "backup.make" = "生成文件";
-"backup.share" = "保存或发送备份";
 "backup.make_help" = "文件使用此密码加密，至少%d个字符。没有密码任何人都无法打开，也无法重置。";
 "backup.restore_header" = "恢复备份";
 "backup.choose_file" = "选择文件";
-"backup.restore" = "恢复";
-"backup.restore_help" = "备份中的日期会替换这里相同的日期，其他日期保持不变。";
 "backup.restored" = "已恢复%d天。";
 "backup.restored.one" = "已恢复1天。";
 "backup.error.not_a_backup" = "该文件不是 CycleOne 备份，或已损坏。";
@@ -344,10 +334,8 @@
 
 "welcome.title" = "守口如瓶的经期记录";
 "welcome.point_private" = "你记录的一切都只保存在这部手机上。无需账号，应用也从不联网。";
-"welcome.point_free" = "没有订阅，没有广告，没有付费页面。";
-"welcome.point_estimates" = "回答两个问题，就能得到下次月经的初步估算。";
+"welcome.point_free" = "没有订阅，没有广告，没有需要付费解锁的功能。";
 "welcome.last_period" = "上次月经是什么时候开始的？";
-"welcome.not_sure" = "不确定天数？保持默认即可，随着记录会自动修正。";
 "welcome.skip" = "暂时不填";
 "welcome.fertility" = "要显示易孕期吗？";
 "welcome.fertility_text" = "根据你的周期标出最容易怀孕的日子。如果用不到，可以关闭，之后可在设置中更改。";
@@ -374,13 +362,9 @@
 
 "help.title" = "帮助";
 "help.log.title" = "记录一天";
-"help.log.text" = "在“今天”页面点选经量，或打开“记录今天”填写其他内容，会自动保存。其他日期请在日历中点选。";
 "help.period.title" = "补记经期";
-"help.period.text" = "在日历中点水滴按钮，可以一次标记多天。点滴出血以及月经开始后两周内的出血不会开启新周期。";
 "help.ring.title" = "圆环";
-"help.ring.text" = "顶部是第1天。玫瑰色是经期，青色线条在预计排卵前后变粗，到下次月经时闭合。沿圆环拖动可查看其他日期。";
 "help.estimates.title" = "估算方法";
-"help.estimates.text" = "下次月经 = 上次开始日 + 最近六个周期的平均值。范围表示这些周期的变化幅度。排卵日由此倒推，如有试纸或体温记录则以其为准。";
 "help.patterns.title" = "规律";
 "help.patterns.text" = "三个周期后，“今天”页面会提示你在这段时间常记录的症状。“分析”页面显示整个周期中的所有症状。";
 "help.privacy.title" = "数据在哪里";
@@ -392,9 +376,8 @@
 "sources.intro" = "估算和提示所用的数字来自以下资料。CycleOne 与它们没有关联。";
 "sources.bull" = "612,613个周期：平均29.3天，排卵约在下次月经前12.4天。";
 "sources.wilcox" = "易孕期为六天：排卵前五天和排卵当天。即使周期规律，时间也可能相差很大。";
-"sources.figo" = "成年人的常见范围：月经间隔24至38天，出血不超过8天，最短与最长周期相差约9天以内。";
+"sources.figo" = "成年人的常见范围：月经间隔24至38天，出血不超过8天，最短与最长周期相差不超过9天左右。";
 "sources.nichd" = "短于21天或长于35天的周期、非经期出血，以及三个月没有月经。";
-"sources.medlineplus" = "出血超过7天，以及剧烈疼痛。";
 "sources.lh" = "排卵试纸呈阳性，意味着可能在24至36小时内排卵。";
 "sources.mayo" = "排卵后静息体温略微升高，通常不到0.3°C，并持续三天或更久。";
 
@@ -406,3 +389,223 @@
 "about.email" = "给开发者发邮件";
 "about.rate" = "在 App Store 评分";
 "about.copyright" = "© 2026 VoxDroid";
+
+"common.yes" = "是";
+"common.back" = "返回";
+"common.undo" = "撤销";
+"common.try_again" = "重试";
+"common.load_failed" = "暂时无法读取你的记录，内容没有丢失。请重试，如果反复出现，请重启手机。";
+"common.range" = "%@至%@";
+"common.label_value" = "%@：%@";
+
+"undo.day" = "已修改%@";
+"undo.days" = "已修改%d天";
+
+"today.dial" = "你的周期";
+"today.dial_above" = "周期第";
+"today.dial_below" = "天";
+"today.any_day" = "月经随时可能来";
+"today.likely_ovulation" = "预计排卵日";
+"today.fertile_days" = "易孕期";
+"today.first_guess" = "这只是初步估算，记录的周期越多就越接近。";
+"today.still_bleeding" = "月经还在继续吗？";
+"today.still_yes" = "是，还在继续";
+"today.still_no" = "不，已经结束";
+"today.mood" = "今天感觉怎么样？";
+"today.also_logged" = "今天还记录了";
+"today.coming_up_conceiving" = "最容易怀孕的日子";
+"today.was_expected" = "%@左右";
+
+"log.more" = "记录更多";
+"log.previous_day" = "前一天";
+"log.next_day" = "后一天";
+"log.clear" = "清除";
+"log.ignore_temperature" = "不计入这次体温";
+"log.sleep_hours.one" = "%@小时";
+
+"pain.worst" = "最严重";
+
+"section.birth_control" = "避孕";
+"section.pregnancy_test" = "验孕";
+
+"pregnancy_test.negative" = "阴性";
+"pregnancy_test.positive" = "阳性";
+
+"symptom.pelvic_pain" = "盆腔疼痛";
+"symptom.leg_pain" = "腿痛";
+"symptom.clots" = "血块";
+"symptom.heart_racing" = "心悸";
+"symptom.vaginal_dryness" = "阴道干涩";
+
+"settings.situation" = "使用目的";
+
+"situation.tracking" = "记录月经";
+"situation.tracking.about" = "月经、症状以及接下来的日子。";
+"situation.conceiving" = "备孕";
+"situation.conceiving.about" = "优先显示易孕期。";
+"situation.pregnant" = "怀孕中";
+"situation.pregnant.about" = "计算孕周，暂停月经预估。";
+"situation.postpartum" = "产后";
+"situation.postpartum.about" = "等月经恢复后再开始预估。";
+"situation.perimenopause" = "围绝经期";
+"situation.perimenopause.about" = "周期波动更大，因此预估范围更宽。";
+"situation.no_periods" = "目前没有月经";
+"situation.no_periods.about" = "因其他原因没有月经，仍可记录其他内容。";
+"situation.resume" = "月经恢复了";
+"situation.last_period" = "末次月经第一天";
+"situation.since" = "从何时起";
+"situation.pause_help" = "从这天起停止月经和易孕期预估。记录会保留，这段时间不计入平均值。";
+"situation.start_help" = "将根据已记录的月经继续预估。";
+
+"pregnancy.weeks" = "孕%d周";
+"pregnancy.extra_days" = "零%d天";
+"pregnancy.extra_days.one" = "零1天";
+"pregnancy.due" = "预产期约为%@";
+"pregnancy.note" = "按末次月经第一天起40周计算。超声检查可能更准确，请以医生或助产士的说法为准。";
+"pregnancy.change" = "情况有变化";
+
+"method.pill" = "短效避孕药";
+"method.patch" = "避孕贴";
+"method.ring" = "阴道环";
+"method.injection" = "避孕针";
+"method.implant" = "皮下埋植";
+"method.hormonal_iud" = "激素宫内节育器";
+"method.copper_iud" = "含铜宫内节育器";
+
+"birth_control.none" = "无";
+"birth_control.take_pill" = "服药";
+"birth_control.new_patch" = "贴新的避孕贴";
+"birth_control.remove_patch" = "取下避孕贴";
+"birth_control.insert_ring" = "放入新的阴道环";
+"birth_control.remove_ring" = "取出阴道环";
+"birth_control.injection" = "下次注射";
+"birth_control.replace" = "该更换了";
+"birth_control.help" = "选择你使用的方法，即可看到下一步并收到提醒。应用只计算天数，无法判断避孕是否有效。如有漏用，请咨询药师或医生。";
+"birth_control.rhythm" = "周期安排";
+"birth_control.set_replace" = "提醒我更换时间";
+"birth_control.pill_help" = "停药期间每天的提醒仍会出现，因为手机的重复提醒无法跳过某些天。";
+"birth_control.hormonal_help" = "激素会改变出血情况，其中许多方法会抑制排卵。因此使用期间不显示易孕期。";
+"birth_control.earlier" = "以前用过";
+"birth_control.start_pack" = "本盒药的第一天";
+"birth_control.start_patch" = "贴上这片的日期";
+"birth_control.start_ring" = "放入此环的日期";
+"birth_control.start_injection" = "上次注射";
+"birth_control.start_device" = "放置日期";
+"birth_control.every_weeks" = "每%d周";
+"birth_control.no_break" = "不停药";
+"birth_control.with_break" = "服%d天，停%d天";
+"birth_control.pack_day" = "本盒第%d天，共%d天";
+"birth_control.next" = "%@，%@";
+"birth_control.since" = "自%@起使用";
+
+"notifications.backup" = "距离上次备份已有一段时间。重新备份一次，手机丢失时记录也不会丢。";
+"notifications.pill" = "该服避孕药了。";
+"notifications.pill_with_break" = "该服避孕药了（停药期除外）。";
+
+"reminders.open_settings" = "打开“设置”";
+"reminders.need_predictions" = "这些提醒需要预估。请在设置的“周期和估算”中开启。";
+
+"widget.ring_label" = "你的周期，详情已隐藏。";
+
+"export.column.ignored_temperature" = "不计入的体温";
+"export.column.pregnancy_test" = "验孕";
+"export.column.birth_control" = "避孕已完成";
+"export.column.medications" = "已服药物";
+
+"report.between" = "经间期出血";
+"report.since" = "%@，自%@起";
+"report.left_out" = "%@（未计入）";
+
+"finding.symptom" = "%@：%@，出现在%d个周期中";
+"finding.same" = "你最近的周期都是%d天。";
+"finding.range" = "你最近的周期在%d到%d天之间。";
+
+"insights.temperature" = "体温";
+"insights.temperature_cycle" = "显示的周期";
+"insights.logged_days" = "已记录：%@";
+"insights.show_all" = "显示全部";
+"insights.symptoms_help" = "每个方格代表周期中的一天，从第1天开始。颜色越鲜明，出现过的周期越多。";
+
+"history.paused" = "这段时间不预估";
+"history.maybe_missed" = "这看起来不止一个周期。你的周期通常约%d天，可能有一次月经没有记录。";
+"history.add_missed" = "补记漏掉的月经";
+
+"compare.same" = "相同";
+"compare.longer" = "长%@";
+"compare.shorter" = "短%@";
+
+"calendar.no_period_days" = "没有经期记录";
+
+"period_picker.help" = "点第一天，会按你平时的天数填好。之后可逐天点选，添加或取消。";
+
+"import.title" = "从其他应用导入";
+"import.choose" = "选择文件";
+"import.reading" = "正在读取文件";
+"import.help" = "文件只在这部手机上读取。添加之前，你会先看到里面的内容。";
+"import.how" = "如何获取文件";
+"import.preview" = "文件内容";
+"import.from" = "来源";
+"import.days" = "天数";
+"import.period" = "日期";
+"import.skipped" = "以下内容在 CycleOne 中没有对应项，不会添加：";
+"import.add" = "添加到我的记录";
+"import.keeps_yours" = "你在这里已有的记录保持不变，只补上缺少的部分。";
+"import.done" = "已添加%d天。";
+"import.done.one" = "已添加1天。";
+"import.source.apple_health" = "健康";
+"import.source.clue" = "Clue";
+"import.source.flo" = "Flo";
+"import.source.drip" = "drip";
+"import.steps.apple_health" = "在“健康”应用中点你的头像，选择“导出所有健康数据”。把 zip 存到“文件”，点按解压，然后在这里选择 export.xml（也可能叫“导出.xml”）。";
+"import.steps.clue" = "在 Clue 的设置中申请导出数据。收到的 zip 有密码，请在电脑或支持的应用中用密码解压，然后在这里选择 measurements.json。";
+"import.steps.flo" = "在 Flo 的设置中或联系其客服索取数据副本。如果收到的是 zip，请先解压，再在这里选择 JSON 文件。";
+"import.steps.drip" = "在 drip 中打开菜单，进入设置和数据并导出。然后在这里选择 CSV 文件。";
+"import.error.zipped" = "这个文件还是压缩包。请在“文件”应用中点按解压，再选择里面的文件。";
+"import.error.unknown" = "CycleOne 无法识别这种文件。可读取 Clue、Flo、drip 和“健康”应用导出的文件。";
+"import.error.empty" = "这个文件里没有 CycleOne 可用的内容。";
+
+"backup.last" = "上次备份";
+"backup.never" = "还没有";
+"backup.mismatch" = "两次输入的密码不一致。";
+"backup.too_short" = "请至少使用%d个字符。";
+"backup.remind" = "每两个月提醒我";
+"backup.open" = "打开备份";
+"backup.restore" = "恢复，以备份为准";
+"backup.restore_missing" = "只恢复这里没有的内容";
+"backup.restore_help" = "在做任何更改之前，你会先看到备份里的内容。";
+"backup.contains" = "备份中有%d天的记录。";
+"backup.contains.one" = "备份中有1天的记录。";
+"backup.differs" = "其中%d天与这部手机上的不同。";
+"backup.differs.one" = "其中1天与这部手机上的不同。";
+
+"recovery.kept" = "无法打开的旧文件";
+"recovery.kept_help" = "CycleOne 无法打开这份记录，已单独保存。如需帮助找回，请保存一份副本。该文件未加密。";
+
+"settings.hide_widget_too" = "小组件里的详情也隐藏吗？";
+"settings.discreet_widget" = "小组件只显示圆环";
+"settings.keep_widget" = "保持不变";
+"settings.accent.ink" = "黑白";
+
+"welcome.situation" = "你想用它做什么？";
+"welcome.situation_help" = "之后可随时在设置中更改。";
+"welcome.have_backup" = "我有 CycleOne 备份";
+"welcome.other_app" = "我从其他应用转来";
+"welcome.point_estimates" = "回答几个问题，就能得到下次月经的初步估算。";
+"welcome.not_sure" = "不确定天数？保持默认即可，随着记录会自动修正。";
+
+"intent.locked" = "CycleOne 已锁定，请打开应用查看。";
+"intent.late_answer" = "月经预计在%@左右开始，目前还没有记录。";
+
+"help.log.text" = "在“今天”页面点选经量或表情，其他内容在“记录今天”中。在日历中点任意一天即可补充。点错了可以撤销。";
+"help.period.text" = "在日历中使用“标记经期”，点一下就能填好整个经期。点滴出血以及月经开始后两周内的出血不会开启新周期。";
+"help.ring.text" = "每颗珠子代表一天，顶部是第1天。红色部分是经期，青色部分是易孕期，圆点是预计排卵日。沿圆环拖动可查看其他日期。";
+"help.estimates.text" = "下次月经从上次开始日算起，加上最近六个周期的平均天数。范围反映这些周期的变化幅度，越不规律范围越宽。排卵日由此倒推，如有试纸或体温记录则以其为准。";
+"help.situation.title" = "怀孕、生育和其他中断";
+"help.situation.text" = "在设置的“使用目的”中，可以选择怀孕中、产后或目前没有月经。预估会暂停，这段时间也不计入平均值。";
+"help.import.title" = "从其他应用转来";
+"help.import.text" = "设置中的“从其他应用导入”可读取 Clue、Flo、drip 和“健康”的文件，页面上有获取方法。";
+
+"sources.medlineplus" = "出血超过7天。";
+"sources.pain" = "哪些经期疼痛值得就医。";
+"sources.due" = "孕期从末次月经第一天算起，为280天，即40周。";
+"sources.postpartum" = "产后月经可能数月后才恢复，起初可能不规律。排卵可能早于第一次月经恢复。";

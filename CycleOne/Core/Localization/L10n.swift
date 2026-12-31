@@ -51,6 +51,11 @@ enum L10n {
         format("log.sleep_hours", value.formatted(.number.precision(.fractionLength(0 ... 1)).locale(locale)))
     }
 
+    /// "Pain: 7 of 10", with the colon the language uses.
+    static func labeled(_ label: String, _ value: String) -> String {
+        format("common.label_value", label, value)
+    }
+
     /// Puts sentences in a row. Japanese and Chinese don't leave a space between them.
     static func paragraph(_ sentences: [String]) -> String {
         let language = locale.language.languageCode?.identifier ?? ""
@@ -62,6 +67,11 @@ extension CalendarDay {
     /// "Thursday, 31 December"
     var longText: String {
         formatted(.dateTime.weekday(.wide).month(.wide).day(), locale: L10n.locale)
+    }
+
+    /// "Thursday"
+    var weekdayText: String {
+        formatted(.dateTime.weekday(.wide), locale: L10n.locale)
     }
 
     /// "31 Dec 2026"
@@ -81,10 +91,11 @@ extension ClosedRange<CalendarDay> {
         guard lowerBound != upperBound else { return lowerBound.shortText }
         // The formatter adds both years when they differ, and near New Year nobody needs them.
         guard lowerBound.components.year == upperBound.components.year else {
-            return lowerBound.shortText + " – " + upperBound.shortText
+            return L10n.format("common.range", lowerBound.shortText, upperBound.shortText)
         }
         let formatter = DateIntervalFormatter()
         formatter.locale = L10n.locale
+        formatter.calendar = Calendar(identifier: .gregorian)
         formatter.dateTemplate = "MMMd"
         return formatter.string(from: lowerBound.date(), to: upperBound.date())
     }

@@ -13,7 +13,7 @@
 "common.days_format" = "%d days";
 "common.days_one" = "1 day";
 "common.estimate_note" = "These are estimates from your own log. They can't be used as birth control and they aren't medical advice.";
-"common.save_failed" = "That couldn't be saved. Check that your phone has free space, then try again.";
+"common.save_failed" = "Your changes couldn't be saved. Check that your phone has free space, then try again.";
 
 "flow.none" = "None";
 "flow.spotting" = "Spotting";
@@ -110,7 +110,6 @@
 "today.dial_hint" = "Swipe up or down to look at other days";
 "today.back_to_today" = "Back to today";
 "today.log_more" = "Log today";
-"today.log_something_else" = "Log something else";
 "today.empty_title" = "When did your last period start?";
 "today.empty_returning" = "Your last logged period was a while ago. Has there been one since?";
 "today.pick_days" = "Pick the days";
@@ -120,10 +119,10 @@
 "today.coming_up" = "Coming up";
 "today.next_period" = "Next period likely starts";
 "today.fertile_window" = "Fertile window";
-"today.ovulation" = "Ovulation, by the calendar";
-"today.ovulation_from_test" = "Ovulation, from your test";
-"today.ovulation_from_temperature" = "Ovulation, from your temperature";
-"today.later_periods" = "Periods after that";
+"today.ovulation" = "Likely ovulation, from your dates";
+"today.ovulation_from_test" = "Likely ovulation, from your test";
+"today.ovulation_from_temperature" = "Likely ovulation, from your temperature";
+"today.later_periods" = "Later periods";
 "today.give_or_take" = "give or take %d days";
 "today.give_or_take.one" = "give or take a day";
 
@@ -136,14 +135,12 @@
 "calendar.predicted" = "Likely period";
 "calendar.fertile" = "Fertile window";
 "calendar.ovulation" = "Likely ovulation";
-"calendar.logged" = "Something logged";
+"calendar.logged" = "Other entries";
 "calendar.edit_period" = "Mark period days";
 "calendar.log_day" = "Log this day";
 "calendar.edit_day" = "Edit this day";
 "calendar.period_days" = "%d period days";
 "calendar.period_days.one" = "1 period day";
-
-"period_picker.help" = "Tap each day you had your period. Tap again to take it off.";
 
 "log.delete" = "Delete this day's log";
 "log.delete_title" = "Delete this log?";
@@ -170,16 +167,14 @@
 "insights.skipped" = "%d much longer gaps were left out, since a period may not have been logged.";
 "insights.skipped.one" = "One much longer gap was left out, since a period may not have been logged.";
 "insights.cycle_lengths" = "Cycle by cycle";
-"insights.temperature" = "Temperature this cycle";
 "insights.temperature_rise" = "It went up on %@ and stayed up, which usually follows ovulation.";
 "insights.temperature_no_rise" = "No lasting rise yet. It takes six readings before the rise and three after to see one.";
-"insights.coverline" = "Before the rise";
+"insights.coverline" = "Highest reading before the rise";
 "insights.symptoms" = "When symptoms show up";
-"insights.symptoms_help" = "Each square is a day of your cycle, starting at day 1. Darker means more of your cycles had it.";
 "insights.days_range" = "Days %d to %d";
 "insights.pain" = "Average pain by cycle day";
 "insights.moods" = "Moods you logged";
-"insights.more" = "Look closer";
+"insights.more" = "More";
 
 "note.title" = "Worth mentioning to a doctor";
 "note.short_cycles" = "%d of your recent cycles were shorter than 21 days.";
@@ -194,7 +189,7 @@
 "history.title" = "Past cycles";
 "history.empty_title" = "No cycles yet";
 "history.empty_message" = "Mark the days of a period and it will show up here.";
-"history.current" = "Still running";
+"history.current" = "Current cycle";
 "history.left_out" = "Left out of averages";
 "history.leave_out" = "Leave out of averages";
 "history.leave_out_help" = "For a cycle that wasn't typical, for example after illness, travel or stopping the pill.";
@@ -221,11 +216,11 @@
 "report.first_day" = "First day";
 "report.cycle" = "Cycle";
 "report.period" = "Period";
-"report.most_pain" = "Most pain";
-"report.running" = "Still running";
+"report.most_pain" = "Worst pain";
+"report.running" = "In progress";
 "report.symptoms" = "Symptoms";
 "report.symptom" = "Symptom";
-"report.logged_on" = "Logged on";
+"report.logged_on" = "Days logged";
 "report.usually" = "Usually";
 "report.medications" = "Medication";
 "report.notes" = "Notes";
@@ -243,9 +238,8 @@
 "settings.reminders" = "Reminders";
 "settings.privacy" = "Privacy";
 "settings.app_lock" = "Lock with Face ID or passcode";
-"settings.app_lock_help" = "Asks each time you come back to the app, and hides it in the app switcher.";
+"settings.app_lock_help" = "You'll be asked each time you come back, and the app is hidden in the app switcher.";
 "settings.app_lock_unavailable" = "Set a passcode on your phone to use the lock.";
-"settings.discreet_widget" = "Widgets show the ring only";
 "settings.appearance" = "Appearance";
 "settings.theme" = "Theme";
 "settings.theme.system" = "Match the phone";
@@ -268,26 +262,25 @@
 "settings.predictions" = "Show estimates";
 "settings.fertility" = "Show fertile window and ovulation";
 "settings.starting_values" = "Starting values";
-"settings.starting_values_help" = "Used until you've logged a full cycle. After that, your own last six cycles count.";
-"settings.cycle_length" = "Cycle";
-"settings.period_length" = "Period";
+"settings.starting_values_help" = "Used until you've logged a full cycle. After that, the app uses your last six cycles.";
+"settings.cycle_length" = "Cycle length";
+"settings.period_length" = "Period length";
 "settings.luteal_length" = "From ovulation to period";
 "settings.luteal_help" = "14 days is the usual assumption. In a study of 600,000 cycles the average was 12.4 days, and most fell between 7 and 17.";
 "settings.sections_help" = "Switching one off keeps what you've already logged.";
 "settings.temperature_unit" = "Temperature unit";
 "settings.symptom_group" = "Group";
-"settings.symptoms_help" = "Swipe left to remove one. Days you logged it on keep it.";
+"settings.symptoms_help" = "Swipe left to remove one. It stays on days you've already logged.";
 
 "reminders.before_period" = "Before a period";
 "reminders.days_before" = "How early";
 "reminders.before_fertile" = "The day before the fertile window";
 "reminders.when_late" = "When a period is late";
 "reminders.time" = "Time";
-"reminders.daily_log" = "To log my day, every day";
+"reminders.daily_log" = "Daily reminder to log";
 "reminders.discreet" = "Discreet wording";
 "reminders.discreet_help" = "Notifications only say there's something to look at. Nobody reading over your shoulder learns what.";
 "reminders.denied" = "Notifications are off for CycleOne. You can turn them on in the Settings app of your phone.";
-"reminders.need_predictions" = "These need estimates, which are switched off.";
 
 "notifications.discreet" = "You have something to look at.";
 "notifications.period" = "Your period is likely to start in %d days.";
@@ -297,7 +290,7 @@
 "notifications.log" = "How was today? It takes a few seconds to log.";
 "notifications.medication" = "Time for %@.";
 
-"medication.add" = "Add a pill or medication";
+"medication.add" = "Add medication";
 "medication.help" = "They show up on the Today page to tick off. Swipe left to remove one.";
 "medication.name" = "Name";
 "medication.detail" = "Dose, or anything else";
@@ -330,12 +323,9 @@
 "backup.password" = "Password";
 "backup.repeat_password" = "Same password again";
 "backup.make" = "Make the file";
-"backup.share" = "Save or send the backup";
 "backup.make_help" = "The file is encrypted with this password, at least %d characters long. Nobody can open it without the password, and there's no way to reset it.";
-"backup.restore_header" = "Bring back a backup";
+"backup.restore_header" = "Restore a backup";
 "backup.choose_file" = "Choose a file";
-"backup.restore" = "Restore";
-"backup.restore_help" = "Days in the backup replace the same days here. Other days stay.";
 "backup.restored" = "%d days restored.";
 "backup.restored.one" = "1 day restored.";
 "backup.error.not_a_backup" = "That file isn't a CycleOne backup, or it's damaged.";
@@ -344,11 +334,9 @@
 
 "welcome.title" = "A period tracker that keeps to itself";
 "welcome.point_private" = "Everything you log stays on this phone. There's no account, and the app never goes online.";
-"welcome.point_free" = "No subscription, no ads, no locked pages.";
-"welcome.point_estimates" = "Two questions, and you'll have a first estimate of your next period.";
+"welcome.point_free" = "No subscription, no ads, no locked features.";
 "welcome.last_period" = "When did your last period start?";
-"welcome.not_sure" = "Not sure about the lengths? Leave them. They correct themselves as you log.";
-"welcome.skip" = "I'd rather not say";
+"welcome.skip" = "Skip for now";
 "welcome.fertility" = "Show the fertile window?";
 "welcome.fertility_text" = "It marks the days when pregnancy is most likely, going by your cycle. Leave it off if you have no use for it. You can change this in Settings.";
 "welcome.not_contraception" = "It's an estimate. Don't rely on it to prevent a pregnancy.";
@@ -369,18 +357,14 @@
 "intent.logged" = "Today is marked as a period day.";
 "intent.next_period" = "Next period";
 "intent.next_period.about" = "Says when your next period is likely to start.";
-"intent.next_answer" = "Your next period is likely to start %@.";
+"intent.next_answer" = "Your next period is likely to start around %@.";
 "intent.no_estimate" = "There's no estimate yet. Mark your last period in CycleOne first.";
 
 "help.title" = "Help";
 "help.log.title" = "Logging a day";
-"help.log.text" = "Tap a flow level on the Today page, or open Log today for everything else. It saves by itself. For another day, tap it in the calendar.";
 "help.period.title" = "Catching up on a period";
-"help.period.text" = "In the calendar, the drop button lets you mark many days at once. Spotting doesn't start a new cycle, and neither does bleeding in the first two weeks after a period began.";
 "help.ring.title" = "The ring";
-"help.ring.text" = "The top is day 1. Rose is your period, and the teal line swells around likely ovulation. It closes when the next period is due. Drag along it to look at other days.";
 "help.estimates.title" = "How the estimates work";
-"help.estimates.text" = "The next period is your last start plus the average of your last six cycles. A range shows how much those cycles vary. Ovulation is counted back from there, unless a test or your temperature says otherwise.";
 "help.patterns.title" = "Patterns";
 "help.patterns.text" = "After three cycles, the Today page tells you which symptoms you've often logged around that day. Insights shows every symptom across the whole cycle.";
 "help.privacy.title" = "Where your data is";
@@ -394,7 +378,6 @@
 "sources.wilcox" = "The fertile window is six days: the five before ovulation and the day itself. Its timing varies a lot, even in regular cycles.";
 "sources.figo" = "Typical in adults: 24 to 38 days between periods, up to 8 days of bleeding, and up to about 9 days between the shortest and longest cycle.";
 "sources.nichd" = "Cycles under 21 or over 35 days, bleeding between periods, and three months without a period.";
-"sources.medlineplus" = "Bleeding for more than 7 days, and severe pain.";
 "sources.lh" = "A positive ovulation test means ovulation is likely within 24 to 36 hours.";
 "sources.mayo" = "After ovulation the resting temperature rises slightly, usually by less than 0.3 °C, and stays up for three days or more.";
 
@@ -406,3 +389,223 @@
 "about.email" = "Email the developer";
 "about.rate" = "Rate on the App Store";
 "about.copyright" = "© 2026 VoxDroid";
+
+"common.yes" = "Yes";
+"common.back" = "Back";
+"common.undo" = "Undo";
+"common.try_again" = "Try again";
+"common.load_failed" = "Your log couldn't be read just now. Nothing is lost. Try again, or restart your phone if it keeps happening.";
+"common.range" = "%@ to %@";
+"common.label_value" = "%@: %@";
+
+"undo.day" = "%@ changed";
+"undo.days" = "%d days changed";
+
+"today.dial" = "Your cycle";
+"today.dial_above" = "Day";
+"today.dial_below" = "";
+"today.any_day" = "Period may start any day now";
+"today.likely_ovulation" = "Likely ovulation";
+"today.fertile_days" = "Fertile days";
+"today.first_guess" = "These are first guesses. They get closer with every cycle you log.";
+"today.still_bleeding" = "Is your period still going?";
+"today.still_yes" = "Yes, still going";
+"today.still_no" = "No, it's over";
+"today.mood" = "How do you feel?";
+"today.also_logged" = "Also logged today";
+"today.coming_up_conceiving" = "Your best days";
+"today.was_expected" = "Around %@";
+
+"log.more" = "Log more";
+"log.previous_day" = "Previous day";
+"log.next_day" = "Next day";
+"log.clear" = "Clear";
+"log.ignore_temperature" = "Leave this reading out";
+"log.sleep_hours.one" = "%@ hour";
+
+"pain.worst" = "Worst";
+
+"section.birth_control" = "Birth control";
+"section.pregnancy_test" = "Pregnancy test";
+
+"pregnancy_test.negative" = "Negative";
+"pregnancy_test.positive" = "Positive";
+
+"symptom.pelvic_pain" = "Pelvic pain";
+"symptom.leg_pain" = "Leg pain";
+"symptom.clots" = "Blood clots";
+"symptom.heart_racing" = "Racing heart";
+"symptom.vaginal_dryness" = "Vaginal dryness";
+
+"settings.situation" = "What you use it for";
+
+"situation.tracking" = "Keeping track";
+"situation.tracking.about" = "Periods, symptoms and what comes next.";
+"situation.conceiving" = "Trying to conceive";
+"situation.conceiving.about" = "Fertile days come first.";
+"situation.pregnant" = "Pregnant";
+"situation.pregnant.about" = "Counts the weeks. Period estimates are paused.";
+"situation.postpartum" = "After a birth";
+"situation.postpartum.about" = "Estimates wait until your period is back.";
+"situation.perimenopause" = "Perimenopause";
+"situation.perimenopause.about" = "Wider ranges, since cycles jump around more.";
+"situation.no_periods" = "No periods right now";
+"situation.no_periods.about" = "For any other reason. You can still log everything else.";
+"situation.resume" = "My period is back";
+"situation.last_period" = "First day of your last period";
+"situation.since" = "Since";
+"situation.pause_help" = "Period and fertile day estimates stop from this day. Your log stays, and this stretch won't count toward your averages.";
+"situation.start_help" = "Estimates continue from your logged periods.";
+
+"pregnancy.weeks" = "%d weeks";
+"pregnancy.extra_days" = "and %d days";
+"pregnancy.extra_days.one" = "and 1 day";
+"pregnancy.due" = "Due around %@";
+"pregnancy.note" = "Counted as 40 weeks from the first day of your last period. A scan can give a better date, so go by what your doctor or midwife says.";
+"pregnancy.change" = "Something changed";
+
+"method.pill" = "Pill";
+"method.patch" = "Patch";
+"method.ring" = "Vaginal ring";
+"method.injection" = "Injection";
+"method.implant" = "Implant";
+"method.hormonal_iud" = "Hormonal IUD";
+"method.copper_iud" = "Copper IUD";
+
+"birth_control.none" = "None";
+"birth_control.take_pill" = "Take the pill";
+"birth_control.new_patch" = "Put on a new patch";
+"birth_control.remove_patch" = "Take the patch off";
+"birth_control.insert_ring" = "Insert a new ring";
+"birth_control.remove_ring" = "Take the ring out";
+"birth_control.injection" = "Next injection";
+"birth_control.replace" = "Time to replace it";
+"birth_control.help" = "Pick what you use to see what's next and get reminders. The app counts days. It can't tell you if you're protected, so ask a pharmacist or doctor if you miss one.";
+"birth_control.rhythm" = "Schedule";
+"birth_control.set_replace" = "Remind me when to replace it";
+"birth_control.pill_help" = "The daily reminder also comes on days without pills, because the phone can't skip days in a repeating reminder.";
+"birth_control.hormonal_help" = "Hormones change your bleeding, and many of these methods stop ovulation. That's why no fertile days are shown while you use one.";
+"birth_control.earlier" = "Used before";
+"birth_control.start_pack" = "First day of this pack";
+"birth_control.start_patch" = "First day with this patch";
+"birth_control.start_ring" = "Day you put this ring in";
+"birth_control.start_injection" = "Last injection";
+"birth_control.start_device" = "Day it was put in";
+"birth_control.every_weeks" = "Every %d weeks";
+"birth_control.no_break" = "No break";
+"birth_control.with_break" = "%d days on, %d off";
+"birth_control.pack_day" = "Day %d of %d in this pack";
+"birth_control.next" = "%@, %@";
+"birth_control.since" = "In use since %@";
+
+"notifications.backup" = "It's been a while since your last backup. Make a new one so your log is safe if you lose this phone.";
+"notifications.pill" = "Time for your pill.";
+"notifications.pill_with_break" = "Time for your pill, unless you're on your break.";
+
+"reminders.open_settings" = "Open the Settings app";
+"reminders.need_predictions" = "These need estimates. Turn them on in Settings, under Cycle and estimates.";
+
+"widget.ring_label" = "Your cycle. Details are hidden.";
+
+"export.column.ignored_temperature" = "Temperature left out";
+"export.column.pregnancy_test" = "Pregnancy test";
+"export.column.birth_control" = "Birth control done";
+"export.column.medications" = "Medication taken";
+
+"report.between" = "Between periods";
+"report.since" = "%@, since %@";
+"report.left_out" = "%@, left out";
+
+"finding.symptom" = "%@: %@, in %d of your cycles";
+"finding.same" = "Your recent cycles all took %d days.";
+"finding.range" = "Your recent cycles took between %d and %d days.";
+
+"insights.temperature" = "Temperature";
+"insights.temperature_cycle" = "Cycle shown";
+"insights.logged_days" = "Logged: %@";
+"insights.show_all" = "Show all";
+"insights.symptoms_help" = "Each square is a day of your cycle, starting at day 1. The stronger the color, the more of your cycles had it.";
+
+"history.paused" = "No estimates in this stretch";
+"history.maybe_missed" = "This looks like more than one cycle. Yours usually take about %d days, so a period may not have been logged.";
+"history.add_missed" = "Add the missing period";
+
+"compare.same" = "Same";
+"compare.longer" = "%@ longer";
+"compare.shorter" = "%@ shorter";
+
+"calendar.no_period_days" = "No period days";
+
+"period_picker.help" = "Tap the first day and a period of your usual length fills in. Then tap single days to add or remove them.";
+
+"import.title" = "Import from another app";
+"import.choose" = "Choose a file";
+"import.reading" = "Reading the file";
+"import.help" = "The file is read on this phone and goes nowhere else. You'll see what's in it before anything is added.";
+"import.how" = "How to get the file";
+"import.preview" = "In this file";
+"import.from" = "From";
+"import.days" = "Days";
+"import.period" = "Dates";
+"import.skipped" = "CycleOne has no place for these, so they won't be added:";
+"import.add" = "Add to my log";
+"import.keeps_yours" = "What you've already logged here stays as it is. The import only fills in what's missing.";
+"import.done" = "%d days added.";
+"import.done.one" = "1 day added.";
+"import.source.apple_health" = "Apple Health";
+"import.source.clue" = "Clue";
+"import.source.flo" = "Flo";
+"import.source.drip" = "drip";
+"import.steps.apple_health" = "In the Health app, tap your picture, then Export All Health Data. Save the zip to Files, tap it there to unpack it, and choose export.xml here.";
+"import.steps.clue" = "Ask Clue for your data in its settings. The zip they send has a password. Open it with that password on a computer or in an app that can, then choose measurements.json here.";
+"import.steps.flo" = "Ask Flo for a copy of your data in its settings or by writing to their support. If it comes as a zip, unpack it first, then choose the JSON file here.";
+"import.steps.drip" = "In drip, open the menu, go to Settings and Data, and export. Choose the CSV file here.";
+"import.error.zipped" = "That file is still zipped. Tap it in the Files app to unpack it, then choose the file inside.";
+"import.error.unknown" = "CycleOne doesn't know this kind of file. It reads exports from Clue, Flo, drip and Apple Health.";
+"import.error.empty" = "There's nothing in that file CycleOne can use.";
+
+"backup.last" = "Last backup";
+"backup.never" = "None yet";
+"backup.mismatch" = "The two passwords aren't the same.";
+"backup.too_short" = "Use at least %d characters.";
+"backup.remind" = "Remind me every two months";
+"backup.open" = "Open the backup";
+"backup.restore" = "Restore, and let the backup win";
+"backup.restore_missing" = "Restore only what's missing here";
+"backup.restore_help" = "You'll see what's in the backup before anything changes.";
+"backup.contains" = "The backup holds %d days.";
+"backup.contains.one" = "The backup holds 1 day.";
+"backup.differs" = "%d of them are different on this phone.";
+"backup.differs.one" = "1 of them is different on this phone.";
+
+"recovery.kept" = "Old files that couldn't be opened";
+"recovery.kept_help" = "CycleOne couldn't open this log and set it aside. Save a copy if you want help getting it back. The file isn't encrypted.";
+
+"settings.hide_widget_too" = "Hide the details in widgets too?";
+"settings.discreet_widget" = "Widgets show only the ring";
+"settings.keep_widget" = "Leave widgets as they are";
+"settings.accent.ink" = "Black and white";
+
+"welcome.situation" = "What will you use it for?";
+"welcome.situation_help" = "You can change this any time in Settings.";
+"welcome.have_backup" = "I have a CycleOne backup";
+"welcome.other_app" = "I'm coming from another app";
+"welcome.point_estimates" = "A few questions, and you'll have a first estimate of your next period.";
+"welcome.not_sure" = "Not sure about the lengths? Leave them. They correct themselves as you log.";
+
+"intent.locked" = "CycleOne is locked. Open the app to see this.";
+"intent.late_answer" = "Your period was expected around %@ and hasn't been logged yet.";
+
+"help.log.text" = "On Today, tap a flow level or a face. Log today opens everything else. In the calendar, tap any day to add to it. If you tap the wrong thing, Undo takes it back.";
+"help.period.text" = "In the calendar, Mark period days fills in a whole period with one tap. Spotting doesn't start a new cycle, and neither does bleeding in the first two weeks after a period began.";
+"help.ring.text" = "Each bead is one day, with day 1 at the top. The red stretch is your period and the teal band is your fertile days, with a dot on the likely day of ovulation. Drag along the ring to look at other days.";
+"help.estimates.text" = "The next period is counted from your last start, using the average of your last six cycles. The range shows how much those cycles vary, so an uneven cycle gets a wider one. Ovulation is counted back from there, unless a test or your temperature says otherwise.";
+"help.situation.title" = "Pregnancy, birth and other breaks";
+"help.situation.text" = "In Settings, under What you use it for, you can say that you're pregnant, just gave birth or have no periods right now. Estimates pause, and that time stays out of your averages.";
+"help.import.title" = "Coming from another app";
+"help.import.text" = "Settings, Import from another app reads files from Clue, Flo, drip and Apple Health. The page shows how to get each file.";
+
+"sources.medlineplus" = "Bleeding for more than 7 days.";
+"sources.pain" = "When period pain is worth a call to a doctor.";
+"sources.due" = "A pregnancy is counted as 280 days, or 40 weeks, from the first day of the last period.";
+"sources.postpartum" = "After a birth, periods can take months to return and be uneven at first. Ovulation can come back before the first one.";

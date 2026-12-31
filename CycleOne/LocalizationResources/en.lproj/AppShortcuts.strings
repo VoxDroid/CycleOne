@@ -1,3 +1,3 @@
 "Log my period in ${applicationName}" = "Log my period in ${applicationName}";
-"${applicationName} period started" = "${applicationName} period started";
+"My period started in ${applicationName}" = "My period started in ${applicationName}";
 "When is my next period in ${applicationName}" = "When is my next period in ${applicationName}";

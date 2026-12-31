@@ -21,8 +21,14 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         rawValue
     }
 
+    /// The language of the words, with the region and the 12 or 24 hour clock of the phone. A phone in a
+    /// language the app doesn't have would otherwise mix English sentences with its own month names.
     var locale: Locale {
-        self == .system ? .autoupdatingCurrent : Locale(identifier: rawValue)
+        let language = self == .system ? Bundle.main.preferredLocalizations.first ?? "en" : rawValue
+        var parts = Locale.Components(identifier: language)
+        parts.region = Locale.current.region
+        parts.hourCycle = Locale.current.hourCycle
+        return Locale(components: parts)
     }
 
     /// Each language in its own words, so it can be found by someone who can't read the current one.
@@ -42,7 +48,7 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         rawValue.flatMap(AppLanguage.init) ?? .system
     }
 
-    static func currentSelection(userDefaults: UserDefaults = .standard) -> AppLanguage {
+    static func currentSelection(userDefaults: UserDefaults = .app) -> AppLanguage {
         fromStoredValue(userDefaults.string(forKey: storageKey))
     }
 
