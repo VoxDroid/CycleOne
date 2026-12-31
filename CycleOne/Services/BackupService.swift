@@ -208,7 +208,7 @@ private struct BackupPayload: Codable {
     var settings: SettingsSnapshot?
 
     init(_ backup: Backup) {
-        days = backup.entries.map(Day.init)
+        days = backup.entries.map { Day($0) }
         symptoms = backup.customSymptoms.map {
             Symptom(id: $0.id, name: $0.name, category: $0.category.rawValue, archived: $0.isArchived)
         }
@@ -266,7 +266,7 @@ private struct BackupPayload: Codable {
             doses: doses.compactMap { dose in
                 CalendarDay(loggedOn: dose.date).map { Backup.Dose(medication: dose.medication, day: $0) }
             },
-            excludedStarts: excludedCycles.compactMap(CalendarDay.init(loggedOn:)),
+            excludedStarts: excludedCycles.compactMap { CalendarDay(loggedOn: $0) },
             stages: stages.compactMap { stage in
                 guard let situation = LifeSituation(rawValue: stage.situation),
                       let start = CalendarDay(loggedOn: stage.start)
@@ -331,9 +331,9 @@ private extension BackupPayload.Method {
             return nil
         }
         var plan = BirthControlPlan(method: method, start: start)
-        plan.end = end.flatMap(CalendarDay.init(loggedOn:))
+        plan.end = end.flatMap { CalendarDay(loggedOn: $0) }
         plan.rhythm = method.rhythms.contains(rhythm) ? rhythm : plan.rhythm
-        plan.replaceOn = replaceOn.flatMap(CalendarDay.init(loggedOn:))
+        plan.replaceOn = replaceOn.flatMap { CalendarDay(loggedOn: $0) }
         plan.minutes = minutes.limited(to: 0 ... 24 * 60 - 1)
         plan.isReminderOn = reminder
         return plan

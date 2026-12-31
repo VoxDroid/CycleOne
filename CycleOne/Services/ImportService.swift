@@ -151,7 +151,7 @@ enum ImportService {
         switch value {
         case let text as String: [text]
         case let choice as [String: Any]: (choice["option"] as? String).map { [$0] } ?? []
-        case let list as [Any]: list.flatMap(options)
+        case let list as [Any]: list.flatMap { options(in: $0) }
         default: []
         }
     }

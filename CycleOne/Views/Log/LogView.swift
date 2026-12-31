@@ -70,7 +70,7 @@ struct LogView: View {
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button(L10n["common.done"], action: KeyboardCloser.close)
+                    Button(L10n["common.done"]) { KeyboardCloser.close() }
                         .accessibilityIdentifier("Log_CloseKeyboard")
                 }
             }

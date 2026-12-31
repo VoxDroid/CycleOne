@@ -162,7 +162,7 @@ struct BackupView: View {
         .disabled(model.isWorking)
         .overlay { if model.isWorking { ProgressView().controlSize(.large) } }
         .fileImporter(isPresented: $isPickingFile, allowedContentTypes: [.data], onCompletion: model.receive)
-        .sheet(item: $model.shared, onDismiss: TemporaryFiles.clear) { ShareSheet(items: $0.urls) }
+        .sheet(item: $model.shared, onDismiss: { TemporaryFiles.clear() }) { ShareSheet(items: $0.urls) }
         .alert(
             model.message ?? "",
             isPresented: Binding(get: { model.message != nil }, set: { _ in model.message = nil })

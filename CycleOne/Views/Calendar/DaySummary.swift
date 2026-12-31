@@ -26,7 +26,7 @@ struct LoggedItem: Equatable, Identifiable {
             text.map { [LoggedItem(section: section, icon: section.icon, tint: section.tint, text: $0)] } ?? []
         }
 
-        let flow = item(.flow, entry.answeredFlow, entry.answeredFlow.map(Self.flowText))
+        let flow = item(.flow, entry.answeredFlow, entry.answeredFlow.map { Self.flowText($0) })
         let mood = item(.mood, entry.mood, entry.mood?.title)
         let energy = item(.energy, entry.energy, entry.energy.map { L10n.labeled(LogSection.energy.title, $0.title) })
         let pain = plain(.pain, entry.pain.map { L10n.labeled(LogSection.pain.title, PainScale.description(of: $0)) })

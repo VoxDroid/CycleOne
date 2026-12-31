@@ -60,7 +60,7 @@ struct LifeStageItem: Equatable, Identifiable {
 
 /// How far a pregnancy is, counted from the first day of the last period the way clinics do.
 struct PregnancyProgress: Equatable {
-    /// 280 days, from ACOG's committee opinion on estimating the due date.
+    /// 280 days, or 40 weeks. See the Medical sources page.
     static let length = 280
 
     let start: CalendarDay

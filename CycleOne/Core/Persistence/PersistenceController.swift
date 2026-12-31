@@ -94,7 +94,7 @@ final class PersistenceController {
         if error.domain == NSSQLiteErrorDomain {
             return error.code
         }
-        return (error.userInfo[NSUnderlyingErrorKey] as? NSError).flatMap(sqliteCode)
+        return (error.userInfo[NSUnderlyingErrorKey] as? NSError).flatMap { sqliteCode(in: $0) }
     }
 
     // MARK: - Kept databases

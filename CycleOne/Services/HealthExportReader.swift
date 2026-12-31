@@ -18,7 +18,7 @@ nonisolated struct HealthRecord: Equatable, Sendable {
 
 /// Goes through `export.xml` piece by piece. After a few years with a watch the file can be larger than the
 /// phone's memory, and almost none of it is about cycles.
-private final nonisolated class HealthExportReader: NSObject, XMLParserDelegate {
+final nonisolated class HealthExportReader: NSObject, XMLParserDelegate {
     static let symptoms = [
         "AbdominalCramps": "cramps", "Acne": "acne", "Bloating": "bloating", "BreastPain": "breast_tenderness",
         "Constipation": "constipation", "Diarrhea": "diarrhea", "Dizziness": "dizziness", "Fatigue": "fatigue",
