@@ -158,3 +158,13 @@ struct CycleWidgetView: View {
         .privacySensitive()
     }
 }
+
+/// Picks the layout for the size iOS asks for.
+struct SizedCycleWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: CycleWidgetEntry
+
+    var body: some View {
+        CycleWidgetView(entry: entry, family: family)
+    }
+}

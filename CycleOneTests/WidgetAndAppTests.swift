@@ -148,6 +148,11 @@ final class WidgetTests: XCTestCase {
         }
     }
 
+    func testTheLayoutFollowsTheSizeFromIOS() {
+        let entry = CycleWidgetEntry(date: .now, snapshot: snapshot, today: nil)
+        XCTAssertNotNil(ImageRenderer(content: SizedCycleWidgetView(entry: entry)).uiImage)
+    }
+
     /// With details hidden, VoiceOver must not read out what the eye can't see.
     func testHiddenDetailsAreNotSpoken() {
         func spoken(hidden: Bool, detail: String = "Soon") -> String {

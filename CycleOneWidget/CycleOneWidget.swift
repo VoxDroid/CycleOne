@@ -22,15 +22,6 @@ struct CycleOneWidget: Widget {
     }
 }
 
-private struct SizedCycleWidgetView: View {
-    @Environment(\.widgetFamily) private var family
-    let entry: CycleWidgetEntry
-
-    var body: some View {
-        CycleWidgetView(entry: entry, family: family)
-    }
-}
-
 /// Only passes on what `CycleTimelineSource` says, which is tested with the app.
 private nonisolated struct CycleTimelineProvider: TimelineProvider {
     private let source = CycleTimelineSource()
