@@ -216,8 +216,8 @@ private struct BackupPayload: Codable {
                     id: $0.id,
                     name: $0.name,
                     detail: $0.detail,
-                    hour: $0.hour,
-                    minute: $0.minute,
+                    hour: min(max($0.hour, 0), 23),
+                    minute: min(max($0.minute, 0), 59),
                     isReminderOn: $0.reminder
                 )
             },
