@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.sha }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -70,21 +70,6 @@ jobs:
           path: UnitCoverage.xcresult
           if-no-files-found: ignore
 
-      - name: Pictures
-        if: always()
-        run: |
-          [ -d UnitCoverage.xcresult ] || exit 0
-          xcrun xcresulttool export attachments --path UnitCoverage.xcresult --output-path shots
-          python3 - <<'PY'
-          import base64, json, os, subprocess
-          for test in json.load(open("shots/manifest.json")):
-              for item in test["attachments"]:
-                  name = item["suggestedHumanReadableName"].split("_")[0]
-                  if not item["exportedFileName"].lower().endswith((".png", ".jpeg", ".jpg", ".heic")): print("other", item["exportedFileName"]); continue
-                  src = os.path.join("shots", item["exportedFileName"])
-                  subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "70", "--resampleWidth", "480", src, "--out", "t.jpg"], capture_output=True)
-                  print("SHOT", name, base64.b64encode(open("t.jpg", "rb").read()).decode())
-          PY
 
   ui:
     name: UI tests, ${{ matrix.suite }}
@@ -166,24 +151,6 @@ jobs:
           path: ${{ matrix.slug }}Coverage.xcresult
           if-no-files-found: ignore
 
-      - name: Pictures
-        if: always()
-        run: |
-          [ -d ${{ matrix.slug }}Coverage.xcresult ] || exit 0
-          xcrun xcresulttool export attachments --path ${{ matrix.slug }}Coverage.xcresult --output-path shots
-          python3 - <<'PY'
-          import base64, json, os, subprocess
-          for test in json.load(open("shots/manifest.json")):
-              for item in test["attachments"]:
-                  name = item["suggestedHumanReadableName"].split("_")[0]
-                  if not item["exportedFileName"].lower().endswith((".png", ".jpeg", ".jpg", ".heic")): print("other", item["exportedFileName"]); continue
-                  src = os.path.join("shots", item["exportedFileName"])
-                  subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "70", "--resampleWidth", "480", src, "--out", "t.jpg"], capture_output=True)
-                  print("SHOT", name, base64.b64encode(open("t.jpg", "rb").read()).decode())
-                  if name in {f"{look}-{page}" for look in ("light", "dark") for page in ("today", "log", "calendar", "insights")}:
-                      subprocess.run(["sips", "-s", "format", "png", "--resampleWidth", "660", src, "--out", "b.png"], capture_output=True)
-                      print("BIG", name, base64.b64encode(open("b.png", "rb").read()).decode())
-          PY
 
   release:
     name: Release build
