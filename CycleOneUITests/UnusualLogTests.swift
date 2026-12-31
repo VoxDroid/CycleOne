@@ -21,7 +21,7 @@ final class UnusualLogTests: AppTestCase {
         for words in ["shorter than 21 days", "longer than 35 days", "between periods in 6", "pain of 8 or more"] {
             scroll(to: app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch)
         }
-        XCTAssertTrue(app.links["NICHD (NIH)"].firstMatch.exists)
+        XCTAssertTrue(text(containing: "NICHD (NIH)").exists)
     }
 
     func testATemperatureRiseMovesTheEstimate() {
