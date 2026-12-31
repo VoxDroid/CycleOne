@@ -27,6 +27,8 @@ nonisolated struct WidgetSnapshot: Codable, Equatable, Sendable {
     var placeholder = ""
     /// Shows the ring and nothing else.
     var hidesDetails = false
+    /// What VoiceOver calls the ring when the words are hidden.
+    var ringLabel = ""
 
     func day(on day: CalendarDay) -> Day? {
         days.first { $0.day == day }

@@ -1,6 +1,6 @@
 //
 //  WidgetViews.swift
-//  CycleOne
+//  CycleOneShared
 //
 
 import SwiftUI
@@ -33,6 +33,25 @@ nonisolated struct CycleWidgetEntry: TimelineEntry, Equatable {
     static let sample = CycleWidgetEntry(date: .now, snapshot: .sample, today: WidgetSnapshot.sample.days.first)
 }
 
+/// Reads what the app left in the shared group. Nothing is worked out here, and the widget target only
+/// hands iOS what this returns.
+nonisolated struct CycleTimelineSource: Sendable {
+    var store = WidgetSnapshotStore.shared
+    var now: @Sendable () -> Date = { .now }
+
+    func entries() -> [CycleWidgetEntry] {
+        CycleWidgetEntry.timeline(from: store.read() ?? WidgetSnapshot(), now: now())
+    }
+
+    func entry(isPreview: Bool) -> CycleWidgetEntry {
+        isPreview ? .sample : entries()[0]
+    }
+
+    func timeline() -> Timeline<CycleWidgetEntry> {
+        Timeline(entries: entries(), policy: .atEnd)
+    }
+}
+
 struct CycleWidgetView: View {
     let entry: CycleWidgetEntry
     let family: WidgetFamily
@@ -45,6 +64,7 @@ struct CycleWidgetView: View {
                 .font(.footnote)
                 .foregroundStyle(Palette.inkSoft)
                 .multilineTextAlignment(.center)
+                .privacySensitive()
         }
     }
 
@@ -53,57 +73,88 @@ struct CycleWidgetView: View {
         let hidesDetails = entry.snapshot.hidesDetails
         switch family {
         case .accessoryInline:
-            Text(hidesDetails ? today.title : today.detail)
+            // This place takes one line of text and no drawing. With the words hidden, only the name is left.
+            Text(hidesDetails ? "CycleOne" : inlineText(today))
+                .privacySensitive()
         case .accessoryCircular:
             ZStack {
-                CycleRing(model: ring, markedOffset: today.offset)
-                Text(today.short)
-                    .font(.system(size: 15, weight: .semibold))
-                    .minimumScaleFactor(0.6)
-                    .padding(8)
+                CycleRing(model: ring, markedOffset: today.offset, isCompact: true)
+                if !hidesDetails {
+                    Text(today.short)
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .minimumScaleFactor(0.6)
+                        .padding(8)
+                }
             }
             .widgetAccentable()
             .privacySensitive()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spokenText(today))
         case .accessoryRectangular:
-            VStack(alignment: .leading, spacing: 2) {
-                Text(today.title)
-                    .font(.headline)
+            HStack(spacing: 8) {
+                CycleRing(model: ring, markedOffset: today.offset, isCompact: true)
                     .widgetAccentable()
                 if !hidesDetails {
-                    Text(today.detail)
-                        .font(.caption)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(today.title)
+                            .font(.headline)
+                        Text(today.detail)
+                            .font(.caption)
+                    }
+                    .minimumScaleFactor(0.8)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .privacySensitive()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spokenText(today))
         case .systemMedium:
             HStack(spacing: 20) {
                 CycleRing(model: ring, markedOffset: today.offset)
-                words(today, hidesDetails: hidesDetails)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !hidesDetails {
+                    words(today)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spokenText(today))
         default:
             ZStack {
                 CycleRing(model: ring, markedOffset: today.offset)
-                words(today, hidesDetails: hidesDetails)
-                    .multilineTextAlignment(.center)
-                    .padding(26)
+                if !hidesDetails {
+                    words(today)
+                        .multilineTextAlignment(.center)
+                        .padding(26)
+                }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spokenText(today))
         }
     }
 
-    private func words(_ today: WidgetSnapshot.Day, hidesDetails: Bool) -> some View {
+    private func inlineText(_ today: WidgetSnapshot.Day) -> String {
+        today.detail.isEmpty ? today.title : today.detail
+    }
+
+    func spokenText(_ today: WidgetSnapshot.Day) -> String {
+        entry.snapshot.hidesDetails
+            ? entry.snapshot.ringLabel
+            : [today.title, today.detail].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    private func words(_ today: WidgetSnapshot.Day) -> some View {
         VStack(alignment: family == .systemMedium ? .leading : .center, spacing: 3) {
             Text(today.title)
-                .font(.system(family == .systemMedium ? .title2 : .headline, weight: .bold))
+                .font(.system(family == .systemMedium ? .title2 : .headline, design: .rounded, weight: .bold))
                 .foregroundStyle(Palette.ink)
-            if !hidesDetails, !today.detail.isEmpty {
+            if !today.detail.isEmpty {
                 Text(today.detail)
                     .font(family == .systemMedium ? .subheadline : .caption2)
                     .foregroundStyle(Palette.inkSoft)
-                    .privacySensitive()
             }
         }
         .minimumScaleFactor(0.7)
+        .privacySensitive()
     }
 }

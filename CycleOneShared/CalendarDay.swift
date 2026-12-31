@@ -112,7 +112,10 @@ nonisolated struct CalendarDay: Hashable, Comparable, Codable, Sendable, Identif
     }
 
     func formatted(_ style: Date.FormatStyle, locale: Locale) -> String {
-        date().formatted(style.locale(locale))
+        // Phones set to the Buddhist or Japanese calendar would show another year than the rest of the app.
+        var style = style.locale(locale)
+        style.calendar = Calendar(identifier: .gregorian)
+        return date().formatted(style)
     }
 }
 

@@ -1,6 +1,6 @@
 //
 //  CycleRing.swift
-//  CycleOne
+//  CycleOneShared
 //
 
 import SwiftUI
@@ -9,69 +9,62 @@ import SwiftUI
 nonisolated struct RingModel: Codable, Equatable, Sendable {
     var length: Int
     var periodLength: Int
-    /// `nil` when estimates are off or the fertile window is hidden.
+    /// `nil` when estimates are off or the fertile days are hidden.
     var fertileStart: Int?
     var fertileEnd: Int?
     var ovulation: Int?
 
-    /// Where a day sits on the ring, from 0 at the top round to 1. Late days wait at the top.
+    /// Where the middle of a day sits on the ring, from 0 at the top round to 1. Late days wait at the top.
     func fraction(ofOffset offset: Int) -> Double {
-        min(max((Double(offset) + 0.5) / Double(length), 0), 1)
+        (Double(min(max(offset, 0), length - 1)) + 0.5) / Double(length)
     }
 
     func offset(atFraction fraction: Double) -> Int {
         min(max(Int(fraction * Double(length)), 0), length - 1)
     }
 
-    /// Half the thickness of the teal line. It swells toward ovulation the way the icon's line does.
-    func trackHalfWidth(at fraction: Double) -> Double {
-        guard let fertileStart, let fertileEnd, let ovulation else { return RingStyle.thin }
-        let position = fraction * Double(length)
-        let peak = Double(ovulation) + 0.5
-        let reach = position < peak
-            ? peak - Double(fertileStart) + 1
-            // Longer than the window, so the line thins out gently on its way back.
-            : Double(fertileEnd) + 4.5 - Double(ovulation) - 0.5
-        let closeness = max(0, 1 - abs(position - peak) / reach)
-        let eased = closeness * closeness * (3 - 2 * closeness)
-        return RingStyle.thin + (RingStyle.swell - RingStyle.thin) * eased
+    var periodDays: ClosedRange<Int> {
+        0 ... min(max(periodLength, 1), length) - 1
     }
 
-    /// Half the thickness of the rose line: full at the start of the period and thinner toward its end.
-    func periodHalfWidth(at fraction: Double) -> Double {
-        let end = periodEndFraction
-        let taperStart = end * 0.1
-        guard fraction > taperStart else { return RingStyle.thick }
-        let progress = min((fraction - taperStart) / (end - taperStart), 1)
-        let eased = progress * progress * (3 - 2 * progress)
-        return RingStyle.thick + (RingStyle.thin - RingStyle.thick) * eased
+    /// `nil` when the period covers it, which happens in very short cycles.
+    var fertileDays: ClosedRange<Int>? {
+        guard let fertileStart, let fertileEnd else { return nil }
+        let first = max(fertileStart, periodDays.upperBound + 1)
+        let last = min(fertileEnd, length - 1)
+        return first <= last ? first ... last : nil
     }
 
-    /// How far from the center the marker sits, so that it stays in the middle of the line below it.
-    func markerRadius(at fraction: Double) -> Double {
-        let isPeriod = fraction < periodEndFraction
-        return RingStyle.outerRadius - (isPeriod ? periodHalfWidth(at: fraction) : trackHalfWidth(at: fraction))
-    }
-
-    var periodEndFraction: Double {
-        min(Double(periodLength) / Double(length), 1)
+    /// Days that are neither period nor fertile, drawn as one bead each.
+    var plainDays: [Int] {
+        (0 ..< length).filter { !periodDays.contains($0) && fertileDays?.contains($0) != true }
     }
 }
 
-/// Thickness in units of a ring with a diameter of 100.
+/// Sizes in units of a ring with a diameter of 100. Everything is centered on the same circle.
 nonisolated enum RingStyle {
-    static let thin = 1.5
-    static let swell = 3.6
-    static let thick = 4.6
-    /// Everything hangs from the same outer edge, like in the icon, so the outside stays a perfect circle.
-    static let outerRadius = 46.5
+    static let radius = 42.5
+    static let bead = 1.35
+    static let marker = 6.0
+
+    /// Full at the start of a period and a little thinner toward its end, like the stroke in the icon.
+    static func periodHalfWidth(_ progress: Double) -> Double {
+        4.6 - 1.4 * progress * progress * (3 - 2 * progress)
+    }
+
+    /// The same at both ends, and a little fuller in the middle.
+    static func fertileHalfWidth(_ progress: Double) -> Double {
+        1.8 + 1.4 * pow(sin(.pi * min(max(progress, 0), 1)), 0.6)
+    }
 }
 
-/// A band inside a circle whose thickness changes on the way round.
+/// A band along a circle, with round ends and a thickness that can change on the way.
 nonisolated struct RibbonShape: Shape {
+    /// Fractions of the circle, from the top clockwise.
     var from: Double
     var to: Double
-    var outerRadius = RingStyle.outerRadius
+    var radius = RingStyle.radius
+    /// Half the thickness, for a progress of 0 at the start to 1 at the end.
     var halfWidth: @Sendable (Double) -> Double
 
     func path(in rect: CGRect) -> Path {
@@ -79,62 +72,83 @@ nonisolated struct RibbonShape: Shape {
         let center = CGPoint(x: rect.midX, y: rect.midY)
         let steps = max(Int((to - from) * 240), 2)
 
-        func point(_ fraction: Double, _ depth: Double) -> CGPoint {
-            let angle = fraction * 2 * .pi - .pi / 2
-            let radius = (outerRadius - depth) * unit
-            return CGPoint(x: center.x + cos(angle) * radius, y: center.y + sin(angle) * radius)
+        func point(_ step: Int, _ side: Double) -> CGPoint {
+            let progress = Double(step) / Double(steps)
+            let angle = (from + (to - from) * progress) * 2 * .pi - .pi / 2
+            let distance = (radius + side * halfWidth(progress)) * unit
+            return CGPoint(x: center.x + cos(angle) * distance, y: center.y + sin(angle) * distance)
         }
 
-        let fractions = (0 ... steps).map { from + (to - from) * Double($0) / Double(steps) }
         var path = Path()
-        path.addLines(fractions.map { point($0, 0) })
-        for fraction in fractions.reversed() {
-            path.addLine(to: point(fraction, halfWidth(fraction) * 2))
-        }
+        path.addLines((0 ... steps).map { point($0, 1) } + (0 ... steps).reversed().map { point($0, -1) })
         path.closeSubpath()
-
-        for end in [from, to] {
-            let middle = point(end, halfWidth(end))
-            let radius = halfWidth(end) * unit
-            path.addEllipse(in: CGRect(
-                x: middle.x - radius,
-                y: middle.y - radius,
-                width: radius * 2,
-                height: radius * 2
-            ))
+        for step in [0, steps] {
+            let middle = point(step, 0)
+            let round = halfWidth(Double(step) / Double(steps)) * unit
+            path.addEllipse(in: CGRect(x: middle.x - round, y: middle.y - round, width: round * 2, height: round * 2))
         }
         return path
     }
 }
 
-/// The ring from the app icon, drawn from real data. The top is day 1, and the ring closes when the next
-/// period is due.
+/// The ring from the app icon, drawn from real data. The top is day 1, and every bead after it is a day.
 struct CycleRing: View {
     let model: RingModel
     /// The day the marker sits on, counted from 0.
     let markedOffset: Int
+    /// Too small for beads, as on the lock screen, so a plain line stands in for them.
+    var isCompact = false
 
     var body: some View {
-        let marked = model.fraction(ofOffset: markedOffset)
         GeometryReader { proxy in
             let size = min(proxy.size.width, proxy.size.height)
             ZStack {
-                RibbonShape(from: 0, to: 1, halfWidth: { model.trackHalfWidth(at: $0) })
-                    .fill(Palette.fertile.opacity(0.32))
-                RibbonShape(from: 0, to: marked, halfWidth: { model.trackHalfWidth(at: $0) })
-                    .fill(Palette.fertile)
-                RibbonShape(from: 0, to: model.periodEndFraction, halfWidth: { model.periodHalfWidth(at: $0) })
-                    .fill(Palette.period)
+                if isCompact {
+                    Circle()
+                        .stroke(Palette.inkSoft.opacity(0.5), lineWidth: size * 0.03)
+                        .frame(width: size * 0.85, height: size * 0.85)
+                } else {
+                    ForEach(model.plainDays, id: \.self) { day in
+                        Circle()
+                            .fill(day <= markedOffset ? Palette.ink : Palette.inkSoft.opacity(0.45))
+                            .frame(width: size * 0.027, height: size * 0.027)
+                            .onRing(model.fraction(ofOffset: day), size: size)
+                    }
+                }
+                if let fertile = model.fertileDays {
+                    band(fertile, RingStyle.fertileHalfWidth).fill(Palette.fertile)
+                    if let ovulation = model.ovulation, fertile.contains(ovulation) {
+                        Circle()
+                            .fill(Palette.surface)
+                            .frame(width: size * 0.038, height: size * 0.038)
+                            .onRing(model.fraction(ofOffset: ovulation), size: size)
+                    }
+                }
+                band(model.periodDays, RingStyle.periodHalfWidth).fill(Palette.period)
                 Circle()
                     .fill(Palette.surface)
-                    .overlay(Circle().strokeBorder(Palette.ink, lineWidth: size * 0.018))
-                    .frame(width: size * 0.115, height: size * 0.115)
-                    .offset(y: -size * model.markerRadius(at: marked) / 100)
-                    .rotationEffect(.degrees(marked * 360))
+                    .overlay(Circle().strokeBorder(Palette.ink, lineWidth: size * (isCompact ? 0.035 : 0.02)))
+                    .frame(width: size * 0.13, height: size * 0.13)
+                    .onRing(model.fraction(ofOffset: markedOffset), size: size)
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityHidden(true)
+    }
+
+    private func band(_ days: ClosedRange<Int>, _ width: @escaping @Sendable (Double) -> Double) -> RibbonShape {
+        RibbonShape(
+            from: model.fraction(ofOffset: days.lowerBound),
+            to: model.fraction(ofOffset: days.upperBound),
+            halfWidth: width
+        )
+    }
+}
+
+private extension View {
+    /// Moves a view from the center out to its place on the ring.
+    func onRing(_ fraction: Double, size: CGFloat) -> some View {
+        offset(y: -size * RingStyle.radius / 100).rotationEffect(.degrees(fraction * 360))
     }
 }

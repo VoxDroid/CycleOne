@@ -31,21 +31,19 @@ private struct SizedCycleWidgetView: View {
     }
 }
 
-/// Reads what the app left in the shared group. Nothing is worked out here.
+/// Only passes on what `CycleTimelineSource` says, which is tested with the app.
 private nonisolated struct CycleTimelineProvider: TimelineProvider {
+    private let source = CycleTimelineSource()
+
     func placeholder(in context: Context) -> CycleWidgetEntry {
         .sample
     }
 
     func getSnapshot(in context: Context, completion: @escaping (CycleWidgetEntry) -> Void) {
-        completion(context.isPreview ? .sample : entries()[0])
+        completion(source.entry(isPreview: context.isPreview))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<CycleWidgetEntry>) -> Void) {
-        completion(Timeline(entries: entries(), policy: .atEnd))
-    }
-
-    private func entries() -> [CycleWidgetEntry] {
-        CycleWidgetEntry.timeline(from: WidgetSnapshotStore.shared.read() ?? WidgetSnapshot(), now: .now)
+        completion(source.timeline())
     }
 }
