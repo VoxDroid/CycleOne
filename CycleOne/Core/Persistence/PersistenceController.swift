@@ -18,10 +18,12 @@ final class PersistenceController {
         case unavailable(String)
     }
 
-    static let shared = PersistenceController(url: defaultStoreURL)
-
     static var defaultStoreURL: URL {
-        NSPersistentContainer.defaultDirectoryURL().appendingPathComponent("CycleOne.sqlite")
+        var name = "CycleOne.sqlite"
+        #if DEBUG
+            if UITestSetup.isRunning { name = "UITests.sqlite" }
+        #endif
+        return NSPersistentContainer.defaultDirectoryURL().appendingPathComponent(name)
     }
 
     static let model: NSManagedObjectModel = {
@@ -54,7 +56,10 @@ final class PersistenceController {
         guard let url, Self.isUnreadable(error), let kept = Self.moveAside(url) else {
             return .unavailable(error.localizedDescription)
         }
-        return load().map { .unavailable($0.localizedDescription) } ?? .startedFresh(keptAt: kept)
+        guard let second = load() else { return .startedFresh(keptAt: kept) }
+        // A new store doesn't open either, so the trouble isn't the old one. Put it back where it was.
+        Self.moveBack(from: kept, to: url)
+        return .unavailable(second.localizedDescription)
     }
 
     /// Stores load synchronously, so the error is known when this returns.
@@ -68,34 +73,81 @@ final class PersistenceController {
 
     /// True for a store that will never open, false for trouble that may pass, such as a full disk.
     static func isUnreadable(_ error: NSError) -> Bool {
-        let codes = [
+        if let code = sqliteCode(in: error) {
+            // 11 is a damaged database, and 26 is a file that isn't one. The rest is about the disk or access.
+            return code == 11 || code == 26
+        }
+        return [
             NSPersistentStoreIncompatibleVersionHashError,
-            NSMigrationError,
             NSMigrationMissingSourceModelError,
             NSMigrationMissingMappingModelError,
             NSInferredMappingModelError,
             NSFileReadCorruptFileError,
-        ]
-        let isDamagedDatabase = error.userInfo[NSSQLiteErrorDomain] as? Int == 26
-        return codes.contains(error.code) || isDamagedDatabase
+        ].contains(error.code)
     }
+
+    /// What SQLite itself said. A failed upgrade reports it one or two errors down.
+    private static func sqliteCode(in error: NSError) -> Int? {
+        if let code = error.userInfo[NSSQLiteErrorDomain] as? Int {
+            return code
+        }
+        if error.domain == NSSQLiteErrorDomain {
+            return error.code
+        }
+        return (error.userInfo[NSUnderlyingErrorKey] as? NSError).flatMap(sqliteCode)
+    }
+
+    // MARK: - Kept databases
+
+    private static let keptPrefix = "CycleOne-kept-"
+    private static let suffixes = ["", "-wal", "-shm"]
 
     /// Moves the database and its side files into a dated folder next to it.
     static func moveAside(_ url: URL, now: Date = Date()) -> URL? {
         let manager = FileManager.default
-        let stamp = Int(now.timeIntervalSince1970)
-        let folder = url.deletingLastPathComponent().appendingPathComponent("CycleOne-kept-\(stamp)")
+        let folder = url.deletingLastPathComponent()
+            .appendingPathComponent(keptPrefix + String(Int(now.timeIntervalSince1970)))
         do {
             try manager.createDirectory(at: folder, withIntermediateDirectories: true)
             try manager.moveItem(at: url, to: folder.appendingPathComponent(url.lastPathComponent))
         } catch {
             Logger.storage.error("Couldn't move the old store aside: \(error.localizedDescription)")
+            try? manager.removeItem(at: folder)
             return nil
         }
-        for suffix in ["-wal", "-shm"] {
+        for suffix in suffixes.dropFirst() {
             let side = URL(fileURLWithPath: url.path + suffix)
             try? manager.moveItem(at: side, to: folder.appendingPathComponent(side.lastPathComponent))
         }
         return folder
+    }
+
+    static func moveBack(from folder: URL, to url: URL) {
+        let manager = FileManager.default
+        for suffix in suffixes {
+            let original = URL(fileURLWithPath: url.path + suffix)
+            try? manager.removeItem(at: original)
+            try? manager.moveItem(at: folder.appendingPathComponent(original.lastPathComponent), to: original)
+        }
+        try? manager.removeItem(at: folder)
+    }
+
+    /// Old databases that couldn't be opened, newest first.
+    static func keptFolders(beside url: URL = defaultStoreURL) -> [URL] {
+        let folder = url.deletingLastPathComponent()
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return names.filter { $0.hasPrefix(keptPrefix) }.sorted(by: >).map(folder.appendingPathComponent)
+    }
+
+    /// All files of a kept database. The recent changes are in the side files, so they belong together.
+    static func files(in kept: URL) -> [URL] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: kept.path)) ?? []
+        return names.sorted().map(kept.appendingPathComponent)
+    }
+
+    static func removeKept(_ folders: [URL]) {
+        for folder in folders where folder.lastPathComponent.hasPrefix(keptPrefix) {
+            try? FileManager.default.removeItem(at: folder)
+        }
     }
 }

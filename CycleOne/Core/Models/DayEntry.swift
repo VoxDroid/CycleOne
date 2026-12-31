@@ -9,15 +9,23 @@ import Foundation
 struct DayEntry: Equatable, Identifiable {
     let day: CalendarDay
     var flow: FlowLevel = .none
-    var pain = 0
+    /// "No flow" was picked, which says more than leaving the question open.
+    var saidNoFlow = false
+    /// 0 to 10. `nil` when it wasn't answered.
+    var pain: Int?
     var mood: Mood?
     var energy: EnergyLevel?
     var symptoms: Set<String> = []
     /// Degrees Celsius.
     var temperature: Double?
+    /// Taken while ill, after a short night or at another hour, so the estimates skip it.
+    var ignoresTemperature = false
     var cervicalFluid: CervicalFluid?
     var ovulationTest: OvulationTest?
+    var pregnancyTest: PregnancyTest?
     var intimacy: Intimacy?
+    /// The pill was taken, or the patch, ring or injection was dealt with.
+    var birthControlDone = false
     var sleepHours: Double?
     var notes = ""
 
@@ -32,14 +40,79 @@ struct DayEntry: Equatable, Identifiable {
         self == DayEntry(day: day)
     }
 
+    /// The flow someone picked, with "none" apart from "not answered".
+    var answeredFlow: FlowLevel? {
+        get { flow == .none && !saidNoFlow ? nil : flow }
+        set {
+            flow = newValue ?? FlowLevel.none
+            saidNoFlow = newValue == FlowLevel.none
+        }
+    }
+
     var observation: DayObservation {
         DayObservation(
             day: day,
             isBleeding: flow.isBleeding,
             isHeavyBleeding: flow == .medium || flow == .heavy,
-            temperature: temperature,
+            isSpotting: flow == .spotting,
+            saidNoFlow: saidNoFlow,
+            temperature: ignoresTemperature ? nil : temperature,
             hasPositiveOvulationTest: ovulationTest == .positive
         )
+    }
+
+    // MARK: - Putting two together
+
+    /// Takes over what changed between two versions of a day and leaves the rest alone, so an edit that was open
+    /// for a while can't undo something saved in the meantime.
+    func applying(changesFrom before: DayEntry, to after: DayEntry) -> DayEntry {
+        var result = self
+        func carry(_ field: WritableKeyPath<DayEntry, some Equatable>) {
+            if before[keyPath: field] != after[keyPath: field] {
+                result[keyPath: field] = after[keyPath: field]
+            }
+        }
+        carry(\.answeredFlow)
+        carry(\.pain)
+        carry(\.mood)
+        carry(\.energy)
+        carry(\.temperature)
+        carry(\.ignoresTemperature)
+        carry(\.cervicalFluid)
+        carry(\.ovulationTest)
+        carry(\.pregnancyTest)
+        carry(\.intimacy)
+        carry(\.birthControlDone)
+        carry(\.sleepHours)
+        carry(\.notes)
+        result.symptoms.formUnion(after.symptoms.subtracting(before.symptoms))
+        result.symptoms.subtract(before.symptoms.subtracting(after.symptoms))
+        return result
+    }
+
+    /// Joins two logs of the same day without losing either. CycleOne 1.0 could store a day twice.
+    func merged(with other: DayEntry) -> DayEntry {
+        var result = self
+        if other.flow.intensity > flow.intensity {
+            result.flow = other.flow
+        }
+        result.saidNoFlow = result.flow == .none && (saidNoFlow || other.saidNoFlow)
+        result.pain = [pain, other.pain].compactMap { $0 }.max()
+        result.mood = other.mood ?? mood
+        result.energy = other.energy ?? energy
+        result.symptoms.formUnion(other.symptoms)
+        result.temperature = other.temperature ?? temperature
+        result.ignoresTemperature = ignoresTemperature || other.ignoresTemperature
+        result.cervicalFluid = other.cervicalFluid ?? cervicalFluid
+        result.ovulationTest = other.ovulationTest ?? ovulationTest
+        result.pregnancyTest = other.pregnancyTest ?? pregnancyTest
+        result.intimacy = other.intimacy ?? intimacy
+        result.birthControlDone = birthControlDone || other.birthControlDone
+        result.sleepHours = other.sleepHours ?? sleepHours
+        let texts = [notes, other.notes].filter { !$0.isEmpty }
+        result.notes = String((texts.first == texts.last ? Array(texts.prefix(1)) : texts).joined(separator: "\n")
+            .prefix(Self.notesLimit))
+        return result
     }
 }
 
