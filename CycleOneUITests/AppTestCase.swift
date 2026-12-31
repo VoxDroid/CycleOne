@@ -96,7 +96,11 @@ class AppTestCase: XCTestCase {
 
     func pick(_ option: String, in id: String, file: StaticString = #filePath, line: UInt = #line) {
         press(id, file: file, line: line)
-        see(app.buttons[option].firstMatch, file: file, line: line).tap()
+        let choice = app.buttons[option].firstMatch
+        // A menu that is still closing swallows the press that should open the next one.
+        if !choice.waitForExistence(timeout: 5) { press(id, file: file, line: line) }
+        see(choice, file: file, line: line).tap()
+        _ = choice.waitForNonExistence(timeout: 3)
     }
 
     func type(_ words: String, into id: String, file: StaticString = #filePath, line: UInt = #line) {
