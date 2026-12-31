@@ -254,7 +254,7 @@ final class HealthNoteTests: XCTestCase {
 
     /// No bleeding for months is common with an implant and no reason to worry anyone.
     func testHormonesExplainAMissingPeriod() {
-        let cycles = CycleEngine.cycles(from: bleeding([0, 19, 57, 76]))
+        let cycles = CycleEngine.cycles(from: bleeding([0, 19, 49, 68]))
         func notes(_ usesHormones: Bool) -> [String] {
             HealthNote.notes(
                 for: cycles,

@@ -90,7 +90,7 @@ final class InsightScreenTests: XCTestCase {
             "Jun 29 – Jul 7"
         )
         world.store.refreshToday(today + 30)
-        XCTAssertEqual(UpcomingList.periodText(world.store.forecast), "Around Jul 3")
+        XCTAssertEqual(UpcomingList.periodText(world.store.forecast), "Expected Jul 3")
         XCTAssertEqual(
             Set([OvulationBasis.calendar, .ovulationTest, .temperature].map(UpcomingList.ovulationTitle)).count, 3
         )
