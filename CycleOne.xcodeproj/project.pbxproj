@@ -62,8 +62,6 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Config/CycleOne.entitlements,
-				Config/Debug.xcconfig,
-				Config/Release.xcconfig,
 			);
 			target = 35B9FFC02F7136200074EB22 /* CycleOne */;
 		};
