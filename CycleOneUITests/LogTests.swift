@@ -29,7 +29,7 @@ final class LogTests: AppTestCase {
         press("Symptom_cramps")
         press("Symptom_insomnia")
         type("36.6", into: "Log_Temperature")
-        app.swipeUp()
+        element("Log_CloseKeyboard").tap()
         press("Fluid_creamy")
         press("Test_negative")
         press("Pregnancy_negative")
@@ -62,16 +62,16 @@ final class LogTests: AppTestCase {
         openToday()
         press("Log_DeleteButton")
         see(app.alerts.firstMatch).buttons["Cancel"].tap()
-        press("Log_DeleteButton")
-        see(app.alerts.firstMatch).buttons["Delete"].tap()
-        see(element("Today_LogButton"))
-        press("Today_LogButton")
-        see(element("Log_DoneButton"))
-        XCTAssertFalse(isSelected("Mood_happy"))
-        XCTAssertFalse(element("Log_DeleteButton").exists)
-        element("Log_DoneButton").tap()
-        see(element("Undo"), timeout: 3).tap()
-        XCTAssertTrue(isSelected("Mood_happy"))
+        for isTakenBack in [true, false] {
+            press("Log_DeleteButton")
+            see(app.alerts.firstMatch).buttons["Delete"].tap()
+            // The offer to take it back is only there for a few seconds.
+            if isTakenBack { see(element("Undo")).tap() }
+            press("Today_LogButton")
+            see(element("Log_DoneButton"))
+            XCTAssertEqual(isSelected("Mood_happy"), isTakenBack)
+            XCTAssertEqual(element("Log_DeleteButton").exists, isTakenBack)
+        }
     }
 
     func testMovingToTheDayBefore() {

@@ -55,8 +55,14 @@ class AppTestCase: XCTestCase {
         let height = app.windows.firstMatch.frame.height
         // A closing menu or keyboard can be in the way for a moment.
         if element.exists, !element.isHittable { sleep(1) }
+        var last: CGFloat?
         for attempt in 0 ..< 24 {
-            if element.exists, element.isHittable, element.frame.midY < height - 190 { return }
+            if element.exists, element.isHittable {
+                let place = element.frame.midY
+                // At the end of a page it can't get any higher.
+                if place < height - 190 || place == last { return }
+                last = place
+            }
             let goesUp = element.exists && !element.frame.isEmpty ? element.frame.midY < 110 : attempt >= 9
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: goesUp ? 0.35 : 0.65))
             let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: goesUp ? 0.65 : 0.35))
