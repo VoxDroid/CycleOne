@@ -10,6 +10,8 @@ struct TodayView: View {
     @EnvironmentObject private var settings: AppSettings
     @State private var editedDay: CalendarDay?
     @State private var isPickingPeriod = false
+    /// The day of the cycle the dial points at, when it isn't today.
+    @State private var lookedAt: Int?
 
     var body: some View {
         NavigationStack {
@@ -46,11 +48,10 @@ struct TodayView: View {
     @ViewBuilder
     private var top: some View {
         if let cycle = store.currentCycle, let ring = CycleSummary.ring(for: store) {
-            CycleDial(store: store, cycle: cycle, ring: ring)
+            CycleDial(store: store, cycle: cycle, ring: ring, lookedAt: $lookedAt)
                 .frame(maxWidth: 360)
                 .padding(.top, 12)
-                // A new cycle starts with a fresh dial.
-                .id(cycle.start)
+                .onChange(of: cycle.start) { lookedAt = nil }
             Button(L10n["today.log_more"]) { editedDay = store.today }
                 .buttonStyle(FilledButtonStyle())
                 .accessibilityIdentifier("Today_LogButton")

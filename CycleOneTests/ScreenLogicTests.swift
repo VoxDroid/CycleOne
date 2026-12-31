@@ -35,6 +35,28 @@ final class ScreenLogicTests: XCTestCase {
         XCTAssertEqual(CycleDial.stepped(from: 31, direction: .decrement, length: 28, today: 31), 30)
     }
 
+    private final class Pointer {
+        var offset: Int?
+    }
+
+    /// What swiping up and down on the dial does with VoiceOver on.
+    func testVoiceOverMovesTheDial() throws {
+        world.logPeriods(startingDaysAgo: [38, 10])
+        let pointer = Pointer()
+        let dial = try CycleDial(
+            store: world.store,
+            cycle: XCTUnwrap(world.store.currentCycle),
+            ring: XCTUnwrap(CycleSummary.ring(for: world.store)),
+            lookedAt: Binding { pointer.offset } set: { pointer.offset = $0 }
+        )
+        dial.step(.increment)
+        XCTAssertEqual(pointer.offset, 11)
+        dial.step(.decrement)
+        XCTAssertNil(pointer.offset)
+        dial.step(.decrement)
+        XCTAssertEqual(pointer.offset, 9)
+    }
+
     func testTheDialSaysWhereADayIs() throws {
         world.logPeriods(startingDaysAgo: [38, 10])
         let cycle = try XCTUnwrap(world.store.currentCycle)

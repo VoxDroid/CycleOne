@@ -192,13 +192,15 @@ final class AppDelegateTests: XCTestCase {
 final class RootViewTests: XCTestCase {
     private final class Owner: DeviceOwnerAuthenticating {
         var isRecognized = false
+        private(set) var timesAsked = 0
 
         func canEvaluatePolicy(_ policy: LAPolicy, error: NSErrorPointer) -> Bool {
             true
         }
 
         func evaluatePolicy(_ policy: LAPolicy, localizedReason: String) async throws -> Bool {
-            isRecognized
+            timesAsked += 1
+            return isRecognized
         }
     }
 
@@ -224,6 +226,7 @@ final class RootViewTests: XCTestCase {
                 .environmentObject(world.settings)
                 .environmentObject(ThemeManager(defaults: world.defaults))
                 .environmentObject(lock ?? AppLock(isLocked: false))
+                .environment(\.scenePhase, .active)
         )
         window.makeKeyAndVisible()
         self.window = window
@@ -295,6 +298,30 @@ final class RootViewTests: XCTestCase {
         owner.isRecognized = true
         try show(lock: lock)
         wait { !lock.isLocked }
+    }
+
+    /// Locking happens in the background, where iOS won't ask. The question has to wait until the app is back,
+    /// and it shouldn't come up again when someone cancels it.
+    func testTheLockScreenAsksOncePerVisit() throws {
+        let owner = Owner()
+        let lock = AppLock(isLocked: true) { owner }
+        func screen(_ phase: ScenePhase) -> some View {
+            LockView().environmentObject(lock).environment(\.scenePhase, phase)
+        }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let host = UIHostingController(rootView: screen(.background))
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        self.window = window
+
+        var asked: [Int] = []
+        for phase in [ScenePhase.background, .active, .inactive, .active, .background, .active] {
+            host.rootView = screen(phase)
+            RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+            asked.append(owner.timesAsked)
+        }
+        XCTAssertEqual(asked, [0, 1, 1, 1, 1, 2])
     }
 }
 

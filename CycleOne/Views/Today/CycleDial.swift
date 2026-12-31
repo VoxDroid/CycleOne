@@ -11,7 +11,7 @@ struct CycleDial: View {
     let cycle: CycleSpan
     let ring: RingModel
     /// Counted from 0 at the start of the cycle. `nil` shows today.
-    @State var lookedAt: Int?
+    @Binding var lookedAt: Int?
     @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 58
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -98,7 +98,7 @@ struct CycleDial: View {
         }
     }
 
-    private func step(_ direction: AccessibilityAdjustmentDirection) {
+    func step(_ direction: AccessibilityAdjustmentDirection) {
         lookedAt = Self.stepped(from: offset, direction: direction, length: ring.length, today: todayOffset)
     }
 
