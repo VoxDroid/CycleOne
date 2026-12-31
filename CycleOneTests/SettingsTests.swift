@@ -27,7 +27,8 @@ final class SettingsTests: XCTestCase {
         XCTAssertFalse(settings.hidesWidgetDetails)
         XCTAssertEqual(settings.reminders, ReminderSettings())
         XCTAssertEqual(ThemeManager(defaults: defaults).selectedTheme, .system)
-        XCTAssertEqual(ThemeManager(defaults: defaults).selectedAccent, .rose)
+        XCTAssertEqual(ThemeManager(defaults: defaults).selectedAccent, .ink)
+        XCTAssertNil(settings.lastBackup)
     }
 
     func testEverythingIsRemembered() {
@@ -42,9 +43,10 @@ final class SettingsTests: XCTestCase {
         settings.hidesWidgetDetails = true
         let reminders = ReminderSettings(
             beforePeriod: true, daysBeforePeriod: 3, beforeFertileWindow: true, whenLate: true,
-            dailyLog: true, isDiscreet: false, minutes: 61, dailyLogMinutes: 1300
+            dailyLog: true, backup: true, isDiscreet: false, minutes: 61, dailyLogMinutes: 1300
         )
         settings.reminders = reminders
+        settings.lastBackup = TestWorld.today
         let theme = ThemeManager(defaults: defaults)
         theme.selectedTheme = .dark
         theme.selectedAccent = .ocean
@@ -59,6 +61,7 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(again.hasSeenOnboarding)
         XCTAssertTrue(again.hidesWidgetDetails)
         XCTAssertEqual(again.reminders, reminders)
+        XCTAssertEqual(again.lastBackup, TestWorld.today)
         XCTAssertEqual(ThemeManager(defaults: defaults).selectedTheme, .dark)
         XCTAssertEqual(ThemeManager(defaults: defaults).selectedAccent, .ocean)
     }
@@ -89,6 +92,7 @@ final class SettingsTests: XCTestCase {
         XCTAssertNil(AppTheme.system.colorScheme)
         XCTAssertEqual(AppTheme.light.colorScheme, .light)
         XCTAssertEqual(AppTheme.dark.colorScheme, .dark)
+        XCTAssertEqual(AppTheme.allCases.map(\.interfaceStyle), [.unspecified, .light, .dark])
     }
 
     // MARK: Temperature
@@ -112,12 +116,12 @@ final class SettingsTests: XCTestCase {
     // MARK: Colors
 
     /// WCAG contrast of two colors in one appearance.
-    private func contrast(_ first: Color, _ second: Color, _ style: UIUserInterfaceStyle) -> Double {
+    private func contrast(_ first: Color, _ second: Color, _ traits: UITraitCollection) -> Double {
         func luminance(_ color: Color) -> Double {
             var red: CGFloat = 0
             var green: CGFloat = 0
             var blue: CGFloat = 0
-            UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+            UIColor(color).resolvedColor(with: traits)
                 .getRed(&red, green: &green, blue: &blue, alpha: nil)
             let linear = [red, green, blue].map { part -> Double in
                 part <= 0.04045 ? part / 12.92 : pow((part + 0.055) / 1.055, 2.4)
@@ -128,20 +132,33 @@ final class SettingsTests: XCTestCase {
         return (pair[1] + 0.05) / (pair[0] + 0.05)
     }
 
-    func testTextCanBeReadInBothAppearances() {
-        for style in [UIUserInterfaceStyle.light, .dark] {
-            for background in [Palette.paper, Palette.surface] {
-                for text in [Palette.ink, Palette.inkSoft, Palette.fertileText] {
-                    XCTAssertGreaterThanOrEqual(contrast(text, background, style), 4.5)
-                }
-                for accent in AccentTheme.allCases {
-                    XCTAssertGreaterThanOrEqual(contrast(accent.color, background, style), 4.5, accent.rawValue)
-                }
+    private let appearances = [UIUserInterfaceStyle.light, .dark].flatMap { style in
+        [UIAccessibilityContrast.normal, .high].map { contrast in
+            UITraitCollection {
+                $0.userInterfaceStyle = style
+                $0.accessibilityContrast = contrast
             }
-            XCTAssertGreaterThanOrEqual(contrast(.onAccent, Palette.period, style), 4.5)
+        }
+    }
+
+    /// WCAG AA asks for 4.5:1 for text and 3:1 for shapes that carry meaning.
+    func testEverythingCanBeReadInEveryAppearance() {
+        let tints = [Palette.mood, Palette.energy, Palette.bodySigns, Palette.mind, Palette.digestion,
+                     Palette.fertileText, Palette.period, Palette.danger]
+        for traits in appearances {
+            for background in [Palette.paper, Palette.surface, Palette.sunken] {
+                XCTAssertGreaterThanOrEqual(contrast(Palette.ink, background, traits), 7)
+                XCTAssertGreaterThanOrEqual(contrast(Palette.inkSoft, background, traits), 4.5)
+            }
+            for tint in tints {
+                XCTAssertGreaterThanOrEqual(contrast(tint, Palette.surface, traits), 4.5)
+                XCTAssertGreaterThanOrEqual(contrast(Palette.onTint, tint, traits), 4.5)
+            }
             for accent in AccentTheme.allCases {
-                XCTAssertGreaterThanOrEqual(contrast(.onAccent, accent.color, style), 4.5, accent.rawValue)
+                XCTAssertGreaterThanOrEqual(contrast(accent.color, Palette.paper, traits), 4.5, accent.rawValue)
+                XCTAssertGreaterThanOrEqual(contrast(Palette.onTint, accent.color, traits), 4.5, accent.rawValue)
             }
+            XCTAssertGreaterThanOrEqual(contrast(Palette.fertile, Palette.surface, traits), 3)
         }
     }
 }
@@ -158,18 +175,25 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(CervicalFluid.allCases.map(\.rawValue), [1, 2, 3, 4, 5])
         XCTAssertEqual(OvulationTest.allCases.map(\.rawValue), [1, 2])
         XCTAssertEqual(Intimacy.allCases.map(\.rawValue), [1, 2, 3])
+        XCTAssertEqual(PregnancyTest.allCases.map(\.rawValue), [1, 2])
+        XCTAssertEqual(LifeSituation.allCases.map(\.rawValue), [
+            "tracking", "conceiving", "pregnant", "postpartum", "perimenopause", "no_periods",
+        ])
+        XCTAssertEqual(BirthControlMethod.allCases.map(\.id), [
+            "pill", "patch", "ring", "injection", "implant", "hormonal_iud", "copper_iud",
+        ])
     }
 
     func testIdentifiersAreUnique() {
-        XCTAssertEqual(Set(SymptomType.builtIn.map(\.id)).count, 22)
+        XCTAssertEqual(Set(SymptomType.builtIn.map(\.id)).count, SymptomType.builtIn.count)
         XCTAssertEqual(Set(FlowLevel.allCases.map(\.id)).count, 5)
         XCTAssertEqual(Set(Mood.allCases.map(\.id)).count, 6)
         XCTAssertEqual(Set(EnergyLevel.allCases.map(\.id)).count, 3)
-        XCTAssertEqual(Set(EnergyLevel.allCases.map(\.icon)).count, 3)
         XCTAssertEqual(Set(CervicalFluid.allCases.map(\.id)).count, 5)
         XCTAssertEqual(Set(OvulationTest.allCases.map(\.id)).count, 2)
         XCTAssertEqual(Set(Intimacy.allCases.map(\.id)).count, 3)
-        XCTAssertEqual(Set(LogSection.allCases.map(\.id)).count, 11)
+        XCTAssertEqual(Set(LogSection.allCases.map(\.id)).count, 13)
+        XCTAssertEqual(Set(PregnancyTest.allCases.map(\.id)).count, 2)
         XCTAssertEqual(Set(SymptomCategory.allCases.map(\.id)).count, 4)
         XCTAssertEqual(Set(TemperatureUnit.allCases.map(\.id)).count, 2)
         XCTAssertEqual(DayEntry(day: CalendarDay(number: 7)).id, CalendarDay(number: 7))
@@ -186,5 +210,73 @@ final class ModelTests: XCTestCase {
         XCTAssertTrue(entry.isEmpty)
         entry.intimacy = .solo
         XCTAssertFalse(entry.isEmpty)
+    }
+
+    // MARK: Putting two days together
+
+    private let day = CalendarDay(number: 7)
+
+    /// The log keeps an edit for as long as it's open. Meanwhile a widget or Siri can change the same day.
+    func testAnOpenEditOnlyChangesWhatWasTouched() {
+        let before = DayEntry(day: day, pain: 2, symptoms: ["cramps", "acne"], notes: "Morning")
+        var after = before
+        after.pain = nil
+        after.mood = .calm
+        after.symptoms = ["acne", "nausea"]
+        var now = before
+        now.flow = .heavy
+        now.symptoms.insert("headache")
+        now.notes = "Changed elsewhere"
+        XCTAssertEqual(now.applying(changesFrom: before, to: after), DayEntry(
+            day: day, flow: .heavy, mood: .calm, symptoms: ["acne", "nausea", "headache"], notes: "Changed elsewhere"
+        ))
+        after.answeredFlow = FlowLevel.none
+        XCTAssertTrue(now.applying(changesFrom: before, to: after).saidNoFlow)
+    }
+
+    func testJoiningTwoLogsOfADayLosesNeither() {
+        let one = DayEntry(
+            day: day, flow: .light, pain: 3, mood: .sad, energy: .low, symptoms: ["cramps"], temperature: 36.5,
+            ignoresTemperature: true, notes: "One"
+        )
+        let two = DayEntry(
+            day: day, flow: .heavy, pain: 1, symptoms: ["acne"], cervicalFluid: .dry, ovulationTest: .negative,
+            pregnancyTest: .positive, intimacy: .solo, birthControlDone: true, sleepHours: 7, notes: "Two"
+        )
+        let joined = DayEntry(
+            day: day, flow: .heavy, pain: 3, mood: .sad, energy: .low, symptoms: ["cramps", "acne"], temperature: 36.5,
+            ignoresTemperature: true, cervicalFluid: .dry, ovulationTest: .negative, pregnancyTest: .positive,
+            intimacy: .solo, birthControlDone: true, sleepHours: 7, notes: "One\nTwo"
+        )
+        XCTAssertEqual(one.merged(with: two), joined)
+        XCTAssertEqual(one.merged(with: one), one)
+        let nothing = DayEntry(day: day, saidNoFlow: true)
+        XCTAssertTrue(nothing.merged(with: DayEntry(day: day)).saidNoFlow)
+        XCTAssertFalse(nothing.merged(with: two).saidNoFlow)
+    }
+
+    // MARK: Icons
+
+    /// Each choice has its own drawing, and each drawing is really in the app.
+    func testEveryIconExists() {
+        let choices: [[any Illustrated]] = [
+            FlowLevel.allCases, Mood.allCases, EnergyLevel.allCases, CervicalFluid.allCases, OvulationTest.allCases,
+            PregnancyTest.allCases, Intimacy.allCases, SymptomType.builtIn, BirthControlMethod.allCases,
+            LifeSituation.allCases, CyclePhase.allCases, LogSection.allCases,
+        ]
+        for group in choices {
+            XCTAssertEqual(Set(group.map(\.icon)).count, group.count, "\(group.first?.icon ?? "")")
+        }
+        let own = SymptomType(id: "x", name: "Mine", category: .other, isCustom: true)
+        for name in choices.joined().map(\.icon) + [own.icon] {
+            for (part, missing) in [("line", HandIcon.withoutLine), ("accent", HandIcon.withoutAccent)] {
+                let image = UIImage(named: HandIcon.asset(name, part))
+                XCTAssertEqual(image == nil, missing.contains(name), "\(name).\(part)")
+            }
+        }
+        for tab in RootView.Tab.allCases {
+            XCTAssertNotNil(UIImage(named: "Icons/tab.\(tab.id).line"), tab.id)
+        }
+        XCTAssertTrue(choices.joined().allSatisfy { UIColor($0.tint).cgColor.alpha == 1 })
     }
 }

@@ -568,7 +568,7 @@
 "backup.never" = "None yet";
 "backup.mismatch" = "The two passwords aren't the same.";
 "backup.too_short" = "Use at least %d characters.";
-"backup.remind" = "Remind me every two months";
+"backup.remind" = "Remind me once a month";
 "backup.open" = "Open the backup";
 "backup.restore" = "Restore, and let the backup win";
 "backup.restore_missing" = "Restore only what's missing here";

@@ -568,7 +568,7 @@
 "backup.never" = "まだありません";
 "backup.mismatch" = "2つのパスワードが一致しません。";
 "backup.too_short" = "%d文字以上にしてください。";
-"backup.remind" = "2か月ごとに知らせる";
+"backup.remind" = "月に1回知らせる";
 "backup.open" = "バックアップを開く";
 "backup.restore" = "復元し、バックアップを優先する";
 "backup.restore_missing" = "ここにない日だけ復元する";

@@ -568,7 +568,7 @@
 "backup.never" = "還沒有";
 "backup.mismatch" = "兩次輸入的密碼不一致。";
 "backup.too_short" = "請至少使用%d個字元。";
-"backup.remind" = "每兩個月提醒我";
+"backup.remind" = "每月提醒我一次";
 "backup.open" = "打開備份";
 "backup.restore" = "還原，以備份為準";
 "backup.restore_missing" = "只還原這裡沒有的內容";

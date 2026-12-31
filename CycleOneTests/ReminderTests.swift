@@ -19,7 +19,13 @@ final class ReminderPlannerTests: XCTestCase {
     }
 
     private func cycle(_ start: CalendarDay) -> PredictedCycle {
-        PredictedCycle(periodStart: start, periodLength: 5, spread: 3, ovulation: start - 14, basis: .calendar)
+        PredictedCycle(
+            periodStart: start,
+            periodLength: 5,
+            spread: 3,
+            startRange: start - 3 ... start + 3,
+            ovulation: OvulationEstimate(day: start - 14, basis: .calendar, margin: 0, earliest: start - 28)
+        )
     }
 
     /// 9:00 on the given day.
@@ -27,13 +33,21 @@ final class ReminderPlannerTests: XCTestCase {
         at day: CalendarDay,
         upcoming: [CalendarDay],
         showsFertility: Bool = true,
-        medications: [MedicationItem] = []
+        medications: [MedicationItem] = [],
+        birthControl: BirthControlPlan? = nil,
+        lastBackup: CalendarDay? = nil
     ) -> [PlannedReminder] {
         ReminderPlanner.plan(
             settings: settings,
-            forecast: CycleForecast(upcoming: upcoming.map(cycle)),
+            forecast: CycleForecast(
+                upcoming: upcoming.map(cycle),
+                expectedStart: upcoming.first,
+                expectedUntil: upcoming.first.map { $0 + 3 }
+            ),
             showsFertility: showsFertility,
             medications: medications,
+            birthControl: birthControl,
+            lastBackup: lastBackup,
             now: day.midnight().addingTimeInterval(9 * 3600)
         )
     }
@@ -70,7 +84,7 @@ final class ReminderPlannerTests: XCTestCase {
 
     func testLateReminderWaitsUntilTheLikelyRangeIsOver() {
         settings.whenLate = true
-        XCTAssertEqual(plan(at: start - 5, upcoming: [start, start + 28]).map(\.id), ["late-2026-07-25"])
+        XCTAssertEqual(plan(at: start - 5, upcoming: [start, start + 28]).map(\.id), ["late-2026-07-24"])
         XCTAssertTrue(plan(at: start, upcoming: []).isEmpty)
     }
 
@@ -94,6 +108,58 @@ final class ReminderPlannerTests: XCTestCase {
         let pill = MedicationItem(id: UUID(), name: "Iron")
         let bodies = Set(plan(at: start - 28, upcoming: [start], medications: [pill]).map(\.body))
         XCTAssertEqual(bodies, ["You have something to look at."])
+    }
+
+    func testBirthControlReminders() {
+        let ring = BirthControlPlan(method: .ring, start: start - 21)
+        let steps = plan(at: start - 5, upcoming: [], birthControl: ring)
+        XCTAssertEqual(steps.count, ReminderPlanner.birthControlSteps)
+        XCTAssertEqual(steps[0].id, "birth-control-2026-07-20")
+        XCTAssertEqual(steps.prefix(2).map(\.body), ["Take the ring out", "Insert a new ring"])
+        XCTAssertEqual(steps[0].minutes, 540)
+
+        var implant = BirthControlPlan(method: .implant, start: start - 21)
+        implant.replaceOn = start + 700
+        XCTAssertEqual(plan(at: start, upcoming: [], birthControl: implant).map(\.body), ["Time to replace it"])
+        implant.isReminderOn = false
+        XCTAssertTrue(plan(at: start, upcoming: [], birthControl: implant).isEmpty)
+    }
+
+    func testThePillComesBackEveryDay() {
+        var pill = BirthControlPlan(method: .pill, start: start)
+        pill.minutes = 1300
+        let reminder = plan(at: start, upcoming: [], birthControl: pill)
+        XCTAssertEqual(reminder.map(\.id), ["pill"])
+        XCTAssertNil(reminder[0].day)
+        XCTAssertEqual(reminder[0].minutes, 1300)
+        XCTAssertEqual(reminder[0].body, "Time for your pill, unless you're on your break.")
+        pill.rhythm = 28
+        XCTAssertEqual(plan(at: start, upcoming: [], birthControl: pill)[0].body, "Time for your pill.")
+        settings.isDiscreet = true
+        XCTAssertEqual(plan(at: start, upcoming: [], birthControl: pill)[0].body, "You have something to look at.")
+        pill.isReminderOn = false
+        XCTAssertTrue(plan(at: start, upcoming: [], birthControl: pill).isEmpty)
+    }
+
+    func testTheBackupReminderWaitsForAnOldBackup() {
+        settings.backup = true
+        XCTAssertEqual(plan(at: start, upcoming: [], lastBackup: start - 10).map(\.day), [start + 20])
+        XCTAssertEqual(plan(at: start, upcoming: [], lastBackup: start - 90).map(\.day), [start + 1])
+        XCTAssertEqual(plan(at: start, upcoming: []).map(\.day), [start + 30])
+    }
+
+    /// iOS keeps 64 and drops the rest without a word, so the daily ones and the soonest have to come first.
+    func testTheSoonestRemindersAreKept() {
+        settings.beforePeriod = true
+        settings.beforeFertileWindow = true
+        settings.dailyLog = true
+        let months = (0 ..< 50).map { start + 28 * $0 }
+        let reminders = plan(at: start - 28, upcoming: months.reversed())
+        XCTAssertEqual(reminders.count, ReminderPlanner.limit)
+        XCTAssertEqual(reminders[0].id, "log")
+        let days = reminders.compactMap(\.day)
+        XCTAssertEqual(days, days.sorted())
+        XCTAssertEqual(days.count, 59)
     }
 
     func testDatedRemindersCarryTheWholeDate() {

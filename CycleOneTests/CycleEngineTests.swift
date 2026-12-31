@@ -12,13 +12,23 @@ final class CycleEngineTests: XCTestCase {
         CalendarDay(number: number)
     }
 
+    private func light(_ start: Int, length: Int) -> [DayObservation] {
+        bleeding([start], length: length, heavy: false)
+    }
+
     private func forecast(_ observations: [DayObservation], today: Int, count: Int = 6) -> CycleForecast {
-        CycleEngine.forecast(
-            cycles: CycleEngine.cycles(from: observations),
+        let cycles = CycleEngine.cycles(from: observations)
+        return CycleEngine.forecast(
+            cycles: cycles,
             observations: observations,
             today: day(today),
+            statistics: CycleEngine.statistics(for: cycles),
             count: count
         )
+    }
+
+    private func statistics(_ starts: [Int], minimumSpread: Int = 0) -> CycleStatistics {
+        CycleEngine.statistics(for: CycleEngine.cycles(from: bleeding(starts)), minimumSpread: minimumSpread)
     }
 
     // MARK: Cycles
@@ -32,6 +42,7 @@ final class CycleEngineTests: XCTestCase {
         XCTAssertEqual(cycles.map(\.start), [day(100), day(129), day(157)])
         XCTAssertEqual(cycles.map(\.length), [29, 28, nil])
         XCTAssertEqual(cycles.map(\.periodLength), [5, 5, 5])
+        XCTAssertEqual(cycles[0].id, day(100))
         XCTAssertEqual(cycles[0].cycleDay(of: day(100)), 1)
         XCTAssertTrue(cycles[0].contains(day(128)))
         XCTAssertFalse(cycles[0].contains(day(129)))
@@ -52,12 +63,37 @@ final class CycleEngineTests: XCTestCase {
         XCTAssertEqual(cycles[0].periodLength, 5)
     }
 
-    func testOneLightDayAtDayEighteenIsNotAPeriod() {
-        let light = bleeding([118], length: 1, heavy: false)
-        XCTAssertEqual(CycleEngine.cycles(from: bleeding([100]) + light).count, 1)
-        XCTAssertEqual(CycleEngine.cycles(from: bleeding([100]) + bleeding([118], length: 1)).count, 2)
-        XCTAssertEqual(CycleEngine.cycles(from: bleeding([100]) + bleeding([118], length: 2, heavy: false)).count, 2)
-        XCTAssertEqual(CycleEngine.cycles(from: bleeding([100]) + bleeding([121], length: 1, heavy: false)).count, 2)
+    func testAThinBleedNeedsMoreTimeToCountAsAPeriod() {
+        func count(_ extra: [DayObservation]) -> Int {
+            CycleEngine.cycles(from: bleeding([100]) + extra).count
+        }
+        XCTAssertEqual(count(light(118, length: 1)), 1)
+        XCTAssertEqual(count(light(118, length: 2)), 1)
+        XCTAssertEqual(count(light(118, length: 3)), 2)
+        XCTAssertEqual(count(bleeding([118], length: 1)), 2)
+        XCTAssertEqual(count(light(120, length: 2)), 1)
+        XCTAssertEqual(count(light(121, length: 2)), 2)
+        XCTAssertEqual(count(bleeding([114])), 1)
+        XCTAssertEqual(count(bleeding([115])), 2)
+    }
+
+    /// Two light days a week before a period used to become the period, which moved every later estimate.
+    func testALightBleedShortlyBeforeAPeriodBelongsToThatPeriod() {
+        let cycles = CycleEngine.cycles(from: bleeding([100, 130]) + light(123, length: 2))
+        XCTAssertEqual(cycles.map(\.start), [day(100), day(130)])
+        XCTAssertEqual(cycles[0].bleedingBetweenPeriods, [day(123), day(124)])
+        // With nothing logged before it, there's no cycle to put it in.
+        let first = CycleEngine.cycles(from: light(92, length: 1) + bleeding([100]))
+        XCTAssertEqual(first.map(\.start), [day(100)])
+        XCTAssertTrue(first[0].bleedingBetweenPeriods.isEmpty)
+    }
+
+    func testSpottingCountsOnlyAwayFromAPeriod() {
+        let spots = [106, 107, 115, 125, 126].map { DayObservation(day: day($0), isSpotting: true) }
+        let cycles = CycleEngine.cycles(from: bleeding([100, 129]) + spots)
+        XCTAssertEqual(cycles[0].bleedingBetweenPeriods, [day(107), day(115), day(125)])
+        let running = CycleEngine.cycles(from: bleeding([100]) + spots)
+        XCTAssertEqual(running[0].bleedingBetweenPeriods, [day(107), day(115), day(125), day(126)])
     }
 
     /// Version 1.0 waited 20 days, so a period on day 19 was dated from its second day.
@@ -67,9 +103,26 @@ final class CycleEngineTests: XCTestCase {
         XCTAssertEqual(cycles.first?.length, 19)
     }
 
-    func testExcludedCyclesAreMarked() {
-        let cycles = CycleEngine.cycles(from: bleeding([100, 128]), excluding: [day(100)])
-        XCTAssertEqual(cycles.map(\.isExcluded), [true, false])
+    func testSayingThereIsNoFlowEndsThePeriod() {
+        let period = bleeding([100], length: 3)
+        func isOver(_ number: Int) -> Bool {
+            CycleEngine.cycles(from: period + [DayObservation(day: day(number), saidNoFlow: true)])[0].isPeriodOver
+        }
+        XCTAssertFalse(isOver(101))
+        XCTAssertTrue(isOver(103))
+        XCTAssertTrue(isOver(105))
+        XCTAssertFalse(isOver(106))
+    }
+
+    func testExcludedAndPausedCyclesDoNotCount() {
+        let cycles = CycleEngine.cycles(
+            from: bleeding([100, 128, 156, 184]),
+            excluding: [day(100)],
+            pauses: [day(150) ... day(156)]
+        )
+        XCTAssertEqual(cycles.map(\.isExcluded), [true, false, false, false])
+        XCTAssertEqual(cycles.map(\.isPaused), [false, true, true, false])
+        XCTAssertEqual(cycles.map(\.counts), [false, false, false, true])
     }
 
     // MARK: Averages
@@ -81,45 +134,58 @@ final class CycleEngineTests: XCTestCase {
         XCTAssertEqual(result.periodLength, 6)
         XCTAssertEqual(result.spread, 4)
         XCTAssertNil(result.shortest)
+        XCTAssertNil(result.longest)
         XCTAssertNil(result.variation)
         XCTAssertFalse(result.isIrregular)
     }
 
     func testAveragesUseTheLastSixCycles() {
-        let starts = [0, 40, 68, 96, 124, 152, 180, 209]
-        let result = CycleEngine.statistics(for: CycleEngine.cycles(from: bleeding(starts)))
+        let result = statistics([0, 40, 68, 96, 124, 152, 180, 209])
         XCTAssertEqual(result.usedLengths, [28, 28, 28, 28, 28, 29])
         XCTAssertEqual(result.cycleLength, 28)
-        XCTAssertEqual(result.spread, 1)
         XCTAssertEqual(result.variation, 1)
+        XCTAssertEqual([result.shortest, result.longest], [28, 29])
+    }
+
+    /// A few cycles that happen to match don't prove that the next one will.
+    func testFewCyclesNeverPromiseMuch() {
+        XCTAssertEqual(statistics([0, 28]).spread, 4)
+        XCTAssertEqual(statistics([0, 28, 56]).spread, 4)
+        XCTAssertEqual(statistics([0, 28, 56, 84]).spread, 3)
+        XCTAssertEqual(statistics([0, 28, 56, 84, 112, 140, 168]).spread, 2)
+        XCTAssertEqual(statistics([0, 28, 56, 84], minimumSpread: 7).spread, 7)
+        XCTAssertEqual(statistics([0, 20, 60, 85, 130, 155]).spread, 10)
+    }
+
+    func testOneLongPeriodDoesNotChangeTheUsualLength() {
+        let observations = bleeding([0], length: 11) + bleeding([28, 56, 84], length: 4)
+        XCTAssertEqual(CycleEngine.statistics(for: CycleEngine.cycles(from: observations)).periodLength, 4)
     }
 
     func testAForgottenPeriodDoesNotStretchTheAverage() {
-        let result = CycleEngine.statistics(for: CycleEngine.cycles(from: bleeding([0, 28, 56, 112, 140])))
+        let result = statistics([0, 28, 56, 112, 140])
         XCTAssertEqual(result.usedLengths, [28, 28, 28])
         XCTAssertEqual(result.skippedLengths, [56])
         XCTAssertEqual(result.cycleLength, 28)
+        XCTAssertEqual(statistics([0, 28, 84]).skippedLengths, [56])
     }
 
     func testLongCyclesAreRespectedWhenTheyAreUsual() {
-        let result = CycleEngine.statistics(for: CycleEngine.cycles(from: bleeding([0, 50, 101, 150])))
-        XCTAssertEqual(result.cycleLength, 50)
-        XCTAssertTrue(result.skippedLengths.isEmpty)
+        XCTAssertEqual(statistics([0, 50, 101, 150]).cycleLength, 50)
+        XCTAssertTrue(statistics([0, 50, 101, 150]).skippedLengths.isEmpty)
+        XCTAssertEqual(statistics([0, 28, 88, 116, 176, 204]).usedLengths, [28, 60, 28, 60, 28])
     }
 
-    func testExcludedCyclesDoNotCount() {
+    func testExcludedCyclesStayOutOfTheAverage() {
         let cycles = CycleEngine.cycles(from: bleeding([0, 40, 68, 96]), excluding: [day(0)])
         XCTAssertEqual(CycleEngine.statistics(for: cycles).usedLengths, [28, 28])
     }
 
     func testIrregularNeedsThreeCyclesMoreThanNineDaysApart() {
-        func lengths(_ starts: [Int]) -> CycleStatistics {
-            CycleEngine.statistics(for: CycleEngine.cycles(from: bleeding(starts)))
-        }
-        XCTAssertTrue(lengths([0, 25, 60, 88]).isIrregular)
-        XCTAssertFalse(lengths([0, 25, 59, 87]).isIrregular)
-        XCTAssertFalse(lengths([0, 25, 60]).isIrregular)
-        XCTAssertEqual(lengths([0, 25, 60]).spread, 8)
+        XCTAssertTrue(statistics([0, 25, 60, 88]).isIrregular)
+        XCTAssertFalse(statistics([0, 25, 59, 87]).isIrregular)
+        XCTAssertFalse(statistics([0, 25, 60]).isIrregular)
+        XCTAssertEqual(statistics([0, 25, 60]).spread, 8)
     }
 
     func testMedian() {
@@ -131,112 +197,55 @@ final class CycleEngineTests: XCTestCase {
     // MARK: Forecast
 
     func testNextPeriodFollowsTheAverage() throws {
-        let next = try XCTUnwrap(forecast(bleeding([0, 28, 57]), today: 60).next)
-        XCTAssertEqual(next.periodStart, day(57 + 29))
+        let result = forecast(bleeding([0, 28, 57]), today: 60)
+        let next = try XCTUnwrap(result.next)
+        XCTAssertEqual(next.id, day(86))
         XCTAssertEqual(next.period, day(86) ... day(90))
-        XCTAssertEqual(next.startRange, day(84) ... day(88))
-        XCTAssertEqual(next.ovulation, day(72))
-        XCTAssertEqual(next.fertileWindow, day(67) ... day(73))
-        XCTAssertEqual(next.basis, .calendar)
+        XCTAssertEqual(next.startRange, day(82) ... day(90))
+        XCTAssertEqual(next.ovulation.day, day(72))
+        XCTAssertEqual(next.ovulation.basis, .calendar)
+        // Counted on the calendar, so two days wider on both sides than the six fertile days and the one after.
+        XCTAssertEqual(next.ovulation.window, day(65) ... day(75))
+        XCTAssertEqual(result.expectedStart, day(86))
+        XCTAssertEqual(result.expectedUntil, day(90))
     }
 
     func testLaterPeriodsAreLessCertain() {
         let result = forecast(bleeding([0, 28, 56]), today: 60)
         XCTAssertEqual(result.upcoming.map(\.periodStart), [84, 112, 140, 168, 196, 224].map(day))
-        XCTAssertEqual(result.upcoming.map(\.spread), [2, 3, 3, 4, 4, 5])
-        XCTAssertEqual(result.daysLate, 0)
+        XCTAssertEqual(result.upcoming.map(\.spread), [4, 6, 7, 8, 9, 10])
+        XCTAssertEqual(result.upcoming[1].startRange, day(106) ... day(118))
+        XCTAssertEqual(result.upcoming[1].ovulation.window, day(98 - 8) ... day(98 + 4))
         XCTAssertEqual(forecast(bleeding([0]), today: 1, count: 1).upcoming.count, 1)
+        XCTAssertEqual(forecast(bleeding([0]), today: 1, count: 13).upcoming.last?.spread, 14)
     }
 
-    func testALatePeriodPushesTheNextOnesBack() {
-        let result = forecast(bleeding([0, 28, 56]), today: 90)
-        XCTAssertEqual(result.daysLate, 6)
-        XCTAssertEqual(result.upcoming[0].periodStart, day(84))
-        XCTAssertEqual(result.upcoming[1].periodStart, day(118))
+    /// Four days past the likeliest day is still an ordinary cycle, so nobody is told they're late.
+    func testLateMeansPastTheLikelyRange() {
+        let inside = forecast(bleeding([0, 28, 56]), today: 88)
+        XCTAssertEqual(inside.daysLate, 0)
+        XCTAssertEqual(inside.next?.periodStart, day(88))
+        XCTAssertEqual(inside.next?.startRange, day(88) ... day(88))
+
+        let late = forecast(bleeding([0, 28, 56]), today: 90)
+        XCTAssertEqual(late.daysLate, 6)
+        XCTAssertEqual(late.expectedStart, day(84))
+        XCTAssertEqual(late.upcoming[0].periodStart, day(90))
+        XCTAssertEqual(late.upcoming[1].periodStart, day(118))
     }
 
     func testNothingIsForecastFromAnOldPeriod() {
         XCTAssertNotNil(forecast(bleeding([0]), today: 89).next)
         XCTAssertNil(forecast(bleeding([0]), today: 90).next)
         XCTAssertNil(forecast([], today: 0).next)
+        XCTAssertEqual(CycleEngine.staleAfterDays(cycleLength: 60), 105)
     }
 
-    // MARK: Ovulation
-
-    private func temperatures(_ values: [Double], from start: Int) -> [DayObservation] {
-        values.enumerated().map { DayObservation(day: day(start + $0), temperature: $1) }
-    }
-
-    func testThreeOverSix() {
-        let low = [36.40, 36.45, 36.38, 36.42, 36.44, 36.41]
-        let rise = CycleEngine.temperatureShift(in: temperatures(low + [36.62, 36.66, 36.70], from: 8))
-        XCTAssertEqual(rise?.firstHighDay, day(14))
-        XCTAssertEqual(rise?.coverline, 36.45)
-        XCTAssertNil(CycleEngine.temperatureShift(in: temperatures(low + [36.62, 36.66, 36.60], from: 8)))
-        XCTAssertNil(CycleEngine.temperatureShift(in: temperatures(low + [36.62, 36.40, 36.70], from: 8)))
-        XCTAssertNil(CycleEngine.temperatureShift(in: temperatures(low + [36.7, 36.7], from: 8)))
-    }
-
-    func testReadingsFarApartAreNotASustainedRise() {
-        let low = temperatures([36.4, 36.4, 36.4, 36.4, 36.4, 36.4], from: 0)
-        let high = [6, 9, 14].map { DayObservation(day: day($0), temperature: 36.8) }
-        XCTAssertNil(CycleEngine.temperatureShift(in: low + high))
-    }
-
-    func testTemperatureOutranksATestWhichOutranksTheCalendar() throws {
-        let period = bleeding([0, 28])
-        var test = DayObservation(day: day(45))
-        test.hasPositiveOvulationTest = true
-        let byTest = try XCTUnwrap(forecast(period + [test], today: 47).next)
-        XCTAssertEqual(byTest.basis, .ovulationTest)
-        XCTAssertEqual(byTest.ovulation, day(46))
-        XCTAssertEqual(byTest.periodStart, day(60))
-
-        let warm = temperatures([36.4, 36.4, 36.4, 36.4, 36.4, 36.4, 36.7, 36.7, 36.7], from: 38)
-        let byWarmth = try XCTUnwrap(forecast(period + warm + [test], today: 47).next)
-        XCTAssertEqual(byWarmth.basis, .temperature)
-        XCTAssertEqual(byWarmth.ovulation, day(43))
-        XCTAssertEqual(byWarmth.periodStart, day(57))
-    }
-
-    // MARK: Phases
-
-    func testPhasesOfACycle() {
-        let observations = bleeding([0, 28], length: 5)
-        let cycles = CycleEngine.cycles(from: observations)
-        let statistics = CycleEngine.statistics(for: cycles)
-        let coming = forecast(observations, today: 30)
-
-        func phase(_ number: Int, forecast: CycleForecast) -> CyclePhase? {
-            CycleEngine.phase(
-                on: day(number),
-                cycles: cycles,
-                forecast: forecast,
-                statistics: statistics,
-                lutealLength: 14
-            )
-        }
-
-        XCTAssertNil(phase(-1, forecast: coming))
-        XCTAssertEqual([0, 4, 5, 12, 13, 15, 16, 27].map { phase($0, forecast: coming) }, [
-            .period, .period, .follicular, .follicular, .ovulation, .ovulation, .luteal, .luteal,
-        ])
-        XCTAssertEqual(phase(32, forecast: coming), .period)
-        XCTAssertEqual(phase(41, forecast: coming), .ovulation)
-        XCTAssertEqual(phase(60, forecast: coming), .luteal)
-        XCTAssertNil(phase(30, forecast: CycleForecast()))
-    }
-
-    func testARunningPeriodIsExpectedToLastAsLongAsUsual() {
-        let observations = bleeding([0], length: 5) + bleeding([28], length: 1)
-        let cycles = CycleEngine.cycles(from: observations)
-        let phase = CycleEngine.phase(
-            on: day(31),
-            cycles: cycles,
-            forecast: forecast(observations, today: 28),
-            statistics: CycleEngine.statistics(for: cycles),
-            lutealLength: 14
-        )
-        XCTAssertEqual(phase, .period)
+    func testNothingIsForecastFromAPausedCycle() {
+        let observations = bleeding([0])
+        let paused = CycleEngine.cycles(from: observations, pauses: [day(10) ... day(200)])
+        XCTAssertEqual(CycleEngine.forecast(
+            cycles: paused, observations: observations, today: day(12), statistics: CycleStatistics()
+        ), CycleForecast())
     }
 }

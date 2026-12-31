@@ -27,13 +27,26 @@ final class ReportServiceTests: XCTestCase {
         XCTAssertEqual(content.subtitle, "Apr 12, 2026 to Jun 15, 2026")
         XCTAssertEqual(content.facts.map(\.value), ["28 days", "28 and 28 days", "5 days", "Jun 7, 2026", "8/10"])
         XCTAssertEqual(content.cycles.map(\.cells), [
-            ["Jun 7, 2026", "Still running", "5 days", "–"],
-            ["May 10, 2026", "28 days", "5 days", "–"],
-            ["Apr 12, 2026", "28 days", "5 days", "8/10"],
+            ["Jun 7, 2026", "In progress", "5 days", "–", "Not logged"],
+            ["May 10, 2026", "28 days", "5 days", "–", "Not logged"],
+            ["Apr 12, 2026", "28 days", "5 days", "–", "8/10"],
         ])
-        XCTAssertEqual(content.symptoms.map(\.cells), [["Cramps", "2 days", "Day 2"]])
+        XCTAssertEqual(content.symptoms.map(\.cells), [["Cramps", "2 days", "Logged: 2 days"]])
         XCTAssertEqual(content.medications, ["Iron, 65 mg", "Zinc"])
         XCTAssertTrue(content.notes.isEmpty)
+    }
+
+    /// The figures on top are about the cycles listed below them, and what was left out says so.
+    func testWhatWasLeftOutIsMarked() throws {
+        world.log(daysAgo: 50) { $0.flow = .light }
+        try world.store.setExcluded(true, cycle: XCTUnwrap(world.store.cycles.first))
+        world.store.setSituation(.perimenopause, from: TestWorld.today)
+        world.store.saveBirthControl(BirthControlPlan(method: .copperIUD, start: TestWorld.today - 14))
+        let content = ReportContent(store: world.store, cycleCount: 12, includesNotes: false)
+        XCTAssertEqual(content.cycles.map { $0.cells[1] }, ["In progress", "28 days", "28 days", "30 days, left out"])
+        XCTAssertEqual(content.cycles.map { $0.cells[3] }, ["–", "–", "1 day", "–"])
+        XCTAssertEqual(content.facts[1].value, "28 and 28 days")
+        XCTAssertEqual(content.facts.suffix(2).map(\.value), ["Perimenopause", "Copper IUD, since Jun 1, 2026"])
     }
 
     func testNotesGoInOnlyWhenAsked() {
@@ -59,7 +72,7 @@ final class ReportServiceTests: XCTestCase {
         let content = ReportContent(store: world.store, cycleCount: 6, includesNotes: true)
         let document = try XCTUnwrap(PDFDocument(data: ReportRenderer().render(content)))
         let text = document.string ?? ""
-        for expected in ["Report for a doctor", "Still running", "Cramps", "Iron, 65 mg", "Slept badly"] {
+        for expected in ["Report for a doctor", "In progress", "Cramps", "Iron, 65 mg", "Slept badly"] {
             XCTAssertTrue(text.contains(expected), expected)
         }
         XCTAssertEqual(document.pageCount, 1)
@@ -77,7 +90,7 @@ final class ReportServiceTests: XCTestCase {
     }
 
     func testTheFileIsReadyToShare() throws {
-        let url = try XCTUnwrap(ReportView.file(for: world.store, cycleCount: 3, includesNotes: true))
+        let url = try ReportView.file(for: world.store, cycleCount: 3, includesNotes: true)
         XCTAssertEqual(url.lastPathComponent, "CycleOne 2026-06-15.pdf")
         XCTAssertNotNil(PDFDocument(url: url))
     }

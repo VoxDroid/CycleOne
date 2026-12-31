@@ -70,6 +70,11 @@ final class LocalizationTests: XCTestCase {
             titles += CervicalFluid.allCases.map(\.title)
             titles += OvulationTest.allCases.map(\.title)
             titles += Intimacy.allCases.map(\.title)
+            titles += PregnancyTest.allCases.map(\.title)
+            titles += LifeSituation.allCases.flatMap { [$0.title, $0.about] }
+            titles += BirthControlMethod.allCases.map(\.title)
+            titles += ImportView.steps.flatMap { [L10n["import.source.\($0)"], L10n["import.steps.\($0)"]] }
+            titles += RootView.Tab.allCases.map { L10n["tab.\($0.id)"] }
             titles += LogSection.allCases.map(\.title)
             titles += SymptomCategory.allCases.map(\.title)
             titles += SymptomType.builtIn.map(\.title)
@@ -104,6 +109,9 @@ final class LocalizationTests: XCTestCase {
     func testHours() {
         XCTAssertEqual(L10n.hours(7), "7 hours")
         XCTAssertEqual(L10n.hours(7.5), "7.5 hours")
+        XCTAssertEqual(L10n.labeled("Pain", "3"), "Pain: 3")
+        L10nTesting.use(.japanese)
+        XCTAssertEqual(L10n.labeled("痛み", "3"), "痛み：3")
     }
 
     func testPlurals() {
@@ -126,7 +134,8 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual((day ... day).text, "Dec 31")
         XCTAssertTrue((day - 5 ... day).text.hasPrefix("Dec 26"))
         XCTAssertTrue((day - 5 ... day).text.hasSuffix("31"))
-        XCTAssertEqual((day - 1 ... day + 3).text, "Dec 30 – Jan 3")
+        XCTAssertEqual((day - 1 ... day + 3).text, "Dec 30 to Jan 3")
+        XCTAssertEqual(day.weekdayText, "Thursday")
         XCTAssertEqual(CalendarMonth(containing: day).title, "December 2026")
         XCTAssertEqual(CalendarMonth(containing: day).shortName, "Dec")
         L10nTesting.use(.japanese)

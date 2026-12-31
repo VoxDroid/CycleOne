@@ -568,7 +568,7 @@
 "backup.never" = "아직 없음";
 "backup.mismatch" = "두 비밀번호가 다릅니다.";
 "backup.too_short" = "%d자 이상으로 하세요.";
-"backup.remind" = "두 달마다 알림";
+"backup.remind" = "한 달에 한 번 알림";
 "backup.open" = "백업 열기";
 "backup.restore" = "백업을 우선해 복원";
 "backup.restore_missing" = "여기 없는 날만 복원";

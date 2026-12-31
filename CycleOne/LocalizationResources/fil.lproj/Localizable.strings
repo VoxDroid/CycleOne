@@ -568,7 +568,7 @@
 "backup.never" = "Wala pa";
 "backup.mismatch" = "Magkaiba ang dalawang password.";
 "backup.too_short" = "Gumamit ng hindi bababa sa %d character.";
-"backup.remind" = "Paalalahanan ako tuwing dalawang buwan";
+"backup.remind" = "Paalalahanan ako buwan-buwan";
 "backup.open" = "Buksan ang backup";
 "backup.restore" = "I-restore, at sundin ang backup";
 "backup.restore_missing" = "I-restore lang ang wala rito";

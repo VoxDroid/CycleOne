@@ -71,7 +71,7 @@ final class PersistenceTests: XCTestCase {
         let repository = LogRepository(context: controller.context)
         repository.numberLegacyDays()
 
-        let entries = repository.entries()
+        let entries = try repository.entries()
         XCTAssertEqual(entries.count, 3)
         let first = try XCTUnwrap(entries[CalendarDay(year: 2026, month: 3, day: 1)])
         XCTAssertEqual(first.flow, .heavy)
@@ -87,11 +87,11 @@ final class PersistenceTests: XCTestCase {
         XCTAssertTrue(logs.allSatisfy { $0.dayNumber > 0 })
     }
 
-    func testEntriesAreThereAfterReopening() {
+    func testEntriesAreThereAfterReopening() throws {
         let day = CalendarDay(year: 2026, month: 4, day: 2)
         let entry = DayEntry(day: day, flow: .light, notes: "kept")
         LogRepository(context: PersistenceController(url: storeURL).context).save(entry)
-        XCTAssertEqual(LogRepository(context: PersistenceController(url: storeURL).context).entries()[day], entry)
+        XCTAssertEqual(try LogRepository(context: PersistenceController(url: storeURL).context).entries()[day], entry)
     }
 
     func testADamagedStoreIsKeptAndANewOneOpens() throws {
@@ -108,7 +108,7 @@ final class PersistenceTests: XCTestCase {
 
         let repository = LogRepository(context: controller.context)
         repository.save(DayEntry(day: .today, flow: .light))
-        XCTAssertEqual(repository.entries().count, 1)
+        XCTAssertEqual(try repository.entries().count, 1)
     }
 
     func testAStoreThatMayOpenLaterIsLeftAlone() throws {
@@ -130,10 +130,48 @@ final class PersistenceTests: XCTestCase {
         XCTAssertTrue(PersistenceController.isUnreadable(error(256, [NSSQLiteErrorDomain: 26])))
         XCTAssertFalse(PersistenceController.isUnreadable(error(NSFileWriteOutOfSpaceError)))
         XCTAssertFalse(PersistenceController.isUnreadable(error(NSFileReadNoPermissionError)))
+        // What SQLite says decides, however deep it sits. A full disk passes, a damaged file doesn't.
+        let sqlite = { NSError(domain: NSSQLiteErrorDomain, code: $0) }
+        let migration = NSError(domain: NSCocoaErrorDomain, code: 134_110, userInfo: [NSUnderlyingErrorKey: sqlite(13)])
+        XCTAssertFalse(PersistenceController.isUnreadable(migration))
+        XCTAssertTrue(PersistenceController.isUnreadable(error(134_110, [NSUnderlyingErrorKey: sqlite(11)])))
+        XCTAssertFalse(PersistenceController.isUnreadable(error(NSInferredMappingModelError, [
+            NSUnderlyingErrorKey: error(0, [NSUnderlyingErrorKey: sqlite(5)]),
+        ])))
     }
 
     func testMovingAsideReportsWhenThereIsNothingToMove() {
         XCTAssertNil(PersistenceController.moveAside(folder.appendingPathComponent("missing.sqlite")))
+    }
+
+    func testKeptDatabasesCanBeFoundSharedAndRemoved() throws {
+        for (second, text) in [(1000, "older"), (2000, "newer")] {
+            for suffix in ["", "-wal", "-shm"] {
+                try Data(text.utf8).write(to: URL(fileURLWithPath: storeURL.path + suffix))
+            }
+            XCTAssertNotNil(PersistenceController.moveAside(storeURL, now: Date(timeIntervalSince1970: Double(second))))
+        }
+        try Data().write(to: folder.appendingPathComponent("something-else"))
+
+        let kept = PersistenceController.keptFolders(beside: storeURL)
+        XCTAssertEqual(kept.map(\.lastPathComponent), ["CycleOne-kept-2000", "CycleOne-kept-1000"])
+        let files = PersistenceController.files(in: kept[0])
+        XCTAssertEqual(
+            files.map(\.lastPathComponent),
+            ["CycleOne.sqlite", "CycleOne.sqlite-shm", "CycleOne.sqlite-wal"]
+        )
+        XCTAssertEqual(try Data(contentsOf: files[0]), Data("newer".utf8))
+
+        PersistenceController.moveBack(from: kept[0], to: storeURL)
+        XCTAssertEqual(try Data(contentsOf: storeURL), Data("newer".utf8))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: kept[0].path))
+
+        // Only folders this app made for old databases are ever deleted.
+        PersistenceController.removeKept([kept[1], folder])
+        XCTAssertTrue(PersistenceController.keptFolders(beside: storeURL).isEmpty)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: storeURL.path))
+        XCTAssertTrue(PersistenceController.files(in: kept[1]).isEmpty)
+        XCTAssertTrue(PersistenceController.keptFolders(beside: URL(fileURLWithPath: "/no/such/place")).isEmpty)
     }
 
     func testDefaultStoreKeepsTheNameVersionOneUsed() {

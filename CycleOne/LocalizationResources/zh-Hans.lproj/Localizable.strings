@@ -568,7 +568,7 @@
 "backup.never" = "还没有";
 "backup.mismatch" = "两次输入的密码不一致。";
 "backup.too_short" = "请至少使用%d个字符。";
-"backup.remind" = "每两个月提醒我";
+"backup.remind" = "每月提醒我一次";
 "backup.open" = "打开备份";
 "backup.restore" = "恢复，以备份为准";
 "backup.restore_missing" = "只恢复这里没有的内容";

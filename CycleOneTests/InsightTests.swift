@@ -44,8 +44,17 @@ final class PatternFinderTests: XCTestCase {
         world.log(daysAgo: 8) { $0.symptoms = ["acne"] }
         let acne = try XCTUnwrap(patterns().first)
         XCTAssertEqual(acne.count, 1)
-        XCTAssertEqual(acne.usualDays, 33 ... 33)
+        XCTAssertNil(acne.usualDays, "Once is not a habit")
         XCTAssertEqual(acne.frequencyByDay.reduce(0, +), 0)
+    }
+
+    /// A symptom from all over the cycle used to be given "usual days" as well.
+    func testNoHabitIsClaimedForSomethingThatComesAnyTime() throws {
+        world.logPeriods(startingDaysAgo: [58, 30, 2])
+        for daysAgo in [57, 45, 33, 29, 14, 4] {
+            world.log(daysAgo: daysAgo) { $0.symptoms = ["headache"] }
+        }
+        XCTAssertNil(try XCTUnwrap(patterns().first).usualDays)
     }
 
     private func expected(daysAgo: Int = 0) -> [ExpectedSymptom] {
@@ -77,6 +86,16 @@ final class PatternFinderTests: XCTestCase {
         XCTAssertTrue(expected(daysAgo: 400).isEmpty)
     }
 
+    func testNothingIsExpectedDuringABreak() {
+        world.logPeriods(startingDaysAgo: [114, 86, 58, 30])
+        for start in [114, 86, 58] {
+            world.log(daysAgo: start - 18) { $0.symptoms = ["bloating"] }
+        }
+        XCTAssertEqual(expected(daysAgo: 12).map(\.id), ["bloating"])
+        world.store.setSituation(.pregnant, from: today - 30)
+        XCTAssertTrue(expected(daysAgo: 12).isEmpty)
+    }
+
     func testASymptomHasToComeBackInHalfOfThem() {
         world.logPeriods(startingDaysAgo: [115, 87, 58, 30, 2])
         for start in [87, 58] {
@@ -92,19 +111,39 @@ final class PatternFinderTests: XCTestCase {
         world.log(daysAgo: 2) { $0.pain = 5 }
         world.log(daysAgo: 90) { $0.pain = 9 }
         let points = PatternFinder.painByDay(entries: world.store.entries, cycles: world.store.cycles, length: 28)
-        XCTAssertEqual(points.map(\.day), [1, 2, 3, 4, 5])
+        // Days nobody rated aren't days without pain.
+        XCTAssertEqual(points.map(\.day), [1])
         XCTAssertEqual(points[0].pain, 6.5)
-        XCTAssertEqual(points[1].pain, 0)
     }
 
-    func testMoodCounts() {
-        world.log(daysAgo: 1) { $0.mood = .angry }
-        world.log(daysAgo: 2) { $0.mood = .happy }
-        world.log(daysAgo: 3) { $0.mood = .happy }
-        world.log(daysAgo: 4) { $0.pain = 1 }
-        let counts = PatternFinder.moodCounts(entries: world.store.entries)
-        XCTAssertEqual(counts.map(\.mood), [.happy, .angry])
-        XCTAssertEqual(counts.map(\.count), [2, 1])
+    func testMoodsByPhase() {
+        let phases: [CalendarDay: CyclePhase] = [
+            today - 1: .luteal, today - 2: .period, today - 3: .period, today - 4: .period, today - 5: .period,
+        ]
+        for (daysAgo, mood) in [1: Mood.angry, 2: .happy, 3: .sad, 4: .happy, 6: .calm] {
+            world.log(daysAgo: daysAgo) { $0.mood = mood }
+        }
+        world.log(daysAgo: 5) { $0.pain = 1 }
+        let result = PatternFinder.moods(entries: world.store.entries) { phases[$0] }
+        XCTAssertEqual(result.map(\.phase), [.period, .luteal])
+        XCTAssertEqual(result[0].shares, [MoodShare(mood: .happy, count: 2), MoodShare(mood: .sad, count: 1)])
+        XCTAssertEqual(result[1].shares.map(\.id), [.angry])
+    }
+
+    func testTheFindingOnTop() {
+        func finding() -> String? {
+            Finding.lead(patterns: patterns(), statistics: world.store.statistics, store: world.store)?.text
+        }
+        world.logPeriods(startingDaysAgo: [58, 30, 2])
+        XCTAssertNil(finding())
+        world.logPeriods(startingDaysAgo: [86])
+        XCTAssertEqual(finding(), "Your recent cycles all took 28 days.")
+        world.logPeriods(startingDaysAgo: [116])
+        XCTAssertEqual(finding(), "Your recent cycles took between 28 and 30 days.")
+        for start in [86, 58, 30] {
+            world.log(daysAgo: start - 1) { $0.symptoms = ["cramps"] }
+        }
+        XCTAssertEqual(finding(), "Cramps: Day 2, in 3 of your cycles")
     }
 }
 
@@ -119,7 +158,8 @@ final class HealthNoteTests: XCTestCase {
         periodLength: Int = 5,
         daysSinceLast: Int = 10,
         entries: [CalendarDay: DayEntry] = [:],
-        extraBleeding: [Int] = []
+        extraBleeding: [Int] = [],
+        situation: LifeSituation = .tracking
     ) -> [HealthNote] {
         var starts = [1000]
         for length in lengths {
@@ -127,10 +167,13 @@ final class HealthNoteTests: XCTestCase {
         }
         var observations = bleeding(starts, length: periodLength)
         observations += extraBleeding.map { DayObservation(day: CalendarDay(number: $0), isBleeding: true) }
+        let cycles = CycleEngine.cycles(from: observations)
         return HealthNote.notes(
-            for: CycleEngine.cycles(from: observations),
+            for: cycles,
+            statistics: CycleEngine.statistics(for: cycles),
             entries: entries,
-            today: CalendarDay(number: starts[starts.count - 1] + daysSinceLast)
+            today: CalendarDay(number: starts[starts.count - 1] + daysSinceLast),
+            situation: situation
         )
     }
 
@@ -162,6 +205,20 @@ final class HealthNoteTests: XCTestCase {
         XCTAssertEqual(notes(lengths: [], daysSinceLast: 90), [.noPeriod(days: 90)])
     }
 
+    /// One forgotten period used to set off a note about long and uneven cycles.
+    func testAForgottenPeriodIsNotAWarning() {
+        XCTAssertEqual(notes(lengths: [28, 28, 56, 28]), [])
+    }
+
+    func testSomeSituationsExplainTheNumbers() {
+        XCTAssertEqual(notes(lengths: [24, 28, 40, 40], situation: .perimenopause), [])
+        XCTAssertEqual(notes(lengths: [], daysSinceLast: 200, situation: .postpartum), [])
+        XCTAssertEqual(
+            notes(lengths: [28, 28], periodLength: 9, situation: .perimenopause),
+            [.longPeriods(count: 2)]
+        )
+    }
+
     func testBleedingBetweenPeriods() {
         XCTAssertEqual(notes(lengths: [28, 28], extraBleeding: [1012]), [])
         XCTAssertEqual(notes(lengths: [28, 28], extraBleeding: [1012, 1040]), [.bleedingBetweenPeriods(count: 2)])
@@ -190,7 +247,8 @@ final class HealthNoteTests: XCTestCase {
             XCTAssertFalse(note.source.isEmpty)
         }
         XCTAssertEqual(all[2].link, HealthNote.figo)
-        XCTAssertEqual(all[6].link, HealthNote.medlinePlus)
+        XCTAssertEqual(all[6].link, HealthNote.periodPain)
+        XCTAssertEqual(all[3].link, HealthNote.medlinePlus)
         XCTAssertEqual(all[0].link, HealthNote.nichd)
     }
 }

@@ -15,10 +15,8 @@ final class CycleStoreTests: XCTestCase {
         world = TestWorld()
     }
 
-    /// Settings changes arrive on the next turn of the main queue.
-    private func settle() async {
-        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
-        await world.store.reminderTask?.value
+    private func words(_ day: CalendarDay) -> String {
+        CycleSummary.words(for: world.store.moment(on: day))
     }
 
     func testMarkingDaysKeepsExistingFlowLevels() {
@@ -30,59 +28,78 @@ final class CycleStoreTests: XCTestCase {
         XCTAssertEqual(world.store.entry(on: today - 1).flow, .none)
         XCTAssertEqual(world.store.entry(on: today).flow, .none)
         XCTAssertEqual(world.store.currentCycle?.start, today - 3)
+        XCTAssertTrue(world.store.setPeriodDays([], in: []))
     }
 
     /// Version 1.0 counted from the wrong end, so a period 18 days away showed as 18 days overdue.
     func testAPeriodStillToComeIsNotLate() {
         world.logPeriods(startingDaysAgo: [66, 38, 10])
         XCTAssertEqual(world.store.forecast.next?.periodStart, today + 18)
-        XCTAssertEqual(CycleSummary.countdown(on: today, in: world.store), "Period likely in 18 days")
+        XCTAssertEqual(words(today), "Period likely in 18 days")
     }
 
-    func testCountdownWords() {
+    func testTheWordsForEachDay() {
+        XCTAssertEqual(words(today), "")
         world.logPeriods(startingDaysAgo: [30, 2])
-        let start = today - 2
-        func words(_ day: Int) -> String {
-            CycleSummary.countdown(on: start + day, in: world.store)
+        let expected = [
+            0: "Day 1 of your period", 4: "Day 5 of your period", 27: "Period likely tomorrow",
+            28: "Period likely today", 29: "Period may start any day now", 32: "Period may start any day now",
+            33: "Period 5 days late",
+        ]
+        for (day, text) in expected {
+            XCTAssertEqual(words(today - 2 + day), text, "day \(day)")
         }
-        XCTAssertEqual(words(0), "Day 1 of your period")
-        XCTAssertEqual(words(4), "Day 5 of your period")
-        XCTAssertEqual(words(27), "Period likely tomorrow")
-        XCTAssertEqual(words(28), "Period likely today")
-        XCTAssertEqual(words(29), "Period 1 day late")
-        XCTAssertEqual(words(33), "Period 5 days late")
+        XCTAssertEqual(words(today - 20), "", "A cycle that has ended isn't waiting for anything")
     }
 
     func testCalendarMarks() {
         world.logPeriods(startingDaysAgo: [38, 10])
         let store = world.store
-        XCTAssertTrue(store.isPredictedPeriod(today + 18))
-        XCTAssertTrue(store.isPredictedPeriod(today + 22))
-        XCTAssertFalse(store.isPredictedPeriod(today + 23))
+        XCTAssertEqual((17 ... 23).map { store.isPredictedPeriod(today + $0) }, [
+            false, true, true, true, true, true, false,
+        ])
         XCTAssertFalse(store.isPredictedPeriod(today - 10))
+        XCTAssertEqual((-4 ... 8).filter { store.isFertile(today + $0) }, Array(-3 ... 7))
         XCTAssertTrue(store.isOvulation(today + 4))
-        XCTAssertTrue(store.isFertile(today - 1))
-        XCTAssertTrue(store.isFertile(today + 5))
-        XCTAssertFalse(store.isFertile(today + 6))
+        XCTAssertFalse(store.isOvulation(today + 5))
+        // The cycle that has ended keeps its own estimate.
+        XCTAssertTrue(store.isOvulation(today - 24))
+        XCTAssertTrue(store.isFertile(today - 25))
+        XCTAssertEqual(store.phase(on: today - 24), .ovulation)
+        XCTAssertNil(store.phase(on: today + 40))
+        XCTAssertNil(store.ovulation(around: today - 60))
+        XCTAssertEqual(store.ovulation(around: today + 20)?.day, today + 32)
+    }
+
+    /// A day someone answered "no flow" on isn't shown as a likely period day any more.
+    func testSayingNoRemovesTheEstimateForThatDay() {
+        world.logPeriods(startingDaysAgo: [28])
+        XCTAssertTrue(world.store.isPredictedPeriod(today))
+        world.store.change(today) { $0.answeredFlow = FlowLevel.none }
+        XCTAssertFalse(world.store.isPredictedPeriod(today))
+        XCTAssertTrue(world.store.isPredictedPeriod(today + 1))
     }
 
     func testHidingFertilityHidesItEverywhere() async {
         world.logPeriods(startingDaysAgo: [38, 10])
         world.settings.showsFertility = false
-        await settle()
+        await world.settle()
         XCTAssertFalse(world.store.isOvulation(today + 4))
         XCTAssertFalse(world.store.isFertile(today + 4))
         XCTAssertNil(CycleSummary.ring(for: world.store)?.ovulation)
+        XCTAssertNil(CycleSummary.headline(for: today, in: world.store))
         XCTAssertNotNil(world.store.forecast.next)
     }
 
     func testTurningEstimatesOffKeepsTheLog() async {
         world.logPeriods(startingDaysAgo: [38, 10])
         world.settings.showsPredictions = false
-        await settle()
+        await world.settle()
         XCTAssertNil(world.store.forecast.next)
         XCTAssertNil(world.store.phase(on: today))
-        XCTAssertEqual(CycleSummary.countdown(on: today, in: world.store), "")
+        XCTAssertNil(world.store.ovulation(around: today))
+        XCTAssertFalse(world.store.isOvulation(today - 24))
+        XCTAssertEqual(words(today), "")
         XCTAssertEqual(CycleSummary.ring(for: world.store), RingModel(length: 28, periodLength: 5))
         XCTAssertEqual(world.store.cycles.count, 2)
     }
@@ -92,7 +109,7 @@ final class CycleStoreTests: XCTestCase {
         world.logPeriods(startingDaysAgo: [120])
         XCTAssertNil(CycleSummary.ring(for: world.store))
         world.settings.showsPredictions = false
-        await settle()
+        await world.settle()
         XCTAssertNil(CycleSummary.ring(for: world.store))
     }
 
@@ -102,7 +119,16 @@ final class CycleStoreTests: XCTestCase {
         XCTAssertEqual(world.store.forecast.daysLate, 0)
         world.store.refreshToday(today + 20)
         XCTAssertEqual(world.store.today, today + 20)
-        XCTAssertEqual(world.store.forecast.daysLate, 2)
+        XCTAssertEqual(world.store.forecast.daysLate, 0)
+        world.store.refreshToday(today + 23)
+        XCTAssertEqual(world.store.forecast.daysLate, 5)
+    }
+
+    /// iOS sends this at midnight, also when the app has been open the whole time.
+    func testMidnightIsNoticed() {
+        XCTAssertNotEqual(world.store.today, .today)
+        NotificationCenter.default.post(name: UIApplication.significantTimeChangeNotification, object: nil)
+        XCTAssertEqual(world.store.today, .today)
     }
 
     func testExcludingACycle() throws {
@@ -119,30 +145,46 @@ final class CycleStoreTests: XCTestCase {
     func testSymptomNames() throws {
         let custom = try XCTUnwrap(world.store.addSymptom(named: "Zinging", category: .physical))
         world.log(daysAgo: 0) { $0.symptoms = [custom.id, "acne", "gone"] }
-        XCTAssertEqual(world.store.symptoms(on: today).map(\.title), ["Acne", "Zinging", "gone"])
+        XCTAssertEqual(world.store.symptoms(on: today).map(\.title), ["Acne", "gone", "Zinging"])
         world.store.removeSymptom(id: custom.id)
         XCTAssertFalse(world.store.symptomTypes.contains(custom))
         XCTAssertEqual(world.store.symptom(id: custom.id).title, "Zinging")
     }
 
-    func testTickingOffMedication() {
+    /// Taking a pill off the list used to erase the days it was taken on.
+    func testRemovingMedicationKeepsWhatWasTaken() {
         let pill = MedicationItem(id: UUID(), name: "Pill")
         world.store.saveMedication(pill)
         world.store.toggleTaken(pill, on: today)
         XCTAssertEqual(world.store.doses[today], [pill.id])
         world.store.toggleTaken(pill, on: today)
         XCTAssertNil(world.store.doses[today])
-        world.store.deleteMedication(id: pill.id)
+        world.store.toggleTaken(pill, on: today)
+        world.store.removeMedication(id: pill.id)
         XCTAssertTrue(world.store.medications.isEmpty)
+        XCTAssertEqual(world.store.medicationsTaken(on: today).map(\.name), ["Pill"])
+        XCTAssertTrue(world.store.medicationsTaken(on: today - 1).isEmpty)
+
+        let unused = MedicationItem(id: UUID(), name: "Never taken")
+        world.store.saveMedication(unused)
+        world.store.removeMedication(id: unused.id)
+        XCTAssertEqual(world.store.makeBackup().medications.map(\.name), ["Pill"])
     }
 
-    func testDeleting() {
+    func testDeleting() throws {
         world.logPeriods(startingDaysAgo: [10])
         world.store.delete(today - 10)
         XCTAssertEqual(world.store.currentCycle?.start, today - 9)
+        world.store.saveMedication(MedicationItem(id: UUID(), name: "Pill"))
+        world.store.setSituation(.conceiving, from: today)
+        let shared = try TemporaryFiles.write(Data(), name: "shared")
         world.store.deleteEverything()
-        XCTAssertTrue(world.store.entries.isEmpty)
+        XCTAssertEqual(world.store.makeBackup().entries, [])
         XCTAssertNil(world.store.currentCycle)
+        XCTAssertNil(world.store.undo)
+        XCTAssertEqual(world.store.situation, .tracking)
+        XCTAssertTrue(world.store.medications.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: shared.path))
     }
 
     func testCyclesContainingADay() {
@@ -152,63 +194,39 @@ final class CycleStoreTests: XCTestCase {
         XCTAssertEqual(world.store.completedCycles.count, 1)
     }
 
-    /// Version 1.0 had the switches but never scheduled anything.
-    func testRemindersFollowTheLog() async throws {
-        world.settings.reminders.beforePeriod = true
-        world.settings.reminders.isDiscreet = false
-        await settle()
-        XCTAssertTrue(world.center.requests.isEmpty)
-
-        // Real dates, because reminders in the past are dropped.
-        let now = CalendarDay.today
-        world.store.refreshToday(now)
-        world.store.setPeriodDays([now - 5], in: [now - 5])
-        await settle()
-        let first = try XCTUnwrap(world.center.requests.first)
-        XCTAssertEqual(first.identifier, "period-\((now + 22).isoString)")
-        XCTAssertEqual(first.content.body, "Your period is likely to start tomorrow.")
-
-        world.store.deleteEverything()
-        await settle()
-        XCTAssertTrue(world.center.requests.isEmpty)
-    }
-
-    func testWidgetsGetTheNewPicture() throws {
-        world.logPeriods(startingDaysAgo: [38, 10])
-        let snapshot = try XCTUnwrap(world.snapshots.read())
-        XCTAssertEqual(snapshot.ring?.length, 28)
-        XCTAssertEqual(snapshot.day(on: today)?.title, "Day 11")
-        XCTAssertEqual(snapshot.day(on: today)?.detail, "Period likely in 18 days")
-        XCTAssertEqual(snapshot.day(on: today)?.offset, 10)
-        XCTAssertNil(snapshot.day(on: today - 1))
-        XCTAssertEqual(snapshot.days.count, WidgetSnapshotBuilder.daysAhead)
-
-        world.store.deleteEverything()
-        XCTAssertNil(world.snapshots.read()?.ring)
-        XCTAssertFalse(try XCTUnwrap(world.snapshots.read()).placeholder.isEmpty)
-    }
-
-    func testPermissionAnswerIsPassedOn() async {
-        let granted = await world.store.requestNotificationPermission()
-        XCTAssertTrue(granted)
-        world.center.isGranted = false
-        let denied = await world.store.requestNotificationPermission()
-        XCTAssertFalse(denied)
-    }
-
     func testAPeriodStartingTodayIsExpectedToLast() {
         world.logPeriods(startingDaysAgo: [28])
         world.log(daysAgo: 0) { $0.flow = .medium }
         XCTAssertEqual(CycleSummary.ring(for: world.store)?.periodLength, 5)
+        XCTAssertTrue(world.store.isPredictedPeriod(today + 4))
+        XCTAssertFalse(world.store.isPredictedPeriod(today + 5))
         world.store.refreshToday(today + 9)
         XCTAssertEqual(CycleSummary.ring(for: world.store)?.periodLength, 1)
     }
 
+    func testWhatADayIsAbout() {
+        world.logPeriods(startingDaysAgo: [38, 10])
+        func headline(_ offset: Int) -> String? {
+            CycleSummary.headline(for: today + offset, in: world.store)?.text
+        }
+        XCTAssertEqual(headline(-10), "Period")
+        XCTAssertEqual(headline(-4), "Follicular phase")
+        XCTAssertEqual(headline(0), "Fertile days")
+        XCTAssertEqual(headline(4), "Likely ovulation")
+        XCTAssertEqual(headline(8), "Luteal phase")
+        XCTAssertNil(headline(-60))
+    }
+
     func testSharedServicesUseWhatTheyAreGiven() {
-        let services = AppServices(persistence: world.persistence, defaults: world.defaults, arguments: [])
-        XCTAssertFalse(services.lock.isLocked)
+        func services() -> AppServices {
+            AppServices(persistence: world.persistence, defaults: world.defaults, arguments: [])
+        }
+        XCTAssertFalse(services().lock.isLocked)
+        XCTAssertFalse(services().settings.hasSeenOnboarding)
         world.defaults.set(true, forKey: AppSettings.Key.appLock)
-        XCTAssertTrue(AppServices(persistence: world.persistence, defaults: world.defaults, arguments: []).lock
-            .isLocked)
+        XCTAssertTrue(services().lock.isLocked)
+        // Someone who comes from 1.0 has a log, and isn't asked the beginner's questions.
+        world.log(daysAgo: 2) { $0.flow = .light }
+        XCTAssertTrue(services().settings.hasSeenOnboarding)
     }
 }
