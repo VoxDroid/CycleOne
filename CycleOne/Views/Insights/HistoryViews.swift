@@ -78,6 +78,7 @@ struct CycleRow: View {
 
 struct CycleDetailView: View {
     @EnvironmentObject private var store: CycleStore
+    @Environment(\.dismiss) private var dismiss
     let start: CalendarDay
     @State private var editedDay: CalendarDay?
     @State private var isAddingPeriod = false
@@ -113,6 +114,8 @@ struct CycleDetailView: View {
                             .foregroundStyle(Palette.ink)
                         Button(L10n["history.add_missed"]) { isAddingPeriod = true }
                             .accessibilityIdentifier("Cycle_AddMissed")
+                        Button(L10n["history.really_long"]) { store.confirmLength(of: cycle) }
+                            .accessibilityIdentifier("Cycle_ReallyLong")
                     }
                     .listRowBackground(Palette.surface)
                 }
@@ -124,11 +127,19 @@ struct CycleDetailView: View {
                     ))
                     .accessibilityIdentifier("Cycle_Exclude")
                 } footer: {
-                    Text(L10n["history.leave_out_help"])
+                    FooterText(L10n["history.leave_out_help"])
                 }
                 .listRowBackground(Palette.surface)
 
-                Section(L10n["history.days"]) {
+                Section {
+                    Button(L10n["history.not_a_period"]) { makeSpotting(cycle) }
+                        .accessibilityIdentifier("Cycle_NotAPeriod")
+                } footer: {
+                    FooterText(L10n["history.not_a_period_help"])
+                }
+                .listRowBackground(Palette.surface)
+
+                Section {
                     ForEach(days(in: cycle)) { entry in
                         Button { editedDay = entry.day } label: {
                             EntryRow(entry: entry, cycleDay: cycle.cycleDay(of: entry.day))
@@ -136,6 +147,8 @@ struct CycleDetailView: View {
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("Entry_\(entry.day.isoString)")
                     }
+                } header: {
+                    HeaderText(L10n["history.days"])
                 }
                 .listRowBackground(Palette.surface)
             }
@@ -157,6 +170,17 @@ struct CycleDetailView: View {
             return nil
         }
         return store.statistics.cycleLength
+    }
+
+    /// Spotting never starts a cycle, so the one before this runs on. The bar with "Undo" takes it back.
+    private func makeSpotting(_ cycle: CycleSpan) {
+        let days = (0 ..< cycle.periodLength).map { store.entry(on: cycle.start + $0) }.filter(\.flow.isBleeding)
+        let isSaved = store.write(days.map { day in
+            var changed = day
+            changed.answeredFlow = .spotting
+            return changed
+        })
+        if isSaved { dismiss() }
     }
 
     private func days(in cycle: CycleSpan) -> [DayEntry] {

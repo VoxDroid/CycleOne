@@ -96,7 +96,6 @@
 "phase.luteal" = "黄体期";
 "phase.period.about" = "子宮内膜がはがれて出血する時期です。はじめの数日は下腹部痛やだるさが出やすく、だんだん楽になることが多いです。";
 "phase.follicular.about" = "卵子が育ち、エストロゲンが増える時期です。長さがいちばん変わりやすく、周期がずれる主な理由になります。";
-"phase.ovulation.about" = "このころに排卵が起こると考えられます。透明でよく伸びるおりものや、片側の軽い痛みに気づく人もいます。";
 "phase.luteal.about" = "排卵後にプロゲステロンが増え、妊娠しなければ減っていきます。終わりごろに、お腹や胸の張り、気分の変化が出やすくなります。";
 
 "today.day" = "周期日";
@@ -209,7 +208,6 @@
 "report.average_cycle" = "平均周期";
 "report.cycle_range" = "最短と最長";
 "report.range_format" = "%d日、%d日";
-"report.average_period" = "平均の生理日数";
 "report.last_period" = "最後の生理の開始日";
 "report.worst_pain" = "いちばん強かった痛み";
 "report.cycles" = "周期";
@@ -266,7 +264,6 @@
 "settings.cycle_length" = "周期の長さ";
 "settings.period_length" = "生理の日数";
 "settings.luteal_length" = "排卵から生理まで";
-"settings.luteal_help" = "一般には14日とされます。60万周期を調べた研究では平均12.4日で、多くは7〜17日でした。";
 "settings.sections_help" = "オフにしても、これまでの記録は残ります。";
 "settings.temperature_unit" = "体温の単位";
 "settings.symptom_group" = "グループ";
@@ -374,9 +371,7 @@
 
 "sources.title" = "医学的な参考資料";
 "sources.intro" = "目安やお知らせに使っている数値の出典です。CycleOneはこれらの団体とは関係ありません。";
-"sources.bull" = "612,613周期の調査。平均29.3日で、排卵は次の生理の約12.4日前。";
 "sources.wilcox" = "妊娠しやすい期間は、排卵前の5日と当日の計6日。周期が規則的でも、時期は大きく変わります。";
-"sources.figo" = "成人の目安：周期は24〜38日、出血は8日まで、最短と最長の差は9日くらいまで。";
 "sources.nichd" = "21日未満や35日を超える周期、生理以外の出血、3か月生理がない場合について。";
 "sources.lh" = "排卵検査薬が陽性なら、24〜36時間以内に排卵する可能性が高いとされます。";
 "sources.mayo" = "排卵後は基礎体温がわずかに（ふつう0.3°C未満）上がり、3日以上続きます。";
@@ -414,7 +409,6 @@
 "today.mood" = "今日の気分は？";
 "today.also_logged" = "今日のほかの記録";
 "today.coming_up_conceiving" = "妊娠しやすい時期";
-"today.was_expected" = "%@ごろ";
 
 "log.more" = "ほかの項目";
 "log.previous_day" = "前の日";
@@ -445,7 +439,6 @@
 "situation.conceiving.about" = "妊娠しやすい時期を先に表示します。";
 "situation.pregnant" = "妊娠中";
 "situation.pregnant.about" = "妊娠週数を数えます。生理の目安は止まります。";
-"situation.postpartum" = "産後";
 "situation.postpartum.about" = "生理が戻るまで目安を出しません。";
 "situation.perimenopause" = "更年期";
 "situation.perimenopause.about" = "周期が変わりやすいため、目安の幅を広げます。";
@@ -571,7 +564,6 @@
 "backup.remind" = "月に1回知らせる";
 "backup.open" = "バックアップを開く";
 "backup.restore" = "復元し、バックアップを優先する";
-"backup.restore_missing" = "ここにない日だけ復元する";
 "backup.restore_help" = "変更する前に、バックアップの内容を確認できます。";
 "backup.contains" = "バックアップには%d日分あります。";
 "backup.contains.one" = "バックアップには1日分あります。";
@@ -611,3 +603,40 @@
 "sources.postpartum" = "産後は生理が戻るまで数か月かかることがあり、最初は不規則になりがちです。排卵は最初の生理より先に戻ることがあります。";
 "sources.perimenopause" = "更年期への移行が始まる頃は、続く周期の長さが7日以上違うことがよくあります。";
 "sources.methods" = "混合型のピル、パッチ、リングは、21日使って7日休むのが一般的です。お使いの製品の説明書を優先してください。";
+
+"today.was_expected" = "予定日は%@";
+"today.open_day" = "%@を開く";
+
+"phase.ovulation.about" = "このころに排卵が起こるかもしれません。透明でよく伸びるおりものや、片側の軽い痛みに気づく人もいます。";
+
+"settings.luteal_help" = "一般には14日とされます。60万周期を調べた研究を同じ数え方にすると平均約13日で、多くは8〜18日でした。";
+
+"sources.bull" = "排卵のあった612,613周期の調査。平均29.3日で、排卵日の翌日から次の生理の前日までは平均12.4日。";
+"sources.figo" = "成人の目安：周期は24〜38日、最短と最長の差は年齢により7〜9日まで。このアプリでは9日を使います。";
+
+"situation.postpartum" = "出産・流産のあと";
+"situation.remove" = "「%@」を取り消す";
+"situation.remove_help" = "間違えて選んだときに。選ばなかったことになり、記録した生理から目安を続けます。";
+
+"pregnancy.due_date" = "わかる場合は出産予定日";
+"pregnancy.add_date" = "日付を入れる";
+
+"birth_control.stop_title" = "記録をやめますか？";
+"birth_control.stop" = "やめる";
+"birth_control.stop_message" = "お知らせは今日で終わります。チェックした日は記録に残ります。";
+
+"backup.other_situation" = "現在の状況や避妊方法も、このiPhoneとは違います。";
+"backup.restore_missing" = "ここにない内容だけ復元する";
+
+"recovery.delete_title" = "この古いファイルを削除しますか？";
+"recovery.delete_message" = "以前の記録は、このファイルにしか残っていないかもしれません。";
+
+"log.usual_symptoms" = "よく記録するもの";
+
+"history.really_long" = "本当に長い周期でした";
+"history.not_a_period" = "これは生理ではありません";
+"history.not_a_period_help" = "出血の日は「ごく少量」に変わり、前の周期が続きます。";
+
+"note.hide" = "次の周期まで表示しない";
+
+"report.average_period" = "いつもの生理日数";

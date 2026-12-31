@@ -96,7 +96,6 @@
 "phase.luteal" = "黃體期";
 "phase.period.about" = "子宮內膜脫落的時期。頭幾天常有經痛和疲勞，之後通常會逐漸緩解。";
 "phase.follicular.about" = "卵子正在成熟，雌激素上升。這一階段的長短變化最大，所以週期並不總是一樣。";
-"phase.ovulation.about" = "大約在這幾天排卵。有些人會注意到清澈、可拉絲的黏液，或一側輕微刺痛。";
 "phase.luteal.about" = "排卵後黃體素上升，如果沒有懷孕則會下降。接近結束時常出現腹脹、乳房脹痛和情緒變化。";
 
 "today.day" = "週期天數";
@@ -209,7 +208,6 @@
 "report.average_cycle" = "平均週期";
 "report.cycle_range" = "最短和最長";
 "report.range_format" = "%d天和%d天";
-"report.average_period" = "平均經期";
 "report.last_period" = "上次月經開始";
 "report.worst_pain" = "記錄的最強疼痛";
 "report.cycles" = "週期";
@@ -266,7 +264,6 @@
 "settings.cycle_length" = "週期長度";
 "settings.period_length" = "經期天數";
 "settings.luteal_length" = "從排卵到月經";
-"settings.luteal_help" = "通常按14天計算。一項涵蓋60萬個週期的研究顯示平均為12.4天，大多在7到17天之間。";
 "settings.sections_help" = "關閉後，已記錄的內容仍會保留。";
 "settings.temperature_unit" = "體溫單位";
 "settings.symptom_group" = "分組";
@@ -374,9 +371,7 @@
 
 "sources.title" = "醫學來源";
 "sources.intro" = "估算和提示所用的數字來自以下資料。CycleOne 與它們沒有關聯。";
-"sources.bull" = "612,613個週期：平均29.3天，排卵約在下次月經前12.4天。";
 "sources.wilcox" = "易孕期為六天：排卵前五天和排卵當天。即使週期規律，時間也可能相差很大。";
-"sources.figo" = "成年人的常見範圍：月經間隔24至38天，出血不超過8天，最短與最長週期相差不超過9天左右。";
 "sources.nichd" = "短於21天或長於35天的週期、非經期出血，以及三個月沒有月經。";
 "sources.lh" = "排卵試紙呈陽性，意味著可能在24至36小時內排卵。";
 "sources.mayo" = "排卵後靜息體溫略微升高，通常不到0.3°C，並持續三天或更久。";
@@ -414,7 +409,6 @@
 "today.mood" = "今天感覺怎麼樣？";
 "today.also_logged" = "今天還記錄了";
 "today.coming_up_conceiving" = "最容易懷孕的日子";
-"today.was_expected" = "%@左右";
 
 "log.more" = "記錄更多";
 "log.previous_day" = "前一天";
@@ -445,7 +439,6 @@
 "situation.conceiving.about" = "優先顯示易孕期。";
 "situation.pregnant" = "懷孕中";
 "situation.pregnant.about" = "計算孕週，暫停月經預估。";
-"situation.postpartum" = "產後";
 "situation.postpartum.about" = "等月經恢復後再開始預估。";
 "situation.perimenopause" = "圍絕經期";
 "situation.perimenopause.about" = "週期波動更大，因此預估範圍更寬。";
@@ -571,7 +564,6 @@
 "backup.remind" = "每月提醒我一次";
 "backup.open" = "打開備份";
 "backup.restore" = "還原，以備份為準";
-"backup.restore_missing" = "只還原這裡沒有的內容";
 "backup.restore_help" = "在做任何更改之前，你會先看到備份裡的內容。";
 "backup.contains" = "備份中有%d天的記錄。";
 "backup.contains.one" = "備份中有1天的記錄。";
@@ -611,3 +603,40 @@
 "sources.postpartum" = "產後月經可能數月後才恢復，起初可能不規律。排卵可能早於第一次月經恢復。";
 "sources.perimenopause" = "更年期過渡期初期，相鄰週期的長度常常相差七天或更多。";
 "sources.methods" = "複方避孕藥、貼片或陰道環通常使用21天，停7天。請以你所用產品的說明書為準。";
+
+"today.was_expected" = "原本預計%@";
+"today.open_day" = "打開%@";
+
+"phase.ovulation.about" = "這幾天可能會排卵。有些人會注意到清澈、可拉絲的黏液，或一側輕微刺痛。";
+
+"settings.luteal_help" = "通常按14天計算。一項涵蓋60萬個週期的研究，按同樣算法平均約為13天，大多在8到18天之間。";
+
+"sources.bull" = "612,613個有排卵的週期：平均29.3天，排卵日與下次月經之間平均相隔12.4天。";
+"sources.figo" = "成年人的常見範圍：月經間隔24至38天，最短與最長週期相差不超過7至9天，因年齡而異。App 採用9天。";
+
+"situation.postpartum" = "產後或流產後";
+"situation.remove" = "撤回「%@」";
+"situation.remove_help" = "適用於誤選。等於從未選擇，並繼續根據已記錄的月經進行預估。";
+
+"pregnancy.due_date" = "預產期（如果知道）";
+"pregnancy.add_date" = "填寫日期";
+
+"birth_control.stop_title" = "停止記錄？";
+"birth_control.stop" = "停止";
+"birth_control.stop_message" = "提醒將於今天結束。已勾選的日子仍保留在記錄中。";
+
+"backup.other_situation" = "其中的狀況或避孕方式也與這支手機不同。";
+"backup.restore_missing" = "只還原這裡沒有的內容";
+
+"recovery.delete_title" = "刪除這個舊檔案？";
+"recovery.delete_message" = "它可能是你以前記錄的唯一副本。";
+
+"log.usual_symptoms" = "你常記錄的";
+
+"history.really_long" = "這確實是一個長週期";
+"history.not_a_period" = "這不是月經";
+"history.not_a_period_help" = "出血的日子會改為點滴出血，上一個週期將繼續。";
+
+"note.hide" = "在下個週期前隱藏";
+
+"report.average_period" = "通常經期";

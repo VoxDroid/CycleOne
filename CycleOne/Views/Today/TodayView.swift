@@ -63,6 +63,13 @@ struct TodayView: View {
             VStack(spacing: 14) {
                 CycleDial(store: store, cycle: cycle, ring: ring, lookedAt: $lookedAt)
                     .frame(maxWidth: 340)
+                if let lookedAt, cycle.start + lookedAt < store.today {
+                    Button(L10n.format("today.open_day", (cycle.start + lookedAt).shortText)) {
+                        editedDay = cycle.start + lookedAt
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                    .accessibilityIdentifier("Dial_OpenDay")
+                }
                 RingLegend(showsFertility: ring.fertileDays != nil)
                 if settings.showsPredictions, store.statistics.usedLengths.isEmpty {
                     Text(L10n["today.first_guess"])
@@ -211,12 +218,13 @@ struct UpcomingList: View {
     var body: some View {
         if let next = store.forecast.next {
             Panel(L10n[store.situation == .conceiving ? "today.coming_up_conceiving" : "today.coming_up"]) {
+                let fertile = store.forecast.upcoming.first { $0.ovulation.window.upperBound >= store.today } ?? next
                 if store.situation == .conceiving {
-                    fertility(next)
-                    period(next)
+                    fertility(fertile)
+                    period
                 } else {
-                    period(next)
-                    fertility(next)
+                    period
+                    fertility(fertile)
                 }
                 DisclosureGroup {
                     VStack(alignment: .leading, spacing: 14) {
@@ -244,8 +252,14 @@ struct UpcomingList: View {
     }
 
     @ViewBuilder
-    private func period(_ next: PredictedCycle) -> some View {
-        row(L10n["today.next_period"], Self.periodText(store.forecast), icon: "phase.period", tint: Palette.period)
+    private var period: some View {
+        let isLate = store.forecast.daysLate > 0
+        row(
+            isLate ? L10n.counted("today.late", store.forecast.daysLate) : L10n["today.next_period"],
+            Self.periodText(store.forecast),
+            icon: "phase.period",
+            tint: Palette.period
+        )
         RowDivider()
     }
 

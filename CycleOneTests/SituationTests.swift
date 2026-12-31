@@ -62,10 +62,43 @@ final class SituationTests: XCTestCase {
         XCTAssertEqual(world.store.stages.count, 1, "The same situation again adds nothing")
         world.store.setSituation(.tracking, from: today - 40)
         XCTAssertTrue(world.store.stages.isEmpty)
-        // A second pregnancy is a new one, with its own first day.
+        // A scan moves the date of a pregnancy that is going on.
         world.store.setSituation(.pregnant, from: today - 60)
+        world.store.setSituation(.pregnant, from: today - 50)
+        XCTAssertEqual(world.store.stages.map(\.start), [today - 50])
+        // A second pregnancy is a new one, with its own first day.
+        world.store.setSituation(.postpartum, from: today - 30)
         world.store.setSituation(.pregnant, from: today - 10)
-        XCTAssertEqual(world.store.stages.count, 2)
+        XCTAssertEqual(world.store.stages.count, 3)
+    }
+
+    func testAMistakeLeavesNoTrace() {
+        world.logPeriods(startingDaysAgo: [40, 12])
+        let forecast = world.store.forecast
+        world.store.setSituation(.pregnant, from: today - 12)
+        XCTAssertNil(world.store.forecast.next)
+        world.store.removeSituation()
+        XCTAssertEqual(world.store.situation, .tracking)
+        XCTAssertEqual(world.store.forecast, forecast)
+    }
+
+    /// People often say so a few days late. The new period used to be left without any estimate then.
+    func testSayingLateThatAPeriodIsBack() {
+        world.store.setSituation(.postpartum, from: today - 100)
+        world.logPeriods(startingDaysAgo: [4])
+        world.store.setSituation(.tracking, from: today)
+        XCTAssertEqual(world.store.cycles.map(\.isPaused), [false])
+        XCTAssertNotNil(world.store.forecast.next)
+    }
+
+    func testAPregnancyWithoutADateMakesNoneUp() {
+        world.store.setSituation(.pregnant, from: today, isDateKnown: false)
+        XCTAssertEqual(world.store.situation, .pregnant)
+        XCTAssertNil(world.store.pregnancy)
+        XCTAssertEqual(SituationView.suggestedStart(for: .pregnant, in: world.store), today)
+        world.store.setSituation(.pregnant, from: today - 70)
+        XCTAssertEqual(world.store.pregnancy?.weeks, 10)
+        XCTAssertEqual(SituationView.suggestedStart(for: .pregnant, in: world.store), today - 70)
     }
 
     func testPerimenopauseWidensTheRange() {
@@ -160,6 +193,11 @@ final class BirthControlTests: XCTestCase {
     func testAnInjectionCountsFromTheLastOne() {
         let injection = plan(.injection, daysAgo: 100)
         XCTAssertEqual(injection.nextStep(from: today - 99)?.day, today - 16)
+        // One that was missed stays due. It must not turn into "in twelve weeks".
+        XCTAssertEqual(injection.nextStep(from: today)?.day, today)
+        XCTAssertEqual(injection.step(on: today), .injection)
+        XCTAssertNil(injection.step(on: today - 17))
+        XCTAssertNil(injection.step(on: today - 101))
         let next = injection.nextStep(from: today, lastInjection: today - 10)
         XCTAssertEqual(next?.day, today + 74)
         XCTAssertEqual(next?.step, .injection)
@@ -171,7 +209,7 @@ final class BirthControlTests: XCTestCase {
         XCTAssertNil(implant.nextStep(from: today))
         implant.replaceOn = today + 400
         XCTAssertEqual(implant.nextStep(from: today)?.day, today + 400)
-        XCTAssertNil(implant.nextStep(from: today + 401))
+        XCTAssertEqual(implant.nextStep(from: today + 401)?.day, today + 401)
         XCTAssertEqual(implant.step(on: today + 400), .replace)
         XCTAssertNil(implant.step(on: today))
     }
@@ -213,6 +251,48 @@ final class BirthControlTests: XCTestCase {
         world.store.saveBirthControl(plan(.pill))
         XCTAssertNil(world.store.lastInjection)
         XCTAssertEqual(world.store.birthControlStep(on: today), .takePill)
+    }
+
+    /// The pill and the injection are ticked off in the same place. Pills used to move the date of the injection.
+    func testTicksFromThePillAreNoInjections() {
+        world.store.saveBirthControl(plan(.pill, daysAgo: 60))
+        for day in 5 ... 20 {
+            world.log(daysAgo: day) { $0.birthControlDone = true }
+        }
+        world.store.saveBirthControl(plan(.injection, daysAgo: 15))
+        XCTAssertNil(world.store.lastInjection)
+        XCTAssertEqual(world.store.birthControl?.nextStep(from: today)?.day, today + 69)
+        let injection = plan(.injection, daysAgo: 200)
+        XCTAssertEqual(injection.lastInjection(ticked: [today - 199, today - 110, today - 100, today - 30]), today - 30)
+    }
+
+    func testAChangeThatWasForgottenStaysForAFewDays() {
+        world.store.saveBirthControl(plan(.patch, daysAgo: 9))
+        XCTAssertEqual(world.store.birthControlStep(on: today), .newPatch, "It was due two days ago")
+        world.log(daysAgo: 1) { $0.birthControlDone = true }
+        XCTAssertNil(world.store.birthControlStep(on: today))
+        // The day someone entered as the first one needs no catching up.
+        world.store.saveBirthControl(plan(.ring, daysAgo: 2))
+        XCTAssertNil(world.store.birthControlStep(on: today))
+        XCTAssertNil(plan(.pill, daysAgo: 2).recentStep(before: today))
+    }
+
+    func testADeviceIsReplacedOnce() {
+        var implant = plan(.implant, daysAgo: 900)
+        implant.replaceOn = today - 5
+        world.store.saveBirthControl(implant)
+        XCTAssertEqual(world.store.birthControlStep(on: today), .replace)
+        world.log(daysAgo: 2) { $0.birthControlDone = true }
+        XCTAssertNil(world.store.birthControlStep(on: today))
+    }
+
+    func testWhatIsWorthAskingPermissionFor() {
+        world.settings.reminders.isDiscreet = true
+        XCTAssertFalse(world.store.hasReminders)
+        world.store.saveBirthControl(plan(.implant))
+        XCTAssertFalse(world.store.hasReminders)
+        world.store.saveBirthControl(plan(.pill))
+        XCTAssertTrue(world.store.hasReminders)
     }
 
     func testTheWords() {

@@ -35,7 +35,7 @@ final class ReminderPlannerTests: XCTestCase {
         showsFertility: Bool = true,
         medications: [MedicationItem] = [],
         birthControl: BirthControlPlan? = nil,
-        lastBackup: CalendarDay? = nil
+        backupAnchor: CalendarDay? = nil
     ) -> [PlannedReminder] {
         ReminderPlanner.plan(
             settings: settings,
@@ -47,7 +47,7 @@ final class ReminderPlannerTests: XCTestCase {
             showsFertility: showsFertility,
             medications: medications,
             birthControl: birthControl,
-            lastBackup: lastBackup,
+            backupAnchor: backupAnchor,
             now: day.midnight().addingTimeInterval(9 * 3600)
         )
     }
@@ -120,7 +120,9 @@ final class ReminderPlannerTests: XCTestCase {
 
         var implant = BirthControlPlan(method: .implant, start: start - 21)
         implant.replaceOn = start + 700
-        XCTAssertEqual(plan(at: start, upcoming: [], birthControl: implant).map(\.body), ["Time to replace it"])
+        let due = plan(at: start, upcoming: [], birthControl: implant)
+        XCTAssertEqual(Set(due.map(\.body)), ["Time to replace it"])
+        XCTAssertEqual(due.first?.day, start + 700)
         implant.isReminderOn = false
         XCTAssertTrue(plan(at: start, upcoming: [], birthControl: implant).isEmpty)
     }
@@ -141,11 +143,31 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertTrue(plan(at: start, upcoming: [], birthControl: pill).isEmpty)
     }
 
-    func testTheBackupReminderWaitsForAnOldBackup() {
+    /// Counted from the day it was switched on or the last backup. Counting from today would push it away every time.
+    func testTheBackupReminderComesOnceAMonth() {
         settings.backup = true
-        XCTAssertEqual(plan(at: start, upcoming: [], lastBackup: start - 10).map(\.day), [start + 20])
-        XCTAssertEqual(plan(at: start, upcoming: [], lastBackup: start - 90).map(\.day), [start + 1])
-        XCTAssertEqual(plan(at: start, upcoming: []).map(\.day), [start + 30])
+        func days(_ anchor: CalendarDay?) -> [Int] {
+            plan(at: start, upcoming: [], backupAnchor: anchor).compactMap { $0.day.map { $0 - start } }
+        }
+        XCTAssertEqual(days(start - 10), [20, 50, 80])
+        XCTAssertEqual(days(start - 95), [25, 55])
+        // It's nine in the morning, so the one for eight o'clock today is over.
+        XCTAssertEqual(days(start - 30), [30, 60])
+        XCTAssertEqual(days(nil), [30, 60, 90])
+    }
+
+    func testAnInjectionThatIsDueIsMentionedAFewTimes() {
+        var injection = BirthControlPlan(method: .injection, start: start - 80)
+        XCTAssertEqual(
+            plan(at: start, upcoming: [], birthControl: injection).compactMap { $0.day.map { $0 - start } },
+            [4, 5, 6]
+        )
+        injection.start = start - 90
+        injection.minutes = 20 * 60
+        XCTAssertEqual(
+            plan(at: start, upcoming: [], birthControl: injection).compactMap { $0.day.map { $0 - start } },
+            [0, 1, 2]
+        )
     }
 
     /// iOS keeps 64 and drops the rest without a word, so the daily ones and the soonest have to come first.

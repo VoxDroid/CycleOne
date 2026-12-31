@@ -78,8 +78,12 @@ struct PeriodPicker: View {
         var result = changes
         let length = store.statistics.periodLength
         let isAlone = !isMarked(day) && !(-3 ... length).contains { isMarked(day + $0) }
-        for offset in 0 ..< (isAlone ? length : 1) where day + offset <= store.today {
-            result[day + offset] = !isMarked(day)
+        result[day] = !isMarked(day)
+        // Days that were answered with "none" or "spotting" stay as they are.
+        for next in (1 ..< max(isAlone ? length : 1, 1)).map({ day + $0 })
+            where next <= store.today && store.entry(on: next).answeredFlow == nil
+        {
+            result[next] = true
         }
         return result
     }

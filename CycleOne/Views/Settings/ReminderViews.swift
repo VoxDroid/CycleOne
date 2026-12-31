@@ -8,22 +8,12 @@ import SwiftUI
 struct ReminderSettingsView: View {
     @EnvironmentObject private var store: CycleStore
     @EnvironmentObject private var settings: AppSettings
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.openURL) private var openURL
     @State private var isDenied = false
 
     var body: some View {
         Form {
             Group {
-                if isDenied {
-                    Section {
-                        Text(L10n["reminders.denied"])
-                            .foregroundStyle(Palette.danger)
-                            .accessibilityIdentifier("Reminders_Denied")
-                        Button(L10n["reminders.open_settings"], action: openSystemSettings)
-                            .accessibilityIdentifier("Reminders_OpenSettings")
-                    }
-                }
+                NotificationNotice(isDenied: isDenied)
                 Section {
                     toggle("reminders.before_period", \.beforePeriod, id: "Reminders_Period")
                     if settings.reminders.beforePeriod {
@@ -60,12 +50,7 @@ struct ReminderSettingsView: View {
             .listRowBackground(Palette.surface)
         }
         .settingsPage("settings.reminders")
-        // The answer can change in the phone's settings while this page is open.
-        .task(id: scenePhase) { isDenied = await !store.mayNotify() }
-    }
-
-    private func openSystemSettings() {
-        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+        .watchesNotifications($isDenied)
     }
 
     private func toggle(_ key: String, _ value: WritableKeyPath<ReminderSettings, Bool>, id: String) -> some View {
@@ -73,14 +58,10 @@ struct ReminderSettingsView: View {
             get: { settings.reminders[keyPath: value] },
             set: { isOn in
                 settings.reminders[keyPath: value] = isOn
-                if isOn { askForPermission() }
+                if isOn { Task { _ = await store.requestNotificationPermission() } }
             }
         ))
         .accessibilityIdentifier(id)
-    }
-
-    private func askForPermission() {
-        Task { isDenied = await !store.requestNotificationPermission() }
     }
 }
 
@@ -153,12 +134,21 @@ struct MedicationSettingsView: View {
 struct MedicationEditor: View {
     @EnvironmentObject private var store: CycleStore
     @Environment(\.dismiss) private var dismiss
-    @State var item: MedicationItem
+    @State private var item: MedicationItem
+    @State private var hasFailed: Bool
+    @State private var isDenied: Bool
+
+    init(item: MedicationItem) {
+        _item = State(initialValue: item)
+        _isDenied = State(initialValue: false)
+        _hasFailed = State(initialValue: false)
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 Group {
+                    NotificationNotice(isDenied: isDenied)
                     Section {
                         TextField(L10n["medication.name"], text: $item.name)
                             .accessibilityIdentifier("Medication_Name")
@@ -179,6 +169,7 @@ struct MedicationEditor: View {
                 .listRowBackground(Palette.surface)
             }
             .settingsPage("section.medications")
+            .watchesNotifications($isDenied)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(L10n["common.cancel"]) { dismiss() }
@@ -190,11 +181,16 @@ struct MedicationEditor: View {
                         .accessibilityIdentifier("Medication_Save")
                 }
             }
+            .saveFailedAlert($hasFailed, tryAgain: save)
         }
     }
 
     private func save() {
-        store.saveMedication(item)
+        guard store.saveMedication(item) else {
+            store.dropTrouble()
+            hasFailed = true
+            return
+        }
         if item.isReminderOn {
             Task { _ = await store.requestNotificationPermission() }
         }

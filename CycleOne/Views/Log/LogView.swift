@@ -11,6 +11,7 @@ struct LogView: View {
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
     /// The day as it was when it was opened. Only what differs from it gets saved.
     @State private var original: DayEntry
     @State private var entry: DayEntry
@@ -103,7 +104,7 @@ struct LogView: View {
                 TileGrid {
                     ForEach(hidden) { section in
                         IconTile(title: section.title, icon: section.icon, tint: section.tint, isOn: false) {
-                            withAnimation(.snappy) { _ = added.insert(section) }
+                            withAnimation(reducesMotion ? nil : .snappy) { _ = added.insert(section) }
                         }
                         .accessibilityIdentifier("Log_Show_\(section.rawValue)")
                     }
@@ -116,7 +117,9 @@ struct LogView: View {
     /// Decided by what the day held when it was opened, so a part doesn't vanish while someone empties it.
     private func isShown(_ section: LogSection) -> Bool {
         if section == .birthControl {
-            return original.birthControlDone || store.birthControlStep(on: entry.day) != nil
+            // An injection can come early, so there's always a place to log it.
+            let isOpen = store.birthControl.map { $0.method == .injection && entry.day > $0.start } == true
+            return original.birthControlDone || isOpen || store.birthControlStep(on: entry.day) != nil
         }
         return settings.visibleSections.contains(section) || added.contains(section) || section.hasValue(in: original)
     }
@@ -205,7 +208,11 @@ struct LogSectionView: View {
 
     var body: some View {
         Panel(section.title, detail: detail) {
-            content.padding(14)
+            content
+                .padding(14)
+                // Says "Ovulation test" before "Negative", which other parts have as well.
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(section.title)
         }
     }
 

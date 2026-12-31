@@ -53,7 +53,14 @@ final class InsightsTests: AppTestCase {
         see(text(containing: "more than one cycle"))
         press("Cycle_AddMissed")
         see(element("PeriodPicker_Cancel")).tap()
-        see(element("Cycle_AddMissed"))
+        press("Cycle_ReallyLong")
+        XCTAssertTrue(element("Cycle_AddMissed").waitForNonExistence(timeout: 5))
+        // The period before it wasn't one, so its cycle joins the one before.
+        press("Cycle_NotAPeriod")
+        see(element("HistoryViewRoot"))
+        XCTAssertFalse(element("History_\(day(-70))").exists)
+        see(element("Undo")).tap()
+        see(element("History_\(day(-70))"))
     }
 
     func testNothingLoggedYet() {

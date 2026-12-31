@@ -96,6 +96,9 @@ struct ImportView: View {
             .listRowBackground(Palette.surface)
         }
         .settingsPage("import.title")
+        .onChange(of: model.message) { _, message in
+            if let message { AccessibilityNotification.Announcement(message).post() }
+        }
         .fileImporter(isPresented: $isPickingFile, allowedContentTypes: [.data]) { result in
             Task { await model.receive(result) }
         }

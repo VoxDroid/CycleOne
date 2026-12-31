@@ -96,7 +96,6 @@
 "phase.luteal" = "Luteal phase";
 "phase.period.about" = "Lumalabas ang lining ng matris. Karaniwan ang pananakit ng puson at pagod sa mga unang araw, at kadalasang gumagaan habang tumatagal.";
 "phase.follicular.about" = "May itlog na nahihinog at tumataas ang estrogen. Ito ang pinakapabago-bago ang haba, kaya hindi laging pare-pareho ang cycle.";
-"phase.ovulation.about" = "Malamang na may inilalabas na itlog sa mga araw na ito. May nakakapansin ng malinaw at nababanat na likido, o kirot sa isang gilid.";
 "phase.luteal.about" = "Tumataas ang progesterone pagkatapos ng obulasyon, tapos bumababa kung walang pagbubuntis. Madalas lumabas sa dulo ang kabag, masakit na dibdib at pagbabago ng mood.";
 
 "today.day" = "Araw";
@@ -209,7 +208,6 @@
 "report.average_cycle" = "Average na cycle";
 "report.cycle_range" = "Pinakamaikli at pinakamahaba";
 "report.range_format" = "%d at %d araw";
-"report.average_period" = "Average na regla";
 "report.last_period" = "Simula ng huling regla";
 "report.worst_pain" = "Pinakamatinding sakit na na-log";
 "report.cycles" = "Mga cycle";
@@ -266,7 +264,6 @@
 "settings.cycle_length" = "Haba ng cycle";
 "settings.period_length" = "Haba ng regla";
 "settings.luteal_length" = "Mula obulasyon hanggang regla";
-"settings.luteal_help" = "14 araw ang karaniwang ipinapalagay. Sa pag-aaral ng 600,000 cycle, 12.4 araw ang average, at karamihan ay nasa 7 hanggang 17.";
 "settings.sections_help" = "Mananatili ang mga na-log mo na kahit i-off ang isa.";
 "settings.temperature_unit" = "Unit ng temperatura";
 "settings.symptom_group" = "Grupo";
@@ -374,9 +371,7 @@
 
 "sources.title" = "Mga medikal na sanggunian";
 "sources.intro" = "Dito galing ang mga numero sa likod ng mga tantiya at paalala. Walang kaugnayan ang CycleOne sa alinman sa mga ito.";
-"sources.bull" = "612,613 cycle: 29.3 araw sa average, at obulasyon mga 12.4 araw bago ang susunod na regla.";
 "sources.wilcox" = "Anim na araw ang fertile window: limang araw bago ang obulasyon at ang mismong araw. Malaki ang pagbabago ng petsa nito kahit sa regular na cycle.";
-"sources.figo" = "Karaniwan sa mga nasa hustong gulang: 24 hanggang 38 araw sa pagitan ng regla, hanggang 8 araw ng pagdurugo, at hanggang mga 9 araw ang pagitan ng pinakamaikli at pinakamahabang cycle.";
 "sources.nichd" = "Mga cycle na wala pang 21 o lampas 35 araw, pagdurugo sa pagitan ng regla, at tatlong buwang walang regla.";
 "sources.lh" = "Kapag positibo ang ovulation test, malamang na mag-obulate sa loob ng 24 hanggang 36 oras.";
 "sources.mayo" = "Pagkatapos ng obulasyon, bahagyang tumataas ang temperatura, karaniwang wala pang 0.3 °C, at nananatiling mataas nang tatlong araw o higit pa.";
@@ -414,7 +409,6 @@
 "today.mood" = "Kumusta ang pakiramdam mo?";
 "today.also_logged" = "Naitala rin ngayong araw";
 "today.coming_up_conceiving" = "Pinakamagandang araw mo";
-"today.was_expected" = "Bandang %@";
 
 "log.more" = "Mag-log pa";
 "log.previous_day" = "Nakaraang araw";
@@ -445,7 +439,6 @@
 "situation.conceiving.about" = "Uunahin ang fertile na mga araw.";
 "situation.pregnant" = "Buntis";
 "situation.pregnant.about" = "Binibilang ang mga linggo. Nakahinto ang tantiya ng regla.";
-"situation.postpartum" = "Pagkapanganak";
 "situation.postpartum.about" = "Maghihintay ang mga tantiya hanggang bumalik ang regla mo.";
 "situation.perimenopause" = "Perimenopause";
 "situation.perimenopause.about" = "Mas malawak na saklaw, dahil mas pabago-bago ang cycle.";
@@ -571,7 +564,6 @@
 "backup.remind" = "Paalalahanan ako buwan-buwan";
 "backup.open" = "Buksan ang backup";
 "backup.restore" = "I-restore, at sundin ang backup";
-"backup.restore_missing" = "I-restore lang ang wala rito";
 "backup.restore_help" = "Makikita mo ang laman ng backup bago may magbago.";
 "backup.contains" = "May %d araw ang backup.";
 "backup.contains.one" = "May 1 araw ang backup.";
@@ -611,3 +603,40 @@
 "sources.postpartum" = "Pagkapanganak, puwedeng ilang buwan bago bumalik ang regla at hindi agad regular. Puwedeng bumalik ang obulasyon bago ang unang regla.";
 "sources.perimenopause" = "Sa simula ng perimenopause, madalas na pitong araw o higit pa ang pagkakaiba ng magkasunod na cycle.";
 "sources.methods" = "Karaniwang 21 araw na paggamit at 7 araw na pahinga ang combined pill, patch o ring. Mas sundin ang leaflet ng ginagamit mo.";
+
+"today.was_expected" = "Inaasahan noong %@";
+"today.open_day" = "Buksan ang %@";
+
+"phase.ovulation.about" = "Maaaring may inilalabas na itlog sa mga araw na ito. May nakakapansin ng malinaw at nababanat na likido, o kirot sa isang gilid.";
+
+"settings.luteal_help" = "14 araw ang karaniwang ipinapalagay. Sa pag-aaral ng 600,000 cycle, mga 13 ang average sa parehong bilang, at karamihan ay nasa 8 hanggang 18.";
+
+"sources.bull" = "612,613 cycle na may obulasyon: 29.3 araw sa average, at 12.4 araw sa pagitan ng araw ng obulasyon at ng susunod na regla.";
+"sources.figo" = "Karaniwan sa mga nasa hustong gulang: 24 hanggang 38 araw sa pagitan ng regla, at hanggang 7 hanggang 9 araw ang pagitan ng pinakamaikli at pinakamahabang cycle, depende sa edad. 9 ang gamit ng app.";
+
+"situation.postpartum" = "Pagkatapos manganak o makunan";
+"situation.remove" = "Bawiin ang \"%@\"";
+"situation.remove_help" = "Kung nagkamali ka. Parang hindi ito napili, at magpapatuloy ang mga tantiya mula sa mga na-log mong regla.";
+
+"pregnancy.due_date" = "Due date, kung alam mo";
+"pregnancy.add_date" = "Ilagay ang mga petsa mo";
+
+"birth_control.stop_title" = "Itigil na ang pagsubaybay dito?";
+"birth_control.stop" = "Itigil";
+"birth_control.stop_message" = "Matatapos ngayon ang mga paalala nito. Mananatili sa log mo ang mga araw na natsekan.";
+
+"backup.other_situation" = "Iba rin ang sitwasyon o birth control na nasa backup kumpara sa phone na ito.";
+"backup.restore_missing" = "I-restore lang ang wala rito";
+
+"recovery.delete_title" = "Burahin ang lumang file na ito?";
+"recovery.delete_message" = "Maaaring ito na lang ang kopya ng mga na-log mo dati.";
+
+"log.usual_symptoms" = "Madalas mong i-log";
+
+"history.really_long" = "Isang mahabang cycle talaga ito";
+"history.not_a_period" = "Hindi ito regla";
+"history.not_a_period_help" = "Magiging \"patak\" ang mga araw ng pagdurugo, at tuloy ang naunang cycle.";
+
+"note.hide" = "Itago hanggang sa susunod na cycle";
+
+"report.average_period" = "Karaniwang regla";

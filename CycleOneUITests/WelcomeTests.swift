@@ -20,6 +20,7 @@ final class WelcomeTests: AppTestCase {
         XCTAssertTrue(isSelected("Situation_tracking"))
         element("Welcome_Next").tap()
         see(element("Welcome_Skip"))
+        XCTAssertFalse(isEnabled("Welcome_Next"), "Without a day there's nothing to go on with")
         element("Calendar_Previous").tap()
         element("Calendar_Next").tap()
         press("Day_\(day(0))")
@@ -34,6 +35,9 @@ final class WelcomeTests: AppTestCase {
         see(element("Welcome_Skip"))
         XCTAssertTrue(isSelected("Day_\(day(0))"))
         element("Welcome_Next").tap()
+        press("Welcome_BirthControl")
+        see(element("Method_none"))
+        element("Welcome_SourceDone").tap()
         flip("Welcome_Fertility")
         element("Welcome_Next").tap()
 
@@ -73,8 +77,14 @@ final class WelcomeTests: AppTestCase {
         see(element("Situation_pregnant")).tap()
         element("Welcome_Next").tap()
         see(element("Welcome_Skip")).tap()
-        see(element("Today_Pregnancy"))
+        // Without a date there's nothing to count, and the app doesn't make one up.
+        see(element("Today_Paused"))
         XCTAssertFalse(element("CycleDial").exists)
+        element("Today_ChangeSituation").tap()
+        press("Situation_pregnant")
+        see(element("Situation_Due"))
+        press("Situation_Save")
+        see(element("Today_Pregnancy"))
     }
 
     func testAfterABirthThereIsNothingToAsk() {

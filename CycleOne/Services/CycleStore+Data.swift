@@ -5,9 +5,55 @@
 
 import Foundation
 
-/// Medication, situation, birth control, and the whole log at once.
+/// Everything that isn't a day: marks on cycles, symptoms, medication, the situation, birth control, and the
+/// whole log at once.
 extension CycleStore {
-    func saveMedication(_ medication: MedicationItem) {
+    // MARK: - Is the period still going?
+
+    /// "Still going": fills the days since the last bleeding, today included. Days with an answer keep it.
+    func continuePeriod() {
+        guard let cycle = currentCycle else { return }
+        let days = (1 ... max(today - cycle.periodEnd, 1)).map { cycle.periodEnd + $0 }
+            .filter { entry(on: $0).answeredFlow == nil }
+        setPeriodDays(Set(days), in: days)
+    }
+
+    /// "It's over": the last bleeding day logged was the last one.
+    func endPeriod() {
+        change(today) { $0.answeredFlow = FlowLevel.none }
+    }
+
+    // MARK: - Cycles and symptoms
+
+    func setExcluded(_ isExcluded: Bool, cycle: CycleSpan) {
+        persist { $0.set(\.isExcluded, isExcluded, cycleStarting: cycle.start) }
+    }
+
+    /// "It really was that long": from now on the cycle counts, and nobody asks about a missing period.
+    func confirmLength(of cycle: CycleSpan) {
+        persist { $0.set(\.isConfirmed, true, cycleStarting: cycle.start) }
+    }
+
+    /// `nil` for an empty name, and when it couldn't be saved, which is then in `trouble`.
+    @discardableResult
+    func addSymptom(named name: String, category: SymptomCategory) -> SymptomType? {
+        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        var symptom: SymptomType?
+        persist {
+            symptom = $0.addSymptom(named: name, category: category)
+            return symptom != nil
+        }
+        return symptom
+    }
+
+    func removeSymptom(id: String) {
+        persist { $0.archiveSymptom(id: id) }
+    }
+
+    // MARK: - Medication
+
+    @discardableResult
+    func saveMedication(_ medication: MedicationItem) -> Bool {
         persist { $0.saveMedication(medication) }
     }
 
@@ -21,11 +67,20 @@ extension CycleStore {
     }
 
     /// Starts a new situation. Changes that were planned for later than its first day make no sense any more.
-    func setSituation(_ situation: LifeSituation, from start: CalendarDay) {
-        let earlier = stages.filter { $0.start < start }
-        let isSame = (earlier.last?.situation ?? .tracking) == situation && situation != .pregnant
-        let new = isSame ? earlier : earlier + [LifeStageItem(situation: situation, start: start)]
-        persist { $0.saveStages(new) }
+    /// For a pregnancy that is already going on, it corrects the date.
+    func setSituation(_ situation: LifeSituation, from start: CalendarDay, isDateKnown: Bool = true) {
+        var earlier = stages.filter { $0.start < start }
+        if situation == .pregnant, earlier.last?.situation == .pregnant { earlier.removeLast() }
+        let isSame = (earlier.last?.situation ?? .tracking) == situation
+        let new = LifeStageItem(situation: situation, start: start, isDateKnown: isDateKnown)
+        let all = isSame ? earlier : earlier + [new]
+        persist { $0.saveStages(all) }
+    }
+
+    /// As if the situation had never been picked.
+    func removeSituation() {
+        let others = stages.filter { $0 != currentStage }
+        persist { $0.saveStages(others) }
     }
 
     /// Starts using a method, or changes the one in use.
@@ -50,7 +105,18 @@ extension CycleStore {
     // MARK: - Reminders
 
     func requestNotificationPermission() async -> Bool {
-        await notifications.requestPermission()
+        let isAllowed = await notifications.requestPermission()
+        // What was planned before there was an answer may not have been accepted.
+        recalculate()
+        return isAllowed
+    }
+
+    /// Whether anything is waiting to be sent, so that it makes sense to ask for permission.
+    var hasReminders: Bool {
+        let reminders = settings.reminders
+        return reminders.beforePeriod || reminders.beforeFertileWindow || reminders.whenLate || reminders.dailyLog
+            || reminders.backup || medications.contains(where: \.isReminderOn)
+            || birthControl.map { $0.isReminderOn && $0.method.hasRoutine } == true
     }
 
     /// `false` only when the user has said no. Before they were asked, reminders may still work.
@@ -61,7 +127,7 @@ extension CycleStore {
     // MARK: - Everything
 
     func deleteEverything() {
-        guard persist({ $0.deleteEverything() }) else { return }
+        guard persist({ $0.deleteEverything() }, orTry: { [weak self] in self?.deleteEverything() }) else { return }
         forgetUndo()
         PersistenceController.removeKept(PersistenceController.keptFolders())
         TemporaryFiles.clear()
@@ -72,29 +138,36 @@ extension CycleStore {
         backup.entries.filter { theirs in entries[theirs.day].map { $0 != theirs } ?? false }.count
     }
 
+    /// Whether a backup would put another situation or another method in the place of the ones here.
+    func replacesSituation(with backup: Backup) -> Bool {
+        func same<Value: Equatable>(_ mine: [Value], _ theirs: [Value]) -> Bool {
+            mine.isEmpty || theirs.isEmpty || mine == theirs
+        }
+        return !same(stages.map(\.situation), backup.stages.map(\.situation))
+            || !same(birthControlHistory.map(\.method), backup.birthControl.map(\.method))
+    }
+
     /// Adds a backup to what is here.
-    /// - Parameter keepsMine: What happens to a day that's in both. `true` leaves the one on this phone alone.
+    /// - Parameter keepsMine: What happens to a day that's in both, and to everything there can only be one of.
+    ///   `true` leaves what is on this phone alone.
     func restore(_ backup: Backup, keepsMine: Bool = false) -> Bool {
         let days = backup.entries.filter { !keepsMine || entries[$0.day] == nil }
-        guard persist({ $0.restore(backup, entries: days) }) else { return false }
+        guard persist({ $0.restore(backup, entries: days, keepsMine: keepsMine) }) else { return false }
         for cycle in cycles where backup.excludedStarts.contains(cycle.start) && !cycle.isExcluded {
             setExcluded(true, cycle: cycle)
         }
+        for cycle in cycles where backup.confirmedStarts.contains(cycle.start) && !cycle.isConfirmed {
+            confirmLength(of: cycle)
+        }
         forgetUndo()
-        if let kept = backup.settings { settings.apply(kept) }
+        if !keepsMine, let kept = backup.settings { settings.apply(kept) }
         return true
     }
 
     /// Adds what another app exported. Where a day is already logged here, what's here stays and only the
     /// gaps are filled.
     func add(_ imported: ImportedLog) -> Bool {
-        write(imported.entries.values.map { theirs in
-            guard let mine = entries[theirs.day] else { return theirs }
-            var joined = theirs.merged(with: mine)
-            joined.answeredFlow = mine.answeredFlow ?? theirs.answeredFlow
-            joined.pain = mine.pain ?? theirs.pain
-            return joined
-        })
+        write(imported.entries.values.map { entry(on: $0.day).filled(from: $0) })
     }
 
     func makeBackup() -> Backup {
@@ -105,6 +178,7 @@ extension CycleStore {
             doses: doses.flatMap { day, ids in ids.map { Backup.Dose(medication: $0, day: day) } }
                 .sorted { ($0.day, $0.medication.uuidString) < ($1.day, $1.medication.uuidString) },
             excludedStarts: cycles.filter(\.isExcluded).map(\.start),
+            confirmedStarts: cycles.filter(\.isConfirmed).map(\.start),
             stages: stages,
             birthControl: birthControlHistory,
             settings: settings.snapshot

@@ -30,6 +30,9 @@ final class AppSettings: ObservableObject {
         static let discreetWidget = "discreetWidget"
         static let lastBackup = "lastBackupDay"
         static let backupReminder = "remindToBackUp"
+        static let backupReminderSince = "remindToBackUpSince"
+        static let calendarID = "calendarID"
+        static let hiddenNotes = "hiddenNotes"
     }
 
     private let defaults: UserDefaults
@@ -77,6 +80,19 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(lastBackup?.isoString, forKey: Key.lastBackup) }
     }
 
+    /// The day the backup reminder was switched on, which it counts from while there's no backup yet.
+    @Published private(set) var backupReminderSince: CalendarDay? {
+        didSet { defaults.set(backupReminderSince?.isoString, forKey: Key.backupReminderSince) }
+    }
+
+    /// Health notes the user has put away, each with the cycle that was running then.
+    @Published var hiddenNotes: Set<String> {
+        didSet { defaults.set(hiddenNotes.sorted(), forKey: Key.hiddenNotes) }
+    }
+
+    /// Part of the ids in exported calendars. It keeps two people who share theirs with the same partner apart.
+    let calendarID: String
+
     init(defaults: UserDefaults = .app) {
         self.defaults = defaults
         defaults.register(defaults: [
@@ -118,6 +134,20 @@ final class AppSettings: ObservableObject {
         )
         hidesWidgetDetails = defaults.bool(forKey: Key.discreetWidget)
         lastBackup = defaults.string(forKey: Key.lastBackup).flatMap(CalendarDay.init(isoString:))
+        backupReminderSince = defaults.string(forKey: Key.backupReminderSince).flatMap(CalendarDay.init(isoString:))
+        hiddenNotes = Set(defaults.stringArray(forKey: Key.hiddenNotes) ?? [])
+        calendarID = defaults.string(forKey: Key.calendarID) ?? UUID().uuidString
+        defaults.set(calendarID, forKey: Key.calendarID)
+    }
+
+    /// What the backup reminder counts its months from.
+    var backupAnchor: CalendarDay? {
+        [lastBackup, backupReminderSince].compactMap { $0 }.max()
+    }
+
+    func remindToBackUp(_ isOn: Bool, from today: CalendarDay) {
+        backupReminderSince = isOn ? today : nil
+        reminders.backup = isOn
     }
 
     /// The settings that go into a backup. The lock and the look belong to a phone, so they stay out.
@@ -129,7 +159,8 @@ final class AppSettings: ObservableObject {
             periodLength: cycleDefaults.periodLength,
             lutealLength: cycleDefaults.lutealLength,
             sections: visibleSections.map(\.rawValue).sorted(),
-            temperatureUnit: temperatureUnit.rawValue
+            temperatureUnit: temperatureUnit.rawValue,
+            reminders: reminders
         )
     }
 
@@ -143,6 +174,12 @@ final class AppSettings: ObservableObject {
         )
         visibleSections = Set(snapshot.sections.compactMap(LogSection.init)).union([.flow])
         temperatureUnit = TemperatureUnit(rawValue: snapshot.temperatureUnit) ?? temperatureUnit
+        var kept = snapshot.reminders
+        kept.daysBeforePeriod = ReminderSettings.dayChoices.contains(kept.daysBeforePeriod) ? kept.daysBeforePeriod : 1
+        kept.minutes = kept.minutes.limited(to: 0 ... 24 * 60 - 1)
+        kept.dailyLogMinutes = kept.dailyLogMinutes.limited(to: 0 ... 24 * 60 - 1)
+        reminders = kept
+        if kept.backup { remindToBackUp(true, from: .today) }
     }
 
     static func localTemperatureUnit(for locale: Locale) -> TemperatureUnit {
@@ -158,6 +195,7 @@ struct SettingsSnapshot: Codable, Equatable {
     var lutealLength: Int
     var sections: [String]
     var temperatureUnit: String
+    var reminders: ReminderSettings
 }
 
 extension Comparable {
@@ -166,7 +204,7 @@ extension Comparable {
     }
 }
 
-struct ReminderSettings: Equatable {
+struct ReminderSettings: Codable, Equatable {
     var beforePeriod = false
     var daysBeforePeriod = 1
     var beforeFertileWindow = false

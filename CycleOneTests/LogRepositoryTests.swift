@@ -97,13 +97,13 @@ final class LogRepositoryTests: XCTestCase {
     func testAnExcludedCycleStaysExcludedWhenItsStartMovesADay() throws {
         let first = CycleEngine.cycles(from: bleeding([100, 128, 156]))
         world.repository.syncCycles(first)
-        world.repository.setExcluded(true, cycleStarting: CalendarDay(number: 128))
+        world.repository.set(\.isExcluded, true, cycleStarting: CalendarDay(number: 128))
 
         world.repository.syncCycles(CycleEngine.cycles(from: bleeding([100, 127, 156])))
-        XCTAssertEqual(try world.repository.excludedStarts(), [CalendarDay(number: 127)])
+        XCTAssertEqual(try world.repository.starts(marked: \.isExcluded), [CalendarDay(number: 127)])
 
         world.repository.syncCycles(CycleEngine.cycles(from: bleeding([100, 156])))
-        XCTAssertTrue(try world.repository.excludedStarts().isEmpty)
+        XCTAssertTrue(try world.repository.starts(marked: \.isExcluded).isEmpty)
         XCTAssertEqual(try count("Cycle"), 2)
     }
 

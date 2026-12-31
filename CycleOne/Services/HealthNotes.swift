@@ -74,25 +74,30 @@ enum HealthNote: Equatable, Identifiable {
     static let periodPain = page("https://medlineplus.gov/ency/article/003150.htm")
     static let nichd = page("https://www.nichd.nih.gov/health/topics/menstruation/conditioninfo/irregularities")
 
-    /// - Parameter situation: Long, short and missing cycles are expected at some times of life, so they
-    ///   aren't worth a note then. Pain and long bleeding always are.
+    /// - Parameters:
+    ///   - situation: Long, short and missing cycles are expected at some times of life, so they aren't worth
+    ///     a note then. Pain and long bleeding always are.
+    ///   - usesHormones: Hormonal birth control changes the cycle, and no bleeding at all is common with it.
     static func notes(
         for cycles: [CycleSpan],
         statistics: CycleStatistics,
         entries: [CalendarDay: DayEntry],
         today: CalendarDay,
-        situation: LifeSituation = .tracking
+        situation: LifeSituation = .tracking,
+        usesHormones: Bool = false
     ) -> [HealthNote] {
         let recent = cycles.filter { $0.nextStart != nil && $0.counts }.suffix(CycleEngine.cyclesInAverage)
         // Without the ones that look like two cycles in one, so one forgotten period doesn't set off a note.
         let lengths = statistics.usedLengths
         var notes: [HealthNote] = []
 
-        if !situation.pausesEstimates, let current = cycles.last, !current.isPaused, today - current.start >= 90 {
+        if !situation.pausesEstimates, !usesHormones, let current = cycles.last, !current.isPaused,
+           today - current.start >= 90
+        {
             notes.append(.noPeriod(days: today - current.start))
         }
 
-        if situation != .perimenopause {
+        if situation != .perimenopause, !usesHormones {
             let short = lengths.filter { $0 < 21 }.count
             if short >= 2 {
                 notes.append(.shortCycles(count: short))

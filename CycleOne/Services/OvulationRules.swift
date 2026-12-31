@@ -34,12 +34,12 @@ nonisolated extension CycleEngine {
         OvulationEstimate(
             day: max(nextStart - lutealLength, cycleStart + (earliestOvulationDay - 1)),
             basis: .calendar,
-            margin: min(spread / 2, 3),
+            margin: min(spread / 2, 5),
             earliest: cycleStart
         )
     }
 
-    /// - Parameter until: The day the period was due. A test that turns positive after it can mean other things.
+    /// - Parameter until: The last day a test counts. One that turns positive long after can mean other things.
     static func ovulationEvidence(
         in cycle: CycleSpan,
         observations: [DayObservation],

@@ -71,6 +71,30 @@ final class BackupServiceTests: XCTestCase {
         XCTAssertTrue(other.store.restore(backup, keepsMine: true))
         XCTAssertEqual(other.store.entry(on: today - 1).notes, "mine")
         XCTAssertEqual(other.store.entries.count, world.store.entries.count)
+        XCTAssertEqual(other.store.birthControl?.method, .copperIUD, "There was none here")
+        XCTAssertEqual(other.settings.cycleDefaults.cycleLength, 28)
+    }
+
+    /// An old backup brought in for a few missing days used to put the old pill in the place of the new ring.
+    func testWhatThereCanOnlyBeOneOfStaysWhenMissingDaysAreRestored() throws {
+        let made = try world.fillCompletely()
+        let backup = world.store.makeBackup()
+        let other = TestWorld()
+        var mine = made.pill
+        mine.name = "Iron, new pack"
+        other.store.saveMedication(mine)
+        XCTAssertFalse(other.store.replacesSituation(with: backup))
+        other.store.setSituation(.postpartum, from: today - 3)
+        XCTAssertTrue(other.store.replacesSituation(with: backup))
+        other.store.saveBirthControl(BirthControlPlan(method: .ring, start: today - 3))
+        XCTAssertTrue(BackupModel.summary(of: backup, in: other.store).hasSuffix("method than this phone."))
+
+        XCTAssertTrue(other.store.restore(backup, keepsMine: true))
+        XCTAssertEqual(other.store.situation, .postpartum)
+        XCTAssertEqual(other.store.birthControl?.method, .ring)
+        XCTAssertEqual(other.store.medications.map(\.name), ["Iron, new pack"])
+        XCTAssertTrue(other.store.restore(backup))
+        XCTAssertEqual(other.store.birthControl?.method, .copperIUD)
     }
 
     func testABackupWithoutSituationsLeavesTheOnesHere() {
@@ -139,13 +163,16 @@ final class BackupServiceTests: XCTestCase {
          "symptoms":[],
          "medications":[{"id":"6F1C7C8E-7A55-4B0C-9E6D-0A3B8C1D2E3F","name":"Iron","detail":"","hour":99,
            "minute":-4,"reminder":true,"archived":false}],
-         "doses":[],"excludedCycles":["never"],
-         "stages":[{"situation":"on_the_moon","start":"2026-06-01"},{"situation":"pregnant","start":"soon"},
-           {"situation":"postpartum","start":"2026-05-01"}],
+         "doses":[],"excludedCycles":["never"],"confirmedCycles":["2026-05-01"],
+         "stages":[{"situation":"on_the_moon","start":"2026-06-01","isDateKnown":true},
+           {"situation":"pregnant","start":"soon","isDateKnown":true},
+           {"situation":"postpartum","start":"2026-05-01","isDateKnown":true}],
          "birthControl":[{"method":"magic","start":"2026-05-01","rhythm":1,"minutes":1,"reminder":true},
            {"method":"pill","start":"2026-05-01","rhythm":21,"minutes":5000,"reminder":true}],
          "settings":{"showsPredictions":true,"showsFertility":true,"cycleLength":500,"periodLength":0,
-           "lutealLength":14,"sections":["pain","horoscope"],"temperatureUnit":"kelvin"}}
+           "lutealLength":14,"sections":["pain","horoscope"],"temperatureUnit":"kelvin",
+           "reminders":{"beforePeriod":true,"daysBeforePeriod":99,"beforeFertileWindow":false,"whenLate":false,
+             "dailyLog":false,"backup":true,"isDiscreet":true,"minutes":9999,"dailyLogMinutes":-1}}}
         """
         let sealed = try await BackupService.sealOffMain(Data(payload.utf8), password: "secret-one", iterations: 1000)
         let backup = try await open(sealed)
@@ -166,6 +193,9 @@ final class BackupServiceTests: XCTestCase {
         XCTAssertEqual(world.settings.cycleDefaults, CycleDefaults(cycleLength: 60, periodLength: 1))
         XCTAssertEqual(world.settings.visibleSections, [.flow, .pain])
         XCTAssertEqual(world.settings.temperatureUnit, AppSettings.localTemperatureUnit(for: .current))
+        let reminders = world.settings.reminders
+        XCTAssertEqual([reminders.daysBeforePeriod, reminders.minutes, reminders.dailyLogMinutes], [1, 1439, 0])
+        XCTAssertEqual(world.settings.backupAnchor, .today)
     }
 
     /// Two backups of the same log should hold the same things in the same order.
@@ -225,6 +255,10 @@ final class BackupModelTests: XCTestCase {
         await model.makeBackup(of: world.store)
         let url = try XCTUnwrap(model.shared?.urls.first)
         XCTAssertEqual(url.lastPathComponent, "CycleOne 2026-06-15.cycleone")
+        // A share sheet that was closed again leaves no backup behind.
+        model.finish(isSaved: false, in: world.store)
+        XCTAssertNil(world.settings.lastBackup)
+        model.finish(isSaved: true, in: world.store)
         XCTAssertEqual(world.settings.lastBackup, TestWorld.today)
         XCTAssertEqual(model.password, "")
         XCTAssertFalse(model.isWorking)
@@ -258,6 +292,40 @@ final class BackupModelTests: XCTestCase {
         XCTAssertEqual(model.pickedFile, Data("not a backup".utf8))
         await model.open(for: world.store)
         XCTAssertEqual(model.message, "That file isn't a CycleOne backup, or it's damaged.")
+    }
+
+    func testAFileTooLargeForABackupIsNotEvenRead() throws {
+        let url = try TemporaryFiles.write(Data(), name: "CycleOneTests.mov")
+        let file = try FileHandle(forWritingTo: url)
+        try file.truncate(atOffset: UInt64(BackupService.largestFile) + 1)
+        try file.close()
+        model.receive(.success(url))
+        XCTAssertNil(model.pickedFile)
+        XCTAssertEqual(model.message, BackupError.notABackup.message)
+    }
+
+    /// With a log that couldn't be read, a backup would be empty and still look like one.
+    func testThereIsNoBackupOfALogNobodyRead() async {
+        let persistence = PersistenceController(url: nil)
+        let coordinator = persistence.container.persistentStoreCoordinator
+        coordinator.persistentStores.forEach { try? coordinator.remove($0) }
+        let store = CycleStore(
+            context: persistence.context,
+            settings: world.settings,
+            notifications: NotificationService(center: world.center),
+            snapshots: world.snapshots
+        )
+        XCTAssertFalse(store.hasLoaded)
+        XCTAssertEqual(store.trouble?.messageKey, "common.load_failed")
+        model.password = "12345678"
+        await model.makeBackup(of: store)
+        XCTAssertNil(model.shared)
+        XCTAssertEqual(model.message, L10n["common.load_failed"])
+        // Neither the widget nor the reminders hear about the empty log.
+        store.recalculate()
+        XCTAssertNil(world.snapshots.read())
+        XCTAssertNil(store.reminderTask)
+        XCTAssertFalse(store.change(TestWorld.today) { $0.pain = 1 })
     }
 
     func testTheSummarySaysWhatWouldChange() {

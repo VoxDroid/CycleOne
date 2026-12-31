@@ -96,7 +96,6 @@
 "phase.luteal" = "Luteal phase";
 "phase.period.about" = "The lining of the womb is shed. Cramps and tiredness are common in the first days and usually ease as the period goes on.";
 "phase.follicular.about" = "An egg is maturing and estrogen rises. This part varies the most in length, which is why cycles aren't always the same.";
-"phase.ovulation.about" = "An egg is probably released around now. Some people notice clearer, stretchy fluid or a twinge on one side.";
 "phase.luteal.about" = "Progesterone rises after ovulation, then falls if there's no pregnancy. Bloating, tender breasts and mood changes often show up near the end.";
 
 "today.day" = "Day";
@@ -209,7 +208,6 @@
 "report.average_cycle" = "Average cycle";
 "report.cycle_range" = "Shortest and longest";
 "report.range_format" = "%d and %d days";
-"report.average_period" = "Average period";
 "report.last_period" = "Last period started";
 "report.worst_pain" = "Worst pain logged";
 "report.cycles" = "Cycles";
@@ -266,7 +264,6 @@
 "settings.cycle_length" = "Cycle length";
 "settings.period_length" = "Period length";
 "settings.luteal_length" = "From ovulation to period";
-"settings.luteal_help" = "14 days is the usual assumption. In a study of 600,000 cycles the average was 12.4 days, and most fell between 7 and 17.";
 "settings.sections_help" = "Switching one off keeps what you've already logged.";
 "settings.temperature_unit" = "Temperature unit";
 "settings.symptom_group" = "Group";
@@ -374,9 +371,7 @@
 
 "sources.title" = "Medical sources";
 "sources.intro" = "The numbers behind the estimates and notes come from these. CycleOne isn't connected to any of them.";
-"sources.bull" = "612,613 cycles: 29.3 days on average, with ovulation about 12.4 days before the next period.";
 "sources.wilcox" = "The fertile window is six days: the five before ovulation and the day itself. Its timing varies a lot, even in regular cycles.";
-"sources.figo" = "Typical in adults: 24 to 38 days between periods, up to 8 days of bleeding, and up to about 9 days between the shortest and longest cycle.";
 "sources.nichd" = "Cycles under 21 or over 35 days, bleeding between periods, and three months without a period.";
 "sources.lh" = "A positive ovulation test means ovulation is likely within 24 to 36 hours.";
 "sources.mayo" = "After ovulation the resting temperature rises slightly, usually by less than 0.3 °C, and stays up for three days or more.";
@@ -414,7 +409,6 @@
 "today.mood" = "How do you feel?";
 "today.also_logged" = "Also logged today";
 "today.coming_up_conceiving" = "Your best days";
-"today.was_expected" = "Around %@";
 
 "log.more" = "Log more";
 "log.previous_day" = "Previous day";
@@ -445,7 +439,6 @@
 "situation.conceiving.about" = "Fertile days come first.";
 "situation.pregnant" = "Pregnant";
 "situation.pregnant.about" = "Counts the weeks. Period estimates are paused.";
-"situation.postpartum" = "After a birth";
 "situation.postpartum.about" = "Estimates wait until your period is back.";
 "situation.perimenopause" = "Perimenopause";
 "situation.perimenopause.about" = "Wider ranges, since cycles jump around more.";
@@ -571,7 +564,6 @@
 "backup.remind" = "Remind me once a month";
 "backup.open" = "Open the backup";
 "backup.restore" = "Restore, and let the backup win";
-"backup.restore_missing" = "Restore only what's missing here";
 "backup.restore_help" = "You'll see what's in the backup before anything changes.";
 "backup.contains" = "The backup holds %d days.";
 "backup.contains.one" = "The backup holds 1 day.";
@@ -611,3 +603,40 @@
 "sources.postpartum" = "After a birth, periods can take months to return and be uneven at first. Ovulation can come back before the first one.";
 "sources.perimenopause" = "In early perimenopause, cycles in a row often differ by seven days or more.";
 "sources.methods" = "The usual pattern for a combined pill, patch or ring is 21 days of use and a 7 day break. Your own leaflet comes first.";
+
+"today.was_expected" = "Expected %@";
+"today.open_day" = "Open %@";
+
+"phase.ovulation.about" = "An egg may be released around now. Some people notice clearer, stretchy fluid or a twinge on one side.";
+
+"settings.luteal_help" = "14 days is the usual assumption. In a study of 600,000 cycles it was about 13 on average, counted the same way, and most fell between 8 and 18.";
+
+"sources.bull" = "612,613 cycles with ovulation: 29.3 days on average, with 12.4 days between the day of ovulation and the next period.";
+"sources.figo" = "Typical in adults: 24 to 38 days between periods, and up to 7 to 9 days between the shortest and longest cycle, depending on age. The app uses 9.";
+
+"situation.postpartum" = "After a birth or loss";
+"situation.remove" = "Take back \"%@\"";
+"situation.remove_help" = "For a mistake. It's as if it had never been picked, and estimates go on from your logged periods.";
+
+"pregnancy.due_date" = "Due date, if you know it";
+"pregnancy.add_date" = "Add your dates";
+
+"birth_control.stop_title" = "Stop keeping track of it?";
+"birth_control.stop" = "Stop";
+"birth_control.stop_message" = "Its reminders end today. The days you ticked off stay in your log.";
+
+"backup.other_situation" = "It also has another situation or birth control method than this phone.";
+"backup.restore_missing" = "Restore only what's missing here";
+
+"recovery.delete_title" = "Delete this old file?";
+"recovery.delete_message" = "It may be the only copy of what you logged before.";
+
+"log.usual_symptoms" = "You often log";
+
+"history.really_long" = "It really was one long cycle";
+"history.not_a_period" = "This wasn't a period";
+"history.not_a_period_help" = "The bleeding days become spotting, and the cycle before this one goes on.";
+
+"note.hide" = "Hide until the next cycle";
+
+"report.average_period" = "Usual period";

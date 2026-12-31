@@ -251,4 +251,20 @@ final class HealthNoteTests: XCTestCase {
         XCTAssertEqual(all[3].link, HealthNote.medlinePlus)
         XCTAssertEqual(all[0].link, HealthNote.nichd)
     }
+
+    /// No bleeding for months is common with an implant and no reason to worry anyone.
+    func testHormonesExplainAMissingPeriod() {
+        let cycles = CycleEngine.cycles(from: bleeding([0, 19, 57, 76]))
+        func notes(_ usesHormones: Bool) -> [String] {
+            HealthNote.notes(
+                for: cycles,
+                statistics: CycleEngine.statistics(for: cycles),
+                entries: [:],
+                today: CalendarDay(number: 200),
+                usesHormones: usesHormones
+            ).map(\.id)
+        }
+        XCTAssertEqual(notes(false), ["no_period", "short_cycles", "variable_cycles"])
+        XCTAssertEqual(notes(true), [])
+    }
 }

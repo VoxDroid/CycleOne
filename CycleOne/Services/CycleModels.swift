@@ -34,6 +34,8 @@ nonisolated struct CycleSpan: Hashable, Identifiable, Sendable {
     let isExcluded: Bool
     /// Overlaps a pregnancy, the time after a birth or another stretch without periods.
     let isPaused: Bool
+    /// The user said that it really was one long cycle, not two with a period missing.
+    let isConfirmed: Bool
 
     var id: CalendarDay {
         start

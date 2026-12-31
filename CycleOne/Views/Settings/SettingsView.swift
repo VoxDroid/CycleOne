@@ -66,6 +66,7 @@ struct SettingsView: View {
         }
     }
 
+    @ViewBuilder
     private var privacy: some View {
         Section {
             Toggle(isOn: Binding(
@@ -80,14 +81,16 @@ struct SettingsView: View {
             }
             .disabled(!lock.isAvailable)
             .accessibilityIdentifier("Settings_AppLock")
-            Toggle(isOn: $settings.hidesWidgetDetails) {
-                RowLabel(title: L10n["settings.discreet_widget"], icon: "settings.widget", tint: Palette.mind)
-            }
-            .accessibilityIdentifier("Settings_DiscreetWidget")
         } header: {
             HeaderText(L10n["settings.privacy"])
         } footer: {
             FooterText(L10n[lock.isAvailable ? "settings.app_lock_help" : "settings.app_lock_unavailable"])
+        }
+        Section {
+            Toggle(isOn: $settings.hidesWidgetDetails) {
+                RowLabel(title: L10n["settings.discreet_widget"], icon: "settings.widget", tint: Palette.mind)
+            }
+            .accessibilityIdentifier("Settings_DiscreetWidget")
         }
     }
 
@@ -349,7 +352,6 @@ struct SymptomSettingsView: View {
     }
 
     private func add() {
-        store.addSymptom(named: name, category: category)
-        name = ""
+        if store.addSymptom(named: name, category: category) != nil { name = "" }
     }
 }

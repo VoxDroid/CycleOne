@@ -109,6 +109,7 @@ final class LocalizationTests: XCTestCase {
 
     func testHours() {
         XCTAssertEqual(L10n.hours(7), "7 hours")
+        XCTAssertEqual(L10n.hours(1), "1 hour")
         XCTAssertEqual(L10n.hours(7.5), "7.5 hours")
         XCTAssertEqual(L10n.labeled("Pain", "3"), "Pain: 3")
         L10nTesting.use(.japanese)

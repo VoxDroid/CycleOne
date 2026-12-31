@@ -59,20 +59,25 @@ nonisolated enum ImportError: Error, Equatable {
 /// The formats aren't documented by the apps, so anything unknown is counted and shown instead of guessed at.
 enum ImportService {
     /// Clue, Flo and drip files are far smaller. Apple Health exports aren't, and are read as a stream.
-    private static let largestPlainFile = 50_000_000
+    private static let largestPlainFile = 20_000_000
 
     static func read(_ url: URL) async throws -> ImportedLog {
-        let start = try FileHandle(forReadingFrom: url).read(upToCount: 512) ?? Data()
+        let start = try FileHandle(forReadingFrom: url).read(upToCount: 4096) ?? Data()
         if start.starts(with: Data("PK".utf8)) {
             throw ImportError.zipped
         }
-        let opening = String(bytes: start, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        // Read as Latin-1, which has a letter for every byte, because the piece may end in the middle of one.
+        let mark = Data([0xEF, 0xBB, 0xBF])
+        let opening = (String(bytes: start.starts(with: mark) ? start.dropFirst(3) : start, encoding: .isoLatin1) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         let log: ImportedLog
         if opening.hasPrefix("<") {
             log = try await appleHealth(HealthExportReader.records(in: url))
         } else {
             let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-            guard size <= largestPlainFile else { throw ImportError.unknownFormat }
+            // Looking at the first line first saves reading a large file that is something else.
+            let isKnown = opening.hasPrefix("[") || opening.hasPrefix("{") || opening.contains("bleeding.value")
+            guard isKnown, size <= largestPlainFile else { throw ImportError.unknownFormat }
             log = try plain(Data(contentsOf: url))
         }
         guard !log.entries.isEmpty else { throw ImportError.empty }
@@ -245,6 +250,10 @@ enum ImportService {
             func isOn(_ column: String) -> Bool {
                 cells[column]?.lowercased() == "true"
             }
+            // Whether there was protection is what this app asks about, and nothing here says so.
+            if isOn("sex.partner"), !isOn("sex.none"), !dripProtection.contains(where: isOn) {
+                log.skip("sex: partner")
+            }
             log.edit(day) { entry in
                 if let value = cells["bleeding.value"].flatMap(Int.init) {
                     entry.flow = isOn("bleeding.exclude") ? .spotting : dripFlows[value] ?? FlowLevel.none
@@ -252,8 +261,10 @@ enum ImportService {
                 entry.temperature = cells["temperature.value"].flatMap(TemperatureUnit.celsius.parse)
                 entry.ignoresTemperature = entry.temperature != nil && isOn("temperature.exclude")
                 entry.cervicalFluid = cells["mucus.texture"].flatMap(Int.init).flatMap { dripFluids[$0] }
-                if isOn("sex.partner") {
-                    entry.intimacy = isOn("sex.none") ? .unprotected : .protected
+                if isOn("sex.none") {
+                    entry.intimacy = .unprotected
+                } else if dripProtection.contains(where: isOn) {
+                    entry.intimacy = .protected
                 } else if isOn("sex.solo") {
                     entry.intimacy = .solo
                 }
@@ -270,6 +281,9 @@ enum ImportService {
         return log
     }
 
+    private static let dripProtection = [
+        "sex.condom", "sex.pill", "sex.iud", "sex.patch", "sex.ring", "sex.implant", "sex.diaphragm", "sex.other",
+    ]
     private static let dripFlows: [Int: FlowLevel] = [0: .spotting, 1: .light, 2: .medium, 3: .heavy]
     private static let dripFluids: [Int: CervicalFluid] = [0: .dry, 1: .creamy, 2: .eggWhite]
     private static let dripMoods: [(String, Mood)] = [
@@ -282,9 +296,11 @@ enum ImportService {
         "pain.nausea": "nausea", "pain.tenderBreasts": "breast_tenderness", "pain.migraine": "migraine",
         "mood.fatigue": "fatigue",
     ]
+}
 
-    // MARK: - Apple Health
+// MARK: - Apple Health
 
+extension ImportService {
     static func appleHealth(_ records: [HealthRecord]) -> ImportedLog {
         var log = ImportedLog(source: .appleHealth)
         for record in records {

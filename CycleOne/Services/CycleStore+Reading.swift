@@ -15,14 +15,18 @@ extension CycleStore {
         cycles.filter { $0.nextStart != nil }
     }
 
-    var situation: LifeSituation {
-        stages.last { $0.start <= today }?.situation ?? .tracking
+    var currentStage: LifeStageItem? {
+        stages.last { $0.start <= today }
     }
 
-    /// The pregnancy that is going on.
+    var situation: LifeSituation {
+        currentStage?.situation ?? .tracking
+    }
+
+    /// The pregnancy that is going on, once there's a date to count from.
     var pregnancy: PregnancyProgress? {
-        guard situation == .pregnant else { return nil }
-        return stages.last { $0.start <= today }.map { PregnancyProgress(start: $0.start, day: today) }
+        guard let stage = currentStage, stage.situation == .pregnant, stage.isDateKnown else { return nil }
+        return PregnancyProgress(start: stage.start, day: today)
     }
 
     var birthControl: BirthControlPlan? {
@@ -32,16 +36,26 @@ extension CycleStore {
     /// The day an injection was last ticked off with the current plan.
     var lastInjection: CalendarDay? {
         guard let plan = birthControl, plan.method == .injection else { return nil }
-        return entries.values.filter { $0.birthControlDone && $0.day >= plan.start && $0.day <= today }.map(\.day).max()
+        return plan.lastInjection(ticked: entries.values.filter { $0.birthControlDone && $0.day <= today }.map(\.day))
     }
 
-    /// What there is to do on a day. An injection that was just ticked off stays, although it moves the next date.
+    /// What there is to do on a day, including what should have been done shortly before and wasn't.
     func birthControlStep(on day: CalendarDay) -> BirthControlPlan.Step? {
         guard let plan = birthControl else { return nil }
+        func isTicked(_ days: Range<CalendarDay>) -> Bool {
+            entries.values.contains { $0.birthControlDone && days.contains($0.day) }
+        }
+        // An injection that was just ticked off stays, although it moves the next date.
         if plan.method == .injection, entry(on: day).birthControlDone {
             return .injection
         }
-        return plan.step(on: day, lastInjection: lastInjection)
+        if let replaceOn = plan.replaceOn, day > replaceOn, isTicked(replaceOn ..< day) {
+            return nil
+        }
+        if let step = plan.step(on: day, lastInjection: lastInjection) {
+            return step
+        }
+        return plan.recentStep(before: day).flatMap { isTicked($0.day ..< day) ? nil : $0.step }
     }
 
     /// Fertile days are off when the user hides them, and when hormones make a calendar estimate meaningless.
@@ -85,7 +99,7 @@ extension CycleStore {
         if cycle.nextStart != nil {
             return pastOvulations[cycle.start]
         }
-        return forecast.upcoming.first { day < $0.periodStart }?.ovulation ?? forecast.next?.ovulation
+        return forecast.upcoming.first { day <= $0.periodStart }?.ovulation ?? forecast.next?.ovulation
     }
 
     func phase(on day: CalendarDay) -> CyclePhase? {
@@ -128,8 +142,11 @@ extension CycleStore {
     /// A period has started and today has no answer yet, so it's worth asking whether it goes on.
     var isWonderingAboutPeriod: Bool {
         guard let cycle = currentCycle, !cycle.isPeriodOver, !cycle.isPaused else { return false }
+        // With fewer days than usual, some were probably never logged, so it's still worth asking later on.
+        let isShort = cycle.periodLength < statistics.periodLength
+        let latest = isShort ? CycleEngine.longestPeriod : CycleEngine.longestGapInsidePeriod + 1
         return entry(on: today).answeredFlow == nil
-            && (1 ... CycleEngine.longestGapInsidePeriod + 1).contains(today - cycle.periodEnd)
-            && cycle.cycleDay(of: today) <= 10
+            && (1 ... latest).contains(today - cycle.periodEnd)
+            && cycle.cycleDay(of: today) <= CycleEngine.longestPeriod
     }
 }

@@ -113,7 +113,7 @@ final class ImportTests: XCTestCase {
     func testDrip() throws {
         let header = "date,temperature.value,temperature.exclude,temperature.note,bleeding.value,bleeding.exclude,"
             + "mucus.texture,sex.solo,sex.partner,sex.none,pain.cramps,mood.happy,mood.energetic,mood.fatigue,"
-            + "note.value"
+            + "note.value,sex.condom"
         let rows = [
             "2026-04-01,36.45,false,,3,false,,,,,true,,,true,\"Bad, but \"\"fine\"\"\nlater\"",
             "2026-04-02,36.6,true,Late night,2,false,,,true,true,,true,true,,",
@@ -121,6 +121,7 @@ final class ImportTests: XCTestCase {
             "2026-04-04,,,,0,,2,true,,,,,,,",
             "2026-04-05,,,,2,true,0,,,,,,,,",
             "2026-04-06,,,,9,,,,,,,,,,",
+            "2026-04-07,,,,,,,,true,,,,,,,true",
             "never,36.5,,,,,,,,,,,,,",
         ]
         let log = try read("\u{FEFF}" + ([header] + rows).joined(separator: "\r\n") + "\r\n")
@@ -137,14 +138,17 @@ final class ImportTests: XCTestCase {
             ignoresTemperature: true, intimacy: .unprotected, notes: "Late night"
         ))
         XCTAssertEqual(try entry(3), try DayEntry(
-            day: day("2026-04-03"), flow: .light, cervicalFluid: .creamy, intimacy: .protected
+            day: day("2026-04-03"), flow: .light, cervicalFluid: .creamy
         ))
         XCTAssertEqual(try entry(4), try DayEntry(
             day: day("2026-04-04"), flow: .spotting, cervicalFluid: .eggWhite, intimacy: .solo
         ))
         XCTAssertEqual(try entry(5), try DayEntry(day: day("2026-04-05"), flow: .spotting, cervicalFluid: .dry))
         XCTAssertNil(try entry(6))
-        XCTAssertEqual(log.entries.count, 5)
+        XCTAssertEqual(try entry(7), try DayEntry(day: day("2026-04-07"), intimacy: .protected))
+        XCTAssertEqual(log.entries.count, 6)
+        // On the third nothing says whether there was protection, so nothing is claimed.
+        XCTAssertEqual(log.skipped, ["sex: partner": 1])
     }
 
     func testSpreadsheetCells() {

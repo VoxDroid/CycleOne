@@ -39,6 +39,11 @@ enum BirthControlMethod: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Whether one step is followed by another that is already known. The date of the next injection isn't.
+    var hasLaterSteps: Bool {
+        self == .patch || self == .ring
+    }
+
     /// Whether there's something to tick off.
     var hasRoutine: Bool {
         switch self {
@@ -101,7 +106,13 @@ struct BirthControlPlan: Equatable, Identifiable {
         }
     }
 
+    /// The day the next injection is due.
     /// - Parameter lastInjection: The latest day an injection was ticked off, which moves the next one.
+    private func injectionDue(after lastInjection: CalendarDay?) -> CalendarDay {
+        max(lastInjection ?? start, start) + rhythm * 7
+    }
+
+    /// What there is to do on a day. An injection stays on the list until it's done.
     func step(on day: CalendarDay, lastInjection: CalendarDay? = nil) -> Step? {
         guard day >= start else { return nil }
         switch method {
@@ -112,24 +123,43 @@ struct BirthControlPlan: Equatable, Identifiable {
         case .ring:
             return [1: .insertRing, 22: .removeRing][packDay(on: day)]
         case .injection:
-            let anchor = max(lastInjection ?? start, start)
-            return day > anchor && (day - anchor).isMultiple(of: rhythm * 7) ? .injection : nil
+            return day >= injectionDue(after: lastInjection) ? .injection : nil
         case .implant, .hormonalIUD, .copperIUD:
-            return day == replaceOn ? .replace : nil
+            return replaceOn.map { day >= $0 } == true ? .replace : nil
+        }
+    }
+
+    /// How long a patch or ring that wasn't changed stays on the list.
+    private static let daysToCatchUp = 3
+
+    /// The last change of a patch or ring that was due just before this day.
+    func recentStep(before day: CalendarDay) -> (day: CalendarDay, step: Step)? {
+        guard method == .patch || method == .ring else { return nil }
+        // The first day is the one the person entered, so that change has been made.
+        return (1 ... Self.daysToCatchUp).map { day - $0 }.filter { $0 > start }.lazy
+            .compactMap { earlier in step(on: earlier).map { (earlier, $0) } }.first
+    }
+
+    /// Finds the last injection among the days that were ticked off. Ticks can come from another method that was
+    /// used before, so one that is far too early for this rhythm doesn't count.
+    func lastInjection(ticked days: [CalendarDay]) -> CalendarDay? {
+        let soonest = max(rhythm - 4, 4) * 7
+        return days.sorted().reduce(into: CalendarDay?.none) { last, day in
+            if day - (last ?? start) >= soonest { last = day }
         }
     }
 
     /// The next day with something to do, counting `day` itself.
     func nextStep(from day: CalendarDay, lastInjection: CalendarDay? = nil) -> (day: CalendarDay, step: Step)? {
-        if let replaceOn, !method.hasRoutine {
-            return replaceOn >= day ? (replaceOn, .replace) : nil
+        switch method {
+        case .implant, .hormonalIUD, .copperIUD:
+            replaceOn.map { (max(day, $0), .replace) }
+        case .injection:
+            (max(day, injectionDue(after: lastInjection)), .injection)
+        case .pill, .patch, .ring:
+            // No pack has a longer gap between two steps than its own length.
+            (0 ... Self.packLength).lazy.map { day + $0 }
+                .compactMap { candidate in step(on: candidate).map { (candidate, $0) } }.first
         }
-        // The longest gap between two steps is an injection every 13 weeks.
-        for candidate in (0 ... 13 * 7).map({ day + $0 }) {
-            if let step = step(on: candidate, lastInjection: lastInjection) {
-                return (candidate, step)
-            }
-        }
-        return nil
     }
 }

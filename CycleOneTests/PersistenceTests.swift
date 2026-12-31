@@ -174,7 +174,17 @@ final class PersistenceTests: XCTestCase {
         XCTAssertTrue(PersistenceController.keptFolders(beside: URL(fileURLWithPath: "/no/such/place")).isEmpty)
     }
 
+    /// When a file can't go back, the folder holds the only copy and must stay.
+    func testMovingBackNeverThrowsAwayTheOnlyCopy() throws {
+        try Data("log".utf8).write(to: storeURL)
+        let kept = try XCTUnwrap(PersistenceController.moveAside(storeURL))
+        PersistenceController.moveBack(from: kept, to: folder.appendingPathComponent("gone/CycleOne.sqlite"))
+        XCTAssertEqual(PersistenceController.files(in: kept).map(\.lastPathComponent), ["CycleOne.sqlite"])
+    }
+
     func testDefaultStoreKeepsTheNameVersionOneUsed() {
         XCTAssertEqual(PersistenceController.defaultStoreURL.lastPathComponent, "CycleOne.sqlite")
+        // These tests run inside the app, maybe on somebody's phone, so they have a folder of their own.
+        XCTAssertEqual(PersistenceController.defaultStoreURL.deletingLastPathComponent().lastPathComponent, "Testing")
     }
 }

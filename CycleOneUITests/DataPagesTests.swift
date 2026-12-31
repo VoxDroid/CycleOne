@@ -30,7 +30,8 @@ final class DataPagesTests: AppTestCase {
         XCTAssertFalse(element("Backup_Mismatch").exists)
         press("Backup_Make")
         closeShareSheet()
-        XCTAssertFalse(see(element("Backup_Last")).label.contains("None yet"))
+        // Nothing was saved from the share sheet, so there is no backup yet.
+        XCTAssertTrue(see(element("Backup_Last")).label.contains("None yet"))
         press("Backup_Choose")
         closeFilePicker()
     }
@@ -65,6 +66,9 @@ final class DataPagesTests: AppTestCase {
         press("Kept_Share")
         closeShareSheet()
         press("Kept_Delete")
+        see(app.alerts.firstMatch).buttons["Cancel"].tap()
+        press("Kept_Delete")
+        see(app.alerts.firstMatch).buttons["Delete"].tap()
         XCTAssertTrue(element("Kept_Delete").waitForNonExistence(timeout: 5))
     }
 

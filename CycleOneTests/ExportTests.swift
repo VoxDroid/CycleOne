@@ -79,11 +79,15 @@ final class ExportServiceTests: XCTestCase {
         let later = ExportService.calendar(
             from: world.store, includesFertility: false, now: Date(timeIntervalSince1970: 86400)
         )
-        XCTAssertTrue(later.contains("UID:period-1@cycleone\r\nSEQUENCE:1440\r\n"))
+        let mine = world.settings.calendarID
+        XCTAssertTrue(later.contains("UID:period-1-\(mine)@cycleone\r\nSEQUENCE:1440\r\n"))
+        // Two people can share theirs with the same partner.
+        XCTAssertNotEqual(TestWorld().settings.calendarID, mine)
+        XCTAssertEqual(AppSettings(defaults: world.defaults).calendarID, mine)
 
         let full = ExportService.calendar(from: world.store, includesFertility: true, now: now)
         XCTAssertEqual(full.components(separatedBy: "BEGIN:VEVENT").count - 1, 26)
-        XCTAssertTrue(full.contains("UID:fertile-1@cycleone\r\nSEQUENCE:0\r\n"))
+        XCTAssertTrue(full.contains("UID:fertile-1-\(mine)@cycleone\r\nSEQUENCE:0\r\n"))
     }
 
     func testSharedFilesAreCleanedUp() throws {

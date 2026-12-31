@@ -76,7 +76,7 @@ enum ExportService {
             }
             return [
                 "BEGIN:VEVENT",
-                "UID:\(id)@cycleone",
+                "UID:\(id)-\(store.settings.calendarID)@cycleone",
                 "SEQUENCE:\(max(Int(now.timeIntervalSince1970 / 60), 0))",
                 "DTSTAMP:\(stamp)",
                 "DTSTART;VALUE=DATE:\(basic(range.lowerBound))",

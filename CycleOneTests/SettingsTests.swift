@@ -279,4 +279,28 @@ final class ModelTests: XCTestCase {
         }
         XCTAssertTrue(choices.joined().allSatisfy { UIColor($0.tint).cgColor.alpha == 1 })
     }
+
+    func testWhatIsHereWinsOverAnotherApp() {
+        let day = TestWorld.today
+        let mine = DayEntry(day: day, pain: 0, temperature: 36.6, notes: "mine")
+        var theirs = DayEntry(day: day, flow: .light, pain: 5, temperature: 38, ignoresTemperature: true)
+        theirs.notes = String(repeating: "a", count: 490)
+        XCTAssertEqual(mine.filled(from: theirs), DayEntry(
+            day: day, flow: .light, pain: 0, temperature: 36.6, notes: "mine"
+        ))
+        let empty = DayEntry(day: day).filled(from: theirs)
+        XCTAssertEqual(empty.notes, theirs.notes)
+        XCTAssertTrue(empty.ignoresTemperature)
+    }
+
+    func testTheBackupReminderCountsFromItsFirstDay() {
+        let world = TestWorld()
+        XCTAssertNil(world.settings.backupAnchor)
+        world.settings.remindToBackUp(true, from: TestWorld.today - 40)
+        XCTAssertEqual(AppSettings(defaults: world.defaults).backupAnchor, TestWorld.today - 40)
+        world.settings.lastBackup = TestWorld.today - 3
+        XCTAssertEqual(world.settings.backupAnchor, TestWorld.today - 3)
+        world.settings.remindToBackUp(false, from: TestWorld.today)
+        XCTAssertFalse(world.settings.reminders.backup)
+    }
 }

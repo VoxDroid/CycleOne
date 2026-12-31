@@ -48,7 +48,10 @@ enum L10n {
 
     /// "7 hours", "7.5 hours".
     static func hours(_ value: Double) -> String {
-        format("log.sleep_hours", value.formatted(.number.precision(.fractionLength(0 ... 1)).locale(locale)))
+        format(
+            value == 1 ? "log.sleep_hours.one" : "log.sleep_hours",
+            value.formatted(.number.precision(.fractionLength(0 ... 1)).locale(locale))
+        )
     }
 
     /// "Pain: 7 of 10", with the colon the language uses.

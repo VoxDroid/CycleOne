@@ -18,13 +18,22 @@ struct CompareView: View {
     @EnvironmentObject private var store: CycleStore
     /// Newest first. There are always at least two.
     let cycles: [CycleSpan]
-    @State private var first: Int
-    @State private var second: Int
+    @State private var pickedFirst: Int
+    @State private var pickedSecond: Int
+
+    /// Undo can take a cycle away while this page is open.
+    private var first: Int {
+        min(pickedFirst, cycles.count - 1)
+    }
+
+    private var second: Int {
+        min(pickedSecond, cycles.count - 1)
+    }
 
     init(cycles: [CycleSpan]) {
         self.cycles = cycles
-        _first = State(initialValue: 0)
-        _second = State(initialValue: 1)
+        _pickedFirst = State(initialValue: 0)
+        _pickedSecond = State(initialValue: 1)
     }
 
     var body: some View {
@@ -33,8 +42,8 @@ struct CompareView: View {
             VStack(spacing: 24) {
                 Panel {
                     VStack(spacing: 18) {
-                        choice(L10n["compare.first"], $first, longest: longest, id: "Compare_First")
-                        choice(L10n["compare.second"], $second, longest: longest, id: "Compare_Second")
+                        choice(L10n["compare.first"], $pickedFirst, first, longest: longest, id: "Compare_First")
+                        choice(L10n["compare.second"], $pickedSecond, second, longest: longest, id: "Compare_Second")
                     }
                     .padding(16)
                 }
@@ -56,7 +65,9 @@ struct CompareView: View {
         .accessibilityIdentifier("CompareViewRoot")
     }
 
-    private func choice(_ title: String, _ selection: Binding<Int>, longest: Int, id: String) -> some View {
+    private func choice(_ title: String, _ selection: Binding<Int>, _ shown: Int, longest: Int,
+                        id: String) -> some View
+    {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(title)
@@ -71,7 +82,7 @@ struct CompareView: View {
                 .accessibilityLabel(title)
                 .accessibilityIdentifier(id)
             }
-            CycleRibbon(cycle: cycles[selection.wrappedValue], longest: longest)
+            CycleRibbon(cycle: cycles[shown], longest: longest)
         }
     }
 

@@ -36,4 +36,12 @@ final class UnusualLogTests: AppTestCase {
         press("History_\(day(-20 - 37))")
         see(text(containing: "Bleeding between periods"))
     }
+
+    func testANoteCanBePutAway() {
+        open(.insights)
+        scroll(to: element("Note_Hide_long_periods"))
+        element("Note_Hide_long_periods").tap()
+        XCTAssertTrue(element("Note_Hide_long_periods").waitForNonExistence(timeout: 5))
+        see(element("Note_Hide_severe_pain"))
+    }
 }

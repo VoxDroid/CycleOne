@@ -9,9 +9,13 @@ import SwiftUI
 struct BirthControlView: View {
     @EnvironmentObject private var store: CycleStore
     @State private var plan: BirthControlPlan?
+    @State private var isConfirmingStop: Bool
+    @State private var isDenied: Bool
 
     init() {
         _plan = State(initialValue: nil)
+        _isConfirmingStop = State(initialValue: false)
+        _isDenied = State(initialValue: false)
     }
 
     private var shown: BirthControlPlan? {
@@ -21,6 +25,7 @@ struct BirthControlView: View {
     var body: some View {
         Form {
             Group {
+                NotificationNotice(isDenied: isDenied)
                 Section {
                     row(nil)
                     ForEach(BirthControlMethod.allCases) { row($0) }
@@ -35,6 +40,13 @@ struct BirthControlView: View {
             .listRowBackground(Palette.surface)
         }
         .settingsPage("section.birth_control")
+        .watchesNotifications($isDenied)
+        .alert(L10n["birth_control.stop_title"], isPresented: $isConfirmingStop) {
+            Button(L10n["birth_control.stop"], role: .destructive) { store.stopBirthControl() }
+            Button(L10n["common.cancel"], role: .cancel) {}
+        } message: {
+            Text(L10n["birth_control.stop_message"])
+        }
     }
 
     private func row(_ method: BirthControlMethod?) -> some View {
@@ -61,12 +73,12 @@ struct BirthControlView: View {
 
     private func pick(_ method: BirthControlMethod?) {
         guard shown?.method != method else { return }
+        // Back to the saved one, with its own dates.
         plan = nil
-        if let method {
+        if let method, method != store.birthControl?.method {
             plan = BirthControlPlan(method: method, start: store.today)
-        } else {
-            store.stopBirthControl()
         }
+        isConfirmingStop = method == nil && store.birthControl != nil
     }
 
     private func details(of current: BirthControlPlan) -> some View {

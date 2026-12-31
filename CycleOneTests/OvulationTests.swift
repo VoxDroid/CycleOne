@@ -90,7 +90,9 @@ final class OvulationTests: XCTestCase {
 
     func testTestsAtTheWrongTimeAreIgnored() throws {
         XCTAssertEqual(try next(tests(33)).ovulation.basis, .calendar)
-        XCTAssertEqual(try next(tests(57), today: 58).ovulation.basis, .calendar)
+        // Late in a cycle that runs long it can still be the real thing. Long after that it's something else.
+        XCTAssertEqual(try next(tests(57), today: 58).ovulation.basis, .ovulationTest)
+        XCTAssertEqual(try next(tests(61), today: 62).ovulation.basis, .calendar)
     }
 
     func testTemperatureOutranksATestUnlessTheTestComesLater() throws {

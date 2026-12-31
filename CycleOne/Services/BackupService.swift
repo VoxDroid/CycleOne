@@ -19,6 +19,7 @@ struct Backup: Equatable {
     var medications: [MedicationItem] = []
     var doses: [Dose] = []
     var excludedStarts: [CalendarDay] = []
+    var confirmedStarts: [CalendarDay] = []
     var stages: [LifeStageItem] = []
     var birthControl: [BirthControlPlan] = []
     var settings: SettingsSnapshot?
@@ -186,6 +187,7 @@ private struct BackupPayload: Codable {
     struct Stage: Codable {
         var situation: String
         var start: String
+        var isDateKnown: Bool
     }
 
     struct Method: Codable {
@@ -203,6 +205,7 @@ private struct BackupPayload: Codable {
     var medications: [Medication]
     var doses: [Dose]
     var excludedCycles: [String]
+    var confirmedCycles: [String]
     var stages: [Stage]
     var birthControl: [Method]
     var settings: SettingsSnapshot?
@@ -225,7 +228,10 @@ private struct BackupPayload: Codable {
         }
         doses = backup.doses.map { Dose(medication: $0.medication, date: $0.day.isoString) }
         excludedCycles = backup.excludedStarts.map(\.isoString)
-        stages = backup.stages.map { Stage(situation: $0.situation.rawValue, start: $0.start.isoString) }
+        confirmedCycles = backup.confirmedStarts.map(\.isoString)
+        stages = backup.stages.map {
+            Stage(situation: $0.situation.rawValue, start: $0.start.isoString, isDateKnown: $0.isDateKnown)
+        }
         birthControl = backup.birthControl.map {
             Method(
                 method: $0.method.rawValue,
@@ -267,11 +273,12 @@ private struct BackupPayload: Codable {
                 CalendarDay(loggedOn: dose.date).map { Backup.Dose(medication: dose.medication, day: $0) }
             },
             excludedStarts: excludedCycles.compactMap { CalendarDay(loggedOn: $0) },
+            confirmedStarts: confirmedCycles.compactMap { CalendarDay(loggedOn: $0) },
             stages: stages.compactMap { stage in
                 guard let situation = LifeSituation(rawValue: stage.situation),
                       let start = CalendarDay(loggedOn: stage.start)
                 else { return nil }
-                return LifeStageItem(situation: situation, start: start)
+                return LifeStageItem(situation: situation, start: start, isDateKnown: stage.isDateKnown)
             },
             birthControl: birthControl.compactMap(\.plan),
             settings: settings

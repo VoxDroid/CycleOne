@@ -46,7 +46,15 @@
             func removeAllPendingNotificationRequests() {}
         }
 
-        static let isRunning = ProcessInfo.processInfo.arguments.contains(Argument.enabled)
+        /// True for UI tests and for unit tests, which run inside the app.
+        static let isTesting = ProcessInfo.processInfo.arguments.contains(Argument.enabled)
+            || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+
+        static func folder(in parent: URL) -> URL {
+            let folder = parent.appendingPathComponent("Testing", isDirectory: true)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            return folder
+        }
 
         static func prepare(arguments: [String], defaults: UserDefaults, context: NSManagedObjectContext) {
             guard arguments.contains(Argument.enabled), !arguments.contains(Argument.keep) else { return }

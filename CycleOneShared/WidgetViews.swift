@@ -108,7 +108,17 @@ struct CycleWidgetView: View {
             .privacySensitive()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spokenText(today))
-        case .systemMedium:
+        default:
+            homeScreen(ring: ring, today: today)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spokenText(today))
+        }
+    }
+
+    @ViewBuilder
+    private func homeScreen(ring: RingModel, today: WidgetSnapshot.Day) -> some View {
+        let hidesDetails = entry.snapshot.hidesDetails
+        if family == .systemMedium {
             HStack(spacing: 20) {
                 CycleRing(model: ring, markedOffset: today.offset)
                 if !hidesDetails {
@@ -117,9 +127,7 @@ struct CycleWidgetView: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spokenText(today))
-        default:
+        } else {
             ZStack {
                 CycleRing(model: ring, markedOffset: today.offset)
                 if !hidesDetails {
@@ -128,8 +136,6 @@ struct CycleWidgetView: View {
                         .padding(26)
                 }
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spokenText(today))
         }
     }
 

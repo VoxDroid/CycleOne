@@ -31,6 +31,8 @@ struct ReminderPlanner {
     static let limit = 60
     /// How many changes of a patch, ring or injection are planned ahead.
     static let birthControlSteps = 8
+    /// An injection that is due is mentioned on a few days in a row, not every day until it's done.
+    static let injectionSteps = 3
     static let backupInterval = 30
 
     let settings: ReminderSettings
@@ -44,7 +46,7 @@ struct ReminderPlanner {
         medications: [MedicationItem],
         birthControl: BirthControlPlan? = nil,
         lastInjection: CalendarDay? = nil,
-        lastBackup: CalendarDay? = nil,
+        backupAnchor: CalendarDay? = nil,
         now: Date = Date()
     ) -> [PlannedReminder] {
         let clock = Calendar.current.dateComponents([.hour, .minute], from: now)
@@ -56,7 +58,7 @@ struct ReminderPlanner {
         let daily = planner.daily(medications: medications, birthControl: birthControl)
         let dated = planner.cycle(forecast, showsFertility: showsFertility)
             + planner.steps(of: birthControl, lastInjection: lastInjection)
-            + planner.backup(after: lastBackup)
+            + planner.backup(countingFrom: backupAnchor)
         return daily + dated.sorted { ($0.day ?? planner.today) < ($1.day ?? planner.today) }
             .prefix(max(limit - daily.count, 0))
     }
@@ -103,7 +105,7 @@ struct ReminderPlanner {
         guard let plan, plan.isReminderOn, plan.method != .pill else { return [] }
         var result: [PlannedReminder] = []
         var day = today
-        for _ in 0 ..< Self.birthControlSteps {
+        for _ in 0 ..< (plan.method.hasLaterSteps ? Self.birthControlSteps : Self.injectionSteps) {
             guard let next = plan.nextStep(from: day, lastInjection: lastInjection) else { break }
             result += dated("birth-control", next.day, next.step.title, minutes: plan.minutes)
             day = next.day + 1
@@ -111,10 +113,19 @@ struct ReminderPlanner {
         return result
     }
 
-    private func backup(after last: CalendarDay?) -> [PlannedReminder] {
+    /// Once every 30 days, planned a few months ahead for people who don't open the app in between.
+    private func backup(countingFrom anchor: CalendarDay?) -> [PlannedReminder] {
         guard settings.backup else { return [] }
-        let due = max((last ?? today) + Self.backupInterval, today + 1)
-        return dated("backup", due, L10n.string("notifications.backup"), minutes: settings.minutes)
+        let anchor = anchor ?? today
+        let first = max((today - anchor) / Self.backupInterval, 1)
+        return (first ... first + 2).flatMap { month in
+            dated(
+                "backup",
+                anchor + month * Self.backupInterval,
+                L10n.string("notifications.backup"),
+                minutes: settings.minutes
+            )
+        }
     }
 
     /// The ones that come back every day.

@@ -11,7 +11,7 @@ extension UserDefaults {
     /// in daily use changes nothing there.
     static let app: UserDefaults = {
         #if DEBUG
-            if UITestSetup.isRunning { return UserDefaults(suiteName: "ui-testing") ?? .standard }
+            if UITestSetup.isTesting { return UserDefaults(suiteName: "ui-testing") ?? .standard }
         #endif
         return .standard
     }()

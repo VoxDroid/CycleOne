@@ -20,6 +20,9 @@ final class TodayTests: AppTestCase {
             .press(forDuration: 0.05, thenDragTo: ring.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)))
         wait(for: ring, toBe: "value CONTAINS 'Day 8'")
 
+        // The day the dial points at can be opened.
+        press("Dial_OpenDay")
+        see(element("Log_DoneButton")).tap()
         // The button sits in the middle, under the date.
         ring.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.71)).tap()
         wait(for: ring, toBe: "value CONTAINS 'Day 12'")
@@ -138,6 +141,14 @@ final class TodayTests: AppTestCase {
         press("Today_ChangeSituation")
         see(element("Situation_Cancel")).tap()
         press("Today_ChangeSituation")
+        press("Situation_Remove")
+        see(element("CycleDial"))
+    }
+
+    func testAfterAPregnancy() {
+        launch("-ui-testing-situation", "pregnant")
+        see(element("Today_Pregnancy"), timeout: 30)
+        press("Today_ChangeSituation")
         press("Situation_postpartum")
         press("Situation_Save")
         see(element("Today_Paused"))
@@ -179,6 +190,16 @@ final class TodayTests: AppTestCase {
         app.alerts.buttons["Cancel"].tap()
         XCTAssertTrue(isSelected("Mood_happy"), "The screen shows what is really stored")
 
+        open(.settings)
+        press("Settings_Medications")
+        press("Medication_Add")
+        type("Zinc", into: "Medication_Name")
+        press("Medication_Save")
+        see(app.alerts.firstMatch).buttons["Cancel"].tap()
+        XCTAssertTrue(element("Medication_Name").exists, "What was typed is still there")
+        element("Medication_Cancel").tap()
+
+        open(.today)
         press("Today_LogButton")
         see(element("Log_DoneButton"))
         press("Energy_low")

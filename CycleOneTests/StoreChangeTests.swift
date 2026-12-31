@@ -125,14 +125,57 @@ final class StoreChangeTests: XCTestCase {
         XCTAssertEqual(world.store.currentCycle?.isPeriodOver, true)
 
         world = TestWorld()
-        world.logPeriods(startingDaysAgo: [5], length: 2)
-        XCTAssertFalse(isAsking(), "Four days after the last bleeding the period is over")
+        world.logPeriods(startingDaysAgo: [8], length: 5)
+        XCTAssertFalse(isAsking(), "Four days after a period of the usual length it's over")
+        world = TestWorld()
+        world.logPeriods(startingDaysAgo: [7], length: 1)
+        XCTAssertTrue(isAsking(), "One day is short for a period, so the rest was probably not logged")
+        // Days with an answer keep it.
+        world.log(daysAgo: 5) { $0.flow = .spotting }
+        world.store.continuePeriod()
+        XCTAssertEqual(world.store.entry(on: today - 5).flow, .spotting)
+        XCTAssertEqual(world.store.entry(on: today - 4).flow, .medium)
         world = TestWorld()
         world.logPeriods(startingDaysAgo: [11], length: 11)
         XCTAssertFalse(isAsking(), "After ten days it isn't asked again")
         world.store.takeBack()
         world.store.continuePeriod()
         XCTAssertTrue(world.store.entries.isEmpty)
+    }
+
+    // MARK: Taking it back
+
+    func testUndoBringsBackWhatWentAlongWithADay() {
+        world.logPeriods(startingDaysAgo: [66, 38, 10])
+        let iron = MedicationItem(id: UUID(), name: "Iron")
+        world.store.saveMedication(iron)
+        world.store.toggleTaken(iron, on: today - 10)
+        world.store.delete(today - 10)
+        XCTAssertTrue(world.store.medicationsTaken(on: today - 10).isEmpty)
+        world.store.takeBack()
+        XCTAssertEqual(world.store.medicationsTaken(on: today - 10), [iron])
+
+        let middle = world.store.cycles[1]
+        world.store.setExcluded(true, cycle: middle)
+        world.store.confirmLength(of: middle)
+        world.store.setPeriodDays([], in: (0 ..< 5).map { middle.start + $0 })
+        XCTAssertEqual(world.store.cycles.count, 2)
+        world.store.takeBack()
+        XCTAssertEqual(world.store.cycles.map(\.isExcluded), [false, true, false])
+        XCTAssertEqual(world.store.cycles.map(\.isConfirmed), [false, true, false])
+        XCTAssertNil(world.store.undo)
+    }
+
+    /// The log of a day was written in Tokyo, and in Los Angeles it's still the day before.
+    func testFlyingWestKeepsTheDayOfTheLog() {
+        world.logPeriods(startingDaysAgo: [0], length: 1)
+        world.store.refreshToday(today - 1)
+        XCTAssertEqual(world.store.today, today)
+        world.store.refreshToday(today)
+        XCTAssertEqual(world.store.today, today)
+        world.store.refreshToday(today + 1)
+        XCTAssertEqual(world.store.today, today + 1)
+        XCTAssertEqual(world.store.currentCycle?.start, today)
     }
 
     // MARK: What follows a change

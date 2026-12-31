@@ -3,6 +3,8 @@
 # ── Paths ──────────────────────────────────────────────────────────────────
 included:
   - CycleOne
+  - CycleOneShared
+  - CycleOneWidget
   - CycleOneTests
   - CycleOneUITests
 
@@ -23,6 +25,8 @@ opt_in_rules:
 
 # ── Rule configuration ─────────────────────────────────────────────────────
 line_length: 120
+identifier_name:
+  excluded: [to, id]
 cyclomatic_complexity:
   ignores_case_statements: true
 

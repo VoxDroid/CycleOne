@@ -47,6 +47,10 @@ final class CycleStore: ObservableObject {
     /// Fertile days of cycles that have ended, by the day the cycle started.
     private(set) var pastOvulations: [CalendarDay: OvulationEstimate] = [:]
     private var excludedStarts: Set<CalendarDay> = []
+    private var confirmedStarts: Set<CalendarDay> = []
+    /// `false` until the log has been read once. An empty log that nobody read must not reach the widgets, the
+    /// reminders or a backup.
+    private(set) var hasLoaded = false
     private var syncedCycles: [CycleSpan]?
     private var subscriptions = Set<AnyCancellable>()
     private(set) var reminderTask: Task<Void, Never>?
@@ -65,6 +69,7 @@ final class CycleStore: ObservableObject {
         repository = LogRepository(context: context)
         repository.numberLegacyDays()
         reload()
+        refreshToday(today)
 
         // Settings change what is estimated, shown on widgets and scheduled.
         settings.objectWillChange
@@ -84,7 +89,10 @@ final class CycleStore: ObservableObject {
     func reload() {
         do {
             let log = try repository.load()
+            hasLoaded = true
             entries = log.entries
+            // The marks on the cycles may have changed too, and they're read along with the next comparison.
+            syncedCycles = nil
             show(log)
             recalculate()
         } catch {
@@ -103,22 +111,33 @@ final class CycleStore: ObservableObject {
     }
 
     /// Call when the app comes back to the front, since a night may have passed.
+    ///
+    /// After a flight west the phone can be a day behind the log. Until it has caught up, today is the day that
+    /// was logged last, because a period can't start tomorrow.
     func refreshToday(_ day: CalendarDay = .today) {
-        guard day != today else { return }
-        today = day
+        let isBehind = entries.keys.max() == day + 1
+        guard today != (isBehind ? day + 1 : day) else { return }
+        today = isBehind ? day + 1 : day
         recalculate()
     }
 
     /// Works everything out again from what is in memory.
     func recalculate() {
+        guard hasLoaded else { return }
         let observations = entries.values.map(\.observation)
         let pauses = LifeStageItem.pauses(in: stages)
         let fresh = CycleEngine.cycles(from: observations, pauses: pauses)
         if fresh != syncedCycles, repository.syncCycles(fresh) {
             syncedCycles = fresh
-            excludedStarts = (try? repository.excludedStarts()).map(Set.init) ?? excludedStarts
+            excludedStarts = (try? repository.starts(marked: \.isExcluded)) ?? excludedStarts
+            confirmedStarts = (try? repository.starts(marked: \.isConfirmed)) ?? confirmedStarts
         }
-        cycles = CycleEngine.cycles(from: observations, excluding: excludedStarts, pauses: pauses)
+        cycles = CycleEngine.cycles(
+            from: observations,
+            excluding: excludedStarts,
+            confirmed: confirmedStarts,
+            pauses: pauses
+        )
         statistics = CycleEngine.statistics(
             for: cycles,
             defaults: settings.cycleDefaults,
@@ -157,7 +176,7 @@ final class CycleStore: ObservableObject {
             medications: medications,
             birthControl: birthControl,
             lastInjection: lastInjection,
-            lastBackup: settings.lastBackup
+            backupAnchor: settings.backupAnchor
         )
         // Wait for the older plan to stop, so it can't add a reminder after the newer one has cleared the list.
         let older = reminderTask
@@ -185,17 +204,23 @@ final class CycleStore: ObservableObject {
     }
 
     func write(_ changed: [DayEntry]) -> Bool {
-        let before = changed.map { entry(on: $0.day) }
-        guard repository.saveDays(changed) else {
+        let step = undoStep(for: changed.map(\.day))
+        guard isReady, repository.saveDays(changed) else {
             trouble = Trouble(messageKey: "common.save_failed") { [weak self] in _ = self?.write(changed) }
             return false
         }
         for entry in changed {
             entries[entry.day] = entry.isEmpty ? nil : entry
         }
-        undo = UndoStep(before: before)
+        undo = step
         recalculate()
         return true
+    }
+
+    /// Whether there is a log to write to. Without one, a change could replace a day nobody has seen.
+    private var isReady: Bool {
+        if !hasLoaded { reload() }
+        return hasLoaded
     }
 
     func tryAgain() {
@@ -209,14 +234,14 @@ final class CycleStore: ObservableObject {
     }
 
     func delete(_ day: CalendarDay) {
-        let before = entry(on: day)
-        guard repository.deleteDay(day) else {
+        let step = undoStep(for: [day], doses: doses[day] ?? [])
+        guard isReady, repository.deleteDay(day) else {
             trouble = Trouble(messageKey: "common.save_failed") { [weak self] in self?.delete(day) }
             return
         }
         entries[day] = nil
         doses[day] = nil
-        undo = UndoStep(before: [before])
+        undo = step
         recalculate()
     }
 
@@ -237,29 +262,39 @@ final class CycleStore: ObservableObject {
         return changed.isEmpty || write(changed)
     }
 
-    /// "Still going": fills the days since the last bleeding, today included.
-    func continuePeriod() {
-        guard let cycle = currentCycle else { return }
-        let days = (1 ... max(today - cycle.periodEnd, 1)).map { cycle.periodEnd + $0 }
-        setPeriodDays(Set(days), in: days)
-    }
-
-    /// "It's over": the last bleeding day logged was the last one.
-    func endPeriod() {
-        change(today) { $0.answeredFlow = FlowLevel.none }
-    }
-
     // MARK: - Undo
 
-    /// The days as they were before a change.
+    /// The days as they were before a change, with what goes along when a day or a cycle disappears.
     struct UndoStep: Equatable, Identifiable {
         let id = UUID()
         let before: [DayEntry]
+        /// What was ticked off on a day that was deleted.
+        var doses: Set<UUID> = []
+        var excluded: Set<CalendarDay> = []
+        var confirmed: Set<CalendarDay> = []
+    }
+
+    private func undoStep(for days: [CalendarDay], doses: Set<UUID> = []) -> UndoStep {
+        UndoStep(
+            before: days.map { entry(on: $0) },
+            doses: doses,
+            excluded: excludedStarts,
+            confirmed: confirmedStarts
+        )
     }
 
     func takeBack() {
         guard let step = undo, write(step.before) else { return }
         undo = nil
+        if let day = step.before.first?.day, !step.doses.isEmpty {
+            persist { $0.restoreDoses(step.doses, on: day) }
+        }
+        for cycle in cycles where step.excluded.contains(cycle.start) && !cycle.isExcluded {
+            setExcluded(true, cycle: cycle)
+        }
+        for cycle in cycles where step.confirmed.contains(cycle.start) && !cycle.isConfirmed {
+            confirmLength(of: cycle)
+        }
     }
 
     func forgetUndo() {
@@ -269,32 +304,16 @@ final class CycleStore: ObservableObject {
     // MARK: - Writing everything else
 
     /// Saves something that isn't a day and reads the log again.
+    /// - Parameter retry: What "Try again" does, for changes with more to them than the saving.
     @discardableResult
-    func persist(_ work: @escaping (LogRepository) -> Bool) -> Bool {
-        let isSaved = work(repository)
+    func persist(_ work: @escaping (LogRepository) -> Bool, orTry retry: (() -> Void)? = nil) -> Bool {
+        let isSaved = isReady && work(repository)
         if isSaved {
             reload()
         } else {
-            trouble = Trouble(messageKey: "common.save_failed") { [weak self] in _ = self?.persist(work) }
+            let again: () -> Void = { [weak self] in _ = self?.persist(work) }
+            trouble = Trouble(messageKey: "common.save_failed", retry: retry ?? again)
         }
         return isSaved
-    }
-
-    func setExcluded(_ isExcluded: Bool, cycle: CycleSpan) {
-        if persist({ $0.setExcluded(isExcluded, cycleStarting: cycle.start) }) {
-            excludedStarts = excludedStarts.subtracting([cycle.start]).union(isExcluded ? [cycle.start] : [])
-            recalculate()
-        }
-    }
-
-    @discardableResult
-    func addSymptom(named name: String, category: SymptomCategory) -> SymptomType? {
-        let symptom = repository.addSymptom(named: name, category: category)
-        reload()
-        return symptom
-    }
-
-    func removeSymptom(id: String) {
-        persist { $0.archiveSymptom(id: id) }
     }
 }

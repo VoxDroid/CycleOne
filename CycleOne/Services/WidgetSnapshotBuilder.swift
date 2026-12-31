@@ -13,10 +13,10 @@ enum WidgetSnapshotBuilder {
         var snapshot = WidgetSnapshot()
         snapshot.hidesDetails = store.settings.hidesWidgetDetails
         snapshot.ringLabel = L10n.string("widget.ring_label")
-        snapshot.placeholder = L10n.string("widget.placeholder")
-        if store.situation.pausesEstimates {
-            snapshot.placeholder = snapshot.hidesDetails ? "CycleOne" : store.situation.title
-        }
+        snapshot.placeholder = store.situation.pausesEstimates
+            ? store.situation.title
+            : L10n.string("widget.placeholder")
+        if snapshot.hidesDetails { snapshot.placeholder = "CycleOne" }
         guard let cycle = store.currentCycle, let ring = CycleSummary.ring(for: store) else { return snapshot }
 
         snapshot.ring = ring

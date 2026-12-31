@@ -14,10 +14,11 @@ struct WelcomeView: View {
         case fertility
     }
 
-    /// Ways to start with a log that already exists.
+    /// Pages from Settings that open on top. The first two bring in a log that already exists.
     enum Source: String, Identifiable {
         case backup
         case otherApp
+        case birthControl
 
         var id: String {
             rawValue
@@ -44,7 +45,9 @@ struct WelcomeView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if step != .hello { progress }
+            if step != .hello {
+                WelcomeProgress(steps: Self.steps(for: situation), step: step, back: back)
+            }
             ScrollView {
                 Group {
                     switch step {
@@ -66,7 +69,11 @@ struct WelcomeView: View {
         .sheet(item: $source, onDismiss: finishIfFilled) { source in
             NavigationStack {
                 Group {
-                    if source == .backup { BackupView() } else { ImportView() }
+                    switch source {
+                    case .backup: BackupView()
+                    case .otherApp: ImportView()
+                    case .birthControl: BirthControlView()
+                    }
                 }
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
@@ -91,28 +98,6 @@ struct WelcomeView: View {
 
     private var isLastStep: Bool {
         Self.steps(for: situation).last == step
-    }
-
-    private var progress: some View {
-        let steps = Self.steps(for: situation).dropFirst()
-        return HStack(spacing: 6) {
-            Button(action: back) {
-                Image(systemName: "chevron.left")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel(L10n["common.back"])
-            .accessibilityIdentifier("Welcome_Back")
-            Spacer()
-            ForEach(Array(steps), id: \.self) { item in
-                Capsule()
-                    .fill(item.rawValue <= step.rawValue ? Palette.period : Palette.hairline)
-                    .frame(width: 28, height: 5)
-            }
-            Spacer()
-            Color.clear.frame(width: 44, height: 44)
-        }
-        .padding(.horizontal, 12)
     }
 
     private var hello: some View {
@@ -193,6 +178,18 @@ struct WelcomeView: View {
                 Toggle(L10n["settings.fertility"], isOn: $settings.showsFertility)
                     .padding(16)
                     .accessibilityIdentifier("Welcome_Fertility")
+                RowDivider()
+                Button { source = .birthControl } label: {
+                    LabeledContent(
+                        L10n["section.birth_control"],
+                        value: store.birthControl?.method.title ?? L10n["birth_control.none"]
+                    )
+                    .padding(16)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Palette.ink)
+                .accessibilityIdentifier("Welcome_BirthControl")
             }
             Text(L10n["welcome.not_contraception"])
                 .font(.callout.weight(.semibold))
@@ -206,6 +203,8 @@ struct WelcomeView: View {
         VStack(spacing: 10) {
             Button(L10n[isLastStep ? "welcome.start" : "common.continue"], action: advance)
                 .buttonStyle(FilledButtonStyle())
+                .disabled(step == .lastPeriod && firstDay == nil)
+                .opacity(step == .lastPeriod && firstDay == nil ? 0.4 : 1)
                 .accessibilityIdentifier("Welcome_Next")
             if step == .lastPeriod {
                 Button(L10n["welcome.skip"]) {
@@ -270,9 +269,15 @@ struct WelcomeView: View {
     }
 
     private func finish() {
-        store.setPeriodDays(Set(periodDays), in: periodDays)
+        // When the days can't be saved, the questions stay open, so the answers aren't lost.
+        guard store.setPeriodDays(Set(periodDays), in: periodDays) else { return }
         if situation != .tracking {
-            store.setSituation(situation, from: situation == .pregnant ? firstDay ?? store.today : store.today)
+            let isPregnant = situation == .pregnant
+            store.setSituation(
+                situation,
+                from: isPregnant ? firstDay ?? store.today : store.today,
+                isDateKnown: !isPregnant || firstDay != nil
+            )
         }
         if situation == .conceiving { settings.visibleSections.formUnion(LogSection.fertilitySigns) }
         store.forgetUndo()
@@ -282,6 +287,34 @@ struct WelcomeView: View {
     /// After a backup or an import there's nothing left to ask.
     private func finishIfFilled() {
         if !store.entries.isEmpty { settings.hasSeenOnboarding = true }
+    }
+}
+
+/// The way back, and how many questions are left.
+private struct WelcomeProgress: View {
+    let steps: [WelcomeView.Step]
+    let step: WelcomeView.Step
+    let back: () -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Button(action: back) {
+                Image(systemName: "chevron.left")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(L10n["common.back"])
+            .accessibilityIdentifier("Welcome_Back")
+            Spacer()
+            ForEach(steps.dropFirst(), id: \.self) { item in
+                Capsule()
+                    .fill(item.rawValue <= step.rawValue ? Palette.period : Palette.hairline)
+                    .frame(width: 28, height: 5)
+            }
+            Spacer()
+            Color.clear.frame(width: 44, height: 44)
+        }
+        .padding(.horizontal, 12)
     }
 }
 

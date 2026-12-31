@@ -47,6 +47,8 @@ struct LifeStageItem: Equatable, Identifiable {
     var id = UUID()
     let situation: LifeSituation
     let start: CalendarDay
+    /// `false` for a pregnancy that was entered without its first day, so there are no weeks to count.
+    var isDateKnown = true
 
     /// The stretches without estimates. The one that still goes on runs to the end of time.
     static func pauses(in stages: [LifeStageItem]) -> [ClosedRange<CalendarDay>] {

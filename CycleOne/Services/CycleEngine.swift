@@ -19,6 +19,8 @@ nonisolated enum CycleEngine {
     static let cyclesInAverage = 6
     /// A cycle this many times the usual length is most often a period nobody logged.
     static let missedPeriodFactor = 1.75
+    /// Bleeding for longer than this is looked at as something else than one period.
+    static let longestPeriod = 10
     /// Ovulation isn't placed before this day of a cycle.
     static let earliestOvulationDay = 8
 
@@ -37,14 +39,14 @@ nonisolated enum CycleEngine {
     static func cycles(
         from observations: [DayObservation],
         excluding excludedStarts: Set<CalendarDay> = [],
+        confirmed confirmedStarts: Set<CalendarDay> = [],
         pauses: [ClosedRange<CalendarDay>] = []
     ) -> [CycleSpan] {
         let episodes = episodes(in: observations)
         var periods: [Episode] = []
         var between: [Int: [CalendarDay]] = [:]
         for (index, episode) in episodes.enumerated() {
-            let following = index + 1 < episodes.count ? episodes[index + 1] : nil
-            if startsCycle(episode, after: periods.last?.days[0], before: following) {
+            if startsCycle(episode, after: periods.last?.days[0], before: episodes[(index + 1)...]) {
                 periods.append(episode)
             } else {
                 between[periods.count - 1, default: []] += episode.days
@@ -68,10 +70,22 @@ nonisolated enum CycleEngine {
                 bleedingBetweenPeriods: ((between[index] ?? []) + spots).sorted(),
                 isPeriodOver: noFlow.contains { $0 > end && $0 <= end + longestGapInsidePeriod + 1 },
                 isExcluded: excludedStarts.contains(start),
-                isPaused: pauses
-                    .contains { $0.upperBound >= start && (last.map(\.number) ?? .max) >= $0.lowerBound.number }
+                isPaused: pauses.contains { isPause($0, inCycleFrom: start, to: last) },
+                isConfirmed: confirmedStarts.contains(start)
             )
         }
+    }
+
+    /// A pause that ends while a period is already going on leaves the cycle that starts there alone.
+    /// People often say that their period is back a few days after it came.
+    private static func isPause(
+        _ pause: ClosedRange<CalendarDay>,
+        inCycleFrom start: CalendarDay,
+        to last: CalendarDay?
+    ) -> Bool {
+        let overlaps = pause.upperBound >= start && (last.map(\.number) ?? .max) >= pause.lowerBound.number
+        let endsRightAway = pause.lowerBound < start && pause.upperBound < start + longestPeriod
+        return overlaps && !endsRightAway
     }
 
     private static func episodes(in observations: [DayObservation]) -> [Episode] {
@@ -90,9 +104,17 @@ nonisolated enum CycleEngine {
         return episodes
     }
 
-    private static func startsCycle(_ episode: Episode, after previous: CalendarDay?, before next: Episode?) -> Bool {
-        // A thin bleed right before a real period is a sign of that period, not one of its own.
-        if episode.isThin, let next, !next.isThin, next.days[0] - episode.days[0] < shortestCycle {
+    private static func startsCycle(
+        _ episode: Episode,
+        after previous: CalendarDay?,
+        before later: ArraySlice<Episode>
+    ) -> Bool {
+        // A day or two of bleeding shortly before a fuller period is a sign of that one, not a period of its own.
+        let isEarlySign = episode.days.count <= 2 && later.contains { next in
+            next.days[0] - episode.days[0] < shortestCycle
+                && (next.days.count > 2 || (next.hasHeavyDay && !episode.hasHeavyDay))
+        }
+        if isEarlySign {
             return false
         }
         guard let previous else { return true }
@@ -109,8 +131,10 @@ nonisolated enum CycleEngine {
         minimumSpread: Int = 0
     ) -> CycleStatistics {
         let counted = cycles.filter(\.counts)
-        let recent = Array(counted.compactMap(\.length).suffix(cyclesInAverage))
-        let missed = Set(likelyMissedPeriods(in: recent))
+        let finished = counted.filter { $0.nextStart != nil }.suffix(cyclesInAverage)
+        let recent = finished.compactMap(\.length)
+        let confirmed = finished.map(\.isConfirmed)
+        let missed = Set(likelyMissedPeriods(in: recent).filter { !confirmed[$0] })
         let used = recent.indices.filter { !missed.contains($0) }.map { recent[$0] }
 
         var result = CycleStatistics()
@@ -122,7 +146,7 @@ nonisolated enum CycleEngine {
 
         // The current period may still be running, so it counts only once the cycle has moved on.
         // The median, so that one long bleed doesn't change what's usual.
-        let periods = counted.filter { $0.nextStart != nil }.suffix(cyclesInAverage).map(\.periodLength)
+        let periods = finished.map(\.periodLength)
         result.periodLength = periods.isEmpty ? defaults.periodLength : Int(median(of: periods).rounded())
         result.spread = max(spread(of: used), minimumSpread)
         return result
@@ -177,7 +201,9 @@ nonisolated enum CycleEngine {
         else { return CycleForecast() }
 
         let byCalendar = current.start + statistics.cycleLength
-        let ovulation = ovulationEvidence(in: current, observations: observations, until: byCalendar)
+        // Someone who ovulates late has a positive test around the day the period was due.
+        let latest = byCalendar + statistics.spread
+        let ovulation = ovulationEvidence(in: current, observations: observations, until: latest)
             ?? calendarOvulation(
                 before: byCalendar,
                 cycleStart: current.start,

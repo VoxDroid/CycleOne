@@ -20,6 +20,8 @@ final class PrivacyShield {
             let window = UIWindow(windowScene: scene)
             window.windowLevel = .alert + 1
             window.rootViewController = host
+            // The app's own screens are in another window, so VoiceOver has to be kept to this one.
+            window.accessibilityViewIsModal = true
             self.window = window
         }
         window?.overrideUserInterfaceStyle = style

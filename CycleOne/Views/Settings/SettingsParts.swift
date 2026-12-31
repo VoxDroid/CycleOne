@@ -9,6 +9,8 @@ extension View {
     /// The look shared by every page under Settings.
     func settingsPage(_ titleKey: String) -> some View {
         scrollContentBackground(.hidden)
+            // The gray iOS uses for values is too light on paper.
+            .foregroundStyle(.primary, Palette.inkSoft)
             .paperBackground()
             .navigationTitle(L10n[titleKey])
             .navigationBarTitleDisplayMode(.inline)
@@ -69,7 +71,7 @@ struct ShareFileButton: View {
             RowLabel(title: title, icon: icon, tint: Palette.period)
         }
         .accessibilityIdentifier(id)
-        .sheet(item: $file, onDismiss: { TemporaryFiles.clear() }, content: { ShareSheet(items: $0.urls) })
+        .sheet(item: $file, onDismiss: { TemporaryFiles.clear() }, content: { ShareSheet(items: $0.urls) { _ in } })
         .saveFailedAlert($hasFailed) { file = (try? make()).map { SharedFile(urls: [$0]) } }
     }
 }
@@ -84,9 +86,13 @@ struct SharedFile: Identifiable {
 
 struct ShareSheet: UIViewControllerRepresentable {
     let items: [URL]
+    /// Called with `true` once the files have really gone somewhere, and with `false` when nothing came of it.
+    var onEnd: (Bool) -> Void
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
+        let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        controller.completionWithItemsHandler = { [onEnd] _, isCompleted, _, _ in onEnd(isCompleted) }
+        return controller
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}

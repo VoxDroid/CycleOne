@@ -7,6 +7,7 @@ import SwiftUI
 
 struct InsightsView: View {
     @EnvironmentObject private var store: CycleStore
+    @EnvironmentObject private var settings: AppSettings
 
     var body: some View {
         NavigationStack {
@@ -63,11 +64,18 @@ struct InsightsView: View {
             statistics: store.statistics,
             entries: store.entries,
             today: store.today,
-            situation: store.situation
+            situation: store.situation,
+            usesHormones: store.birthControl?.method.isHormonal == true
         )
+        .filter { !settings.hiddenNotes.contains(hiddenID(of: $0)) }
         if !notes.isEmpty {
-            HealthNotesPanel(notes: notes)
+            HealthNotesPanel(notes: notes) { settings.hiddenNotes.insert(hiddenID(of: $0)) }
         }
+    }
+
+    /// With the running cycle in it, so a note that is still true comes back with the next one.
+    private func hiddenID(of note: HealthNote) -> String {
+        "\(note.id) \(store.currentCycle?.start.isoString ?? "")"
     }
 
     private var links: some View {
@@ -240,6 +248,7 @@ struct AverageSummary: View {
 
 struct HealthNotesPanel: View {
     let notes: [HealthNote]
+    let hide: (HealthNote) -> Void
 
     var body: some View {
         Panel(L10n["note.title"]) {
@@ -248,10 +257,12 @@ struct HealthNotesPanel: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(note.text)
                             .foregroundStyle(Palette.ink)
-                        Link(note.source, destination: note.link)
-                            .font(.footnote.weight(.semibold))
-                            .underline()
-                            .frame(minHeight: 30)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 20) { actions(for: note) }
+                            VStack(alignment: .leading, spacing: 0) { actions(for: note) }
+                        }
+                        .font(.footnote.weight(.semibold))
+                        .underline()
                     }
                 }
                 Text(L10n["note.footer"])
@@ -261,5 +272,14 @@ struct HealthNotesPanel: View {
             .padding(16)
         }
         .accessibilityIdentifier("Insights_HealthNotes")
+    }
+
+    @ViewBuilder
+    private func actions(for note: HealthNote) -> some View {
+        Link(note.source, destination: note.link)
+            .frame(minHeight: 44)
+        Button(L10n["note.hide"]) { hide(note) }
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("Note_Hide_\(note.id)")
     }
 }

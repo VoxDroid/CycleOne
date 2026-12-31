@@ -96,7 +96,6 @@
 "phase.luteal" = "황체기";
 "phase.period.about" = "자궁 내막이 떨어져 나오는 시기입니다. 처음 며칠은 생리통과 피로가 흔하고, 대개 점점 나아집니다.";
 "phase.follicular.about" = "난자가 자라고 에스트로겐이 늘어나는 시기입니다. 길이가 가장 많이 달라지는 구간이라 주기가 매번 같지 않습니다.";
-"phase.ovulation.about" = "이 무렵 배란이 일어날 가능성이 큽니다. 맑고 잘 늘어나는 점액이나 한쪽 아랫배의 뻐근함을 느끼기도 합니다.";
 "phase.luteal.about" = "배란 뒤 프로게스테론이 늘었다가 임신이 아니면 줄어듭니다. 끝 무렵에 복부 팽만, 유방 통증, 기분 변화가 자주 나타납니다.";
 
 "today.day" = "주기일";
@@ -209,7 +208,6 @@
 "report.average_cycle" = "평균 주기";
 "report.cycle_range" = "최단·최장 주기";
 "report.range_format" = "%d일, %d일";
-"report.average_period" = "평균 생리 기간";
 "report.last_period" = "마지막 생리 시작일";
 "report.worst_pain" = "가장 심한 통증";
 "report.cycles" = "주기";
@@ -266,7 +264,6 @@
 "settings.cycle_length" = "주기 길이";
 "settings.period_length" = "생리 기간";
 "settings.luteal_length" = "배란부터 생리까지";
-"settings.luteal_help" = "보통 14일로 봅니다. 60만 주기를 조사한 연구에서는 평균 12.4일, 대부분 7~17일이었습니다.";
 "settings.sections_help" = "꺼도 이미 기록한 내용은 남아 있습니다.";
 "settings.temperature_unit" = "체온 단위";
 "settings.symptom_group" = "그룹";
@@ -374,9 +371,7 @@
 
 "sources.title" = "의학 자료 출처";
 "sources.intro" = "추정과 안내에 쓰인 수치의 출처입니다. CycleOne은 이들과 관련이 없습니다.";
-"sources.bull" = "612,613주기: 평균 29.3일, 배란은 다음 생리 약 12.4일 전.";
 "sources.wilcox" = "가임기는 배란 전 5일과 당일을 합한 6일입니다. 주기가 규칙적이어도 시기는 많이 달라집니다.";
-"sources.figo" = "성인의 일반적인 범위: 생리 간격 24~38일, 출혈 8일까지, 가장 짧은 주기와 긴 주기의 차이 약 9일까지.";
 "sources.nichd" = "21일 미만이나 35일 초과 주기, 생리 사이 출혈, 석 달 동안 생리가 없는 경우.";
 "sources.lh" = "배란 테스트가 양성이면 24~36시간 안에 배란할 가능성이 큽니다.";
 "sources.mayo" = "배란 뒤에는 기초 체온이 조금(보통 0.3 °C 미만) 오르고 사흘 이상 유지됩니다.";
@@ -414,7 +409,6 @@
 "today.mood" = "오늘 기분은 어때요?";
 "today.also_logged" = "오늘 남긴 다른 기록";
 "today.coming_up_conceiving" = "임신 가능성이 높은 날";
-"today.was_expected" = "%@ 무렵";
 
 "log.more" = "더 기록하기";
 "log.previous_day" = "전날";
@@ -445,7 +439,6 @@
 "situation.conceiving.about" = "가임기를 먼저 보여 줍니다.";
 "situation.pregnant" = "임신 중";
 "situation.pregnant.about" = "임신 주수를 셉니다. 생리 추정은 멈춥니다.";
-"situation.postpartum" = "출산 후";
 "situation.postpartum.about" = "생리가 돌아올 때까지 추정을 쉽니다.";
 "situation.perimenopause" = "폐경 이행기";
 "situation.perimenopause.about" = "주기가 들쭉날쭉하므로 예상 범위를 넓힙니다.";
@@ -571,7 +564,6 @@
 "backup.remind" = "한 달에 한 번 알림";
 "backup.open" = "백업 열기";
 "backup.restore" = "백업을 우선해 복원";
-"backup.restore_missing" = "여기 없는 날만 복원";
 "backup.restore_help" = "바뀌기 전에 백업 내용을 먼저 보여 줍니다.";
 "backup.contains" = "백업에 %d일이 있습니다.";
 "backup.contains.one" = "백업에 1일이 있습니다.";
@@ -611,3 +603,40 @@
 "sources.postpartum" = "출산 후에는 생리가 돌아오기까지 몇 달이 걸릴 수 있고 처음에는 불규칙할 수 있습니다. 배란이 첫 생리보다 먼저 돌아올 수 있습니다.";
 "sources.perimenopause" = "폐경 이행기 초기에는 연이은 주기의 길이가 7일 이상 차이 나는 경우가 많습니다.";
 "sources.methods" = "복합 피임약, 패치, 링은 보통 21일 사용하고 7일 쉽니다. 사용 중인 제품의 설명서를 우선하세요.";
+
+"today.was_expected" = "예정일 %@";
+"today.open_day" = "%@ 열기";
+
+"phase.ovulation.about" = "이 무렵 배란이 일어날 수 있습니다. 맑고 잘 늘어나는 점액이나 한쪽 아랫배의 뻐근함을 느끼기도 합니다.";
+
+"settings.luteal_help" = "보통 14일로 봅니다. 60만 주기를 조사한 연구를 같은 방식으로 세면 평균 약 13일, 대부분 8~18일이었습니다.";
+
+"sources.bull" = "배란이 있었던 612,613주기: 평균 29.3일, 배란일과 다음 생리 사이는 평균 12.4일.";
+"sources.figo" = "성인의 일반적인 범위: 생리 간격 24~38일, 가장 짧은 주기와 긴 주기의 차이는 나이에 따라 7~9일까지. 앱은 9일을 씁니다.";
+
+"situation.postpartum" = "출산 또는 유산 후";
+"situation.remove" = "'%@' 취소";
+"situation.remove_help" = "잘못 골랐을 때 쓰세요. 고르지 않은 것으로 되돌리고, 기록한 생리로 추정을 이어 갑니다.";
+
+"pregnancy.due_date" = "출산 예정일(알고 있다면)";
+"pregnancy.add_date" = "날짜 입력";
+
+"birth_control.stop_title" = "기록을 그만할까요?";
+"birth_control.stop" = "그만하기";
+"birth_control.stop_message" = "알림은 오늘 끝납니다. 체크한 날은 기록에 남습니다.";
+
+"backup.other_situation" = "현재 상황이나 피임 방법도 이 휴대폰과 다릅니다.";
+"backup.restore_missing" = "여기 없는 내용만 복원";
+
+"recovery.delete_title" = "이 이전 파일을 삭제할까요?";
+"recovery.delete_message" = "이전 기록이 이 파일에만 남아 있을 수 있습니다.";
+
+"log.usual_symptoms" = "자주 기록하는 것";
+
+"history.really_long" = "정말 긴 주기였어요";
+"history.not_a_period" = "이건 생리가 아니었어요";
+"history.not_a_period_help" = "출혈한 날은 '소량 출혈'로 바뀌고 이전 주기가 이어집니다.";
+
+"note.hide" = "다음 주기까지 숨기기";
+
+"report.average_period" = "평소 생리 기간";

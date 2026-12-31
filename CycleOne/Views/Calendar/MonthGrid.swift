@@ -274,6 +274,7 @@ struct DayCell: View {
 
 /// Month name with arrows on both sides.
 struct MonthHeader: View {
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Binding var month: CalendarMonth
     /// No later month can be reached.
     var last: CalendarMonth?
@@ -298,7 +299,7 @@ struct MonthHeader: View {
 
     private func arrow(_ icon: String, _ label: String, id: String, by step: Int) -> some View {
         Button {
-            withAnimation(.snappy) { month = month.adding(step) }
+            withAnimation(reducesMotion ? nil : .snappy) { month = month.adding(step) }
         } label: {
             Image(systemName: icon)
                 .font(.body.weight(.semibold))

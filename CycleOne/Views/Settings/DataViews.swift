@@ -83,12 +83,20 @@ final class BackupModel: ObservableObject {
         password.count >= BackupService.minimumPasswordLength && password == repeated
     }
 
+    /// A file that nobody saved is no backup, so the date moves only once it has gone somewhere.
+    func finish(isSaved: Bool, in store: CycleStore) {
+        if isSaved { store.settings.lastBackup = store.today }
+    }
+
     func makeBackup(of store: CycleStore) async {
+        guard store.hasLoaded else {
+            message = L10n["common.load_failed"]
+            return
+        }
         isWorking = true
         do {
             let url = try await BackupService.write(store.makeBackup(), password: password, today: store.today)
             shared = SharedFile(urls: [url])
-            store.settings.lastBackup = store.today
             (password, repeated) = ("", "")
         } catch {
             message = L10n["common.save_failed"]
@@ -102,8 +110,12 @@ final class BackupModel: ObservableObject {
         opened = nil
         guard case let .success(url) = result else { return }
         let hasAccess = url.startAccessingSecurityScopedResource()
-        pickedFile = try? Data(contentsOf: url)
+        // Looked at before reading, because someone's holiday video would fill the memory.
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        let isPlausible = size > 0 && size <= BackupService.largestFile
+        pickedFile = isPlausible ? try? Data(contentsOf: url) : nil
         pickedName = url.lastPathComponent
+        if pickedFile == nil { message = BackupError.notABackup.message }
         if hasAccess { url.stopAccessingSecurityScopedResource() }
     }
 
@@ -124,6 +136,8 @@ final class BackupModel: ObservableObject {
         if store.restore(backup, keepsMine: keepsMine) {
             message = L10n.counted("backup.restored", backup.entries.count)
             (opened, pickedFile) = (nil, nil)
+            // On a new phone nobody has been asked yet, and the reminders that came along would stay silent.
+            if store.hasReminders { Task { _ = await store.requestNotificationPermission() } }
         } else {
             store.dropTrouble()
             message = L10n["common.save_failed"]
@@ -135,6 +149,7 @@ final class BackupModel: ObservableObject {
         return L10n.paragraph([
             L10n.counted("backup.contains", backup.entries.count),
             different == 0 ? "" : L10n.counted("backup.differs", different),
+            store.replacesSituation(with: backup) ? L10n["backup.other_situation"] : "",
         ].filter { !$0.isEmpty })
     }
 }
@@ -143,31 +158,48 @@ struct BackupView: View {
     @EnvironmentObject private var store: CycleStore
     @EnvironmentObject private var settings: AppSettings
     @StateObject private var model: BackupModel
-    @State private var isPickingFile = false
+    @State private var isPickingFile: Bool
+    @State private var isDenied: Bool
 
     init(model: BackupModel = BackupModel()) {
         _model = StateObject(wrappedValue: model)
+        _isDenied = State(initialValue: false)
         _isPickingFile = State(initialValue: false)
     }
 
     var body: some View {
         Form {
             Group {
+                NotificationNotice(isDenied: isDenied)
                 make
                 restore
             }
             .listRowBackground(Palette.surface)
         }
         .settingsPage("backup.title")
+        .watchesNotifications($isDenied)
+        // The reason the button stays off shows up while someone types, where VoiceOver isn't looking.
+        .onChange(of: model.mismatch) { _, mismatch in
+            if let mismatch { AccessibilityNotification.Announcement(Self.text(for: mismatch)).post() }
+        }
         .disabled(model.isWorking)
         .overlay { if model.isWorking { ProgressView().controlSize(.large) } }
         .fileImporter(isPresented: $isPickingFile, allowedContentTypes: [.data], onCompletion: model.receive)
-        .sheet(item: $model.shared, onDismiss: { TemporaryFiles.clear() }, content: { ShareSheet(items: $0.urls) })
+        .sheet(item: $model.shared, onDismiss: { TemporaryFiles.clear() }, content: { file in
+            ShareSheet(items: file.urls) { model.finish(isSaved: $0, in: store) }
+        })
         .alert(
             model.message ?? "",
             isPresented: Binding(get: { model.message != nil }, set: { _ in model.message = nil })
         ) {
             Button(L10n["common.ok"]) {}
+        }
+    }
+
+    private static func text(for mismatch: BackupModel.Mismatch) -> String {
+        switch mismatch {
+        case .different: L10n["backup.mismatch"]
+        case .tooShort: L10n.format("backup.too_short", BackupService.minimumPasswordLength)
         }
     }
 
@@ -185,9 +217,7 @@ struct BackupView: View {
                 .textContentType(.newPassword)
                 .accessibilityIdentifier("Backup_Repeat")
             if let mismatch = model.mismatch {
-                Text(mismatch == .different
-                    ? L10n["backup.mismatch"]
-                    : L10n.format("backup.too_short", BackupService.minimumPasswordLength))
+                Text(Self.text(for: mismatch))
                     .font(.footnote)
                     .foregroundStyle(Palette.danger)
                     .accessibilityIdentifier("Backup_Mismatch")
@@ -201,7 +231,7 @@ struct BackupView: View {
             Toggle(L10n["backup.remind"], isOn: Binding(
                 get: { settings.reminders.backup },
                 set: { isOn in
-                    settings.reminders.backup = isOn
+                    settings.remindToBackUp(isOn, from: store.today)
                     if isOn { Task { _ = await store.requestNotificationPermission() } }
                 }
             ))
@@ -209,7 +239,7 @@ struct BackupView: View {
         } header: {
             HeaderText(L10n["backup.make_header"])
         } footer: {
-            FooterText(L10n["backup.make_help"])
+            FooterText(L10n.format("backup.make_help", BackupService.minimumPasswordLength))
         }
     }
 
@@ -226,7 +256,7 @@ struct BackupView: View {
                 Button(L10n["backup.restore"]) { model.restore(into: store, keepsMine: false) }
                     .fontWeight(.semibold)
                     .accessibilityIdentifier("Backup_Restore")
-                if store.differingDays(in: backup) > 0 {
+                if store.differingDays(in: backup) > 0 || store.replacesSituation(with: backup) {
                     Button(L10n["backup.restore_missing"]) { model.restore(into: store, keepsMine: true) }
                         .fontWeight(.semibold)
                         .accessibilityIdentifier("Backup_RestoreMissing")
@@ -252,10 +282,14 @@ struct BackupView: View {
 struct KeptDatabasesView: View {
     @State private var folders: [URL]
     @State private var shared: SharedFile?
+    @State private var doomed: URL?
+    @State private var isConfirming: Bool
 
     init(folders: [URL] = PersistenceController.keptFolders()) {
         _folders = State(initialValue: folders)
         _shared = State(initialValue: nil)
+        _doomed = State(initialValue: nil)
+        _isConfirming = State(initialValue: false)
     }
 
     var body: some View {
@@ -267,9 +301,12 @@ struct KeptDatabasesView: View {
                             RowLabel(title: L10n["recovery.share"], icon: "settings.export", tint: Palette.period)
                         }
                         .accessibilityIdentifier("Kept_Share")
-                        Button(L10n["common.delete"], role: .destructive) { remove(folder) }
-                            .foregroundStyle(Palette.danger)
-                            .accessibilityIdentifier("Kept_Delete")
+                        Button(L10n["common.delete"], role: .destructive) {
+                            doomed = folder
+                            isConfirming = true
+                        }
+                        .foregroundStyle(Palette.danger)
+                        .accessibilityIdentifier("Kept_Delete")
                     } footer: {
                         FooterText(L10n["recovery.kept_help"])
                     }
@@ -278,11 +315,17 @@ struct KeptDatabasesView: View {
             .listRowBackground(Palette.surface)
         }
         .settingsPage("recovery.kept")
-        .sheet(item: $shared) { ShareSheet(items: $0.urls) }
+        .sheet(item: $shared) { ShareSheet(items: $0.urls) { _ in } }
+        .alert(L10n["recovery.delete_title"], isPresented: $isConfirming) {
+            Button(L10n["common.delete"], role: .destructive, action: removeDoomed)
+            Button(L10n["common.cancel"], role: .cancel) {}
+        } message: {
+            Text(L10n["recovery.delete_message"])
+        }
     }
 
-    private func remove(_ folder: URL) {
-        PersistenceController.removeKept([folder])
-        folders.removeAll { $0 == folder }
+    private func removeDoomed() {
+        PersistenceController.removeKept([doomed].compactMap { $0 })
+        folders.removeAll { $0 == doomed }
     }
 }

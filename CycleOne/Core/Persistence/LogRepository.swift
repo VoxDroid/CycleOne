@@ -122,11 +122,12 @@ final class LogRepository {
         }
     }
 
+    /// Stores what the user said about a cycle: that it's left out, or that it really was that long.
     @discardableResult
-    func setExcluded(_ isExcluded: Bool, cycleStarting start: CalendarDay) -> Bool {
+    func set(_ mark: ReferenceWritableKeyPath<Cycle, Bool>, _ isOn: Bool, cycleStarting start: CalendarDay) -> Bool {
         change {
             for cycle in try fetch(Cycle.self, sortedBy: "startDate") where cycle.startDay == start {
-                cycle.isExcluded = isExcluded
+                cycle.set(mark, isOn)
             }
         }
     }
@@ -192,6 +193,16 @@ final class LogRepository {
                 medication.isArchived = true
             } else {
                 context.delete(medication)
+            }
+        }
+    }
+
+    /// Puts back what was ticked off on a day that had been deleted.
+    @discardableResult
+    func restoreDoses(_ medicationIDs: Set<UUID>, on day: CalendarDay) -> Bool {
+        change {
+            for id in medicationIDs {
+                try writeDose(true, medication: medication(id: id), on: day)
             }
         }
     }

@@ -66,7 +66,13 @@ nonisolated struct CalendarDay: Hashable, Comparable, Codable, Sendable, Identif
         lhs.number - rhs.number
     }
 
-    var components: (year: Int, month: Int, day: Int) {
+    struct Parts {
+        let year: Int
+        let month: Int
+        let day: Int
+    }
+
+    var components: Parts {
         let shifted = number + 719_468
         let era = Int((Double(shifted) / 146_097).rounded(.down))
         let dayOfEra = shifted - era * 146_097
@@ -75,7 +81,7 @@ nonisolated struct CalendarDay: Hashable, Comparable, Codable, Sendable, Identif
         let monthIndex = (5 * dayOfYear + 2) / 153
         let month = monthIndex < 10 ? monthIndex + 3 : monthIndex - 9
         let year = yearOfEra + era * 400 + (month <= 2 ? 1 : 0)
-        return (year, month, dayOfYear - (153 * monthIndex + 2) / 5 + 1)
+        return Parts(year: year, month: month, day: dayOfYear - (153 * monthIndex + 2) / 5 + 1)
     }
 
     /// 1 is Sunday and 7 is Saturday, like `Calendar`.

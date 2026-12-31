@@ -22,6 +22,7 @@
         <attribute name="cycleLength" optional="NO" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
         <attribute name="endDate" optional="YES" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="isConfirmed" optional="NO" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES" syncable="YES"/>
         <attribute name="isExcluded" optional="NO" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES" syncable="YES"/>
         <attribute name="periodLength" optional="NO" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
         <attribute name="startDate" optional="NO" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
@@ -54,6 +55,7 @@
     </entity>
     <entity name="LifeStage" kt-model-name="LifeStage" representedClassName="LifeStage" syncable="YES" codeGenerationType="class">
         <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="isUndated" optional="NO" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES" syncable="YES"/>
         <attribute name="kind" optional="NO" attributeType="String" syncable="YES"/>
         <attribute name="startDay" optional="NO" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
     </entity>

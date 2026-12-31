@@ -72,7 +72,7 @@ struct PausedCard: View {
             Text(situation.about)
                 .foregroundStyle(Palette.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(L10n["situation.resume"], action: change)
+            Button(L10n[situation == .pregnant ? "pregnancy.add_date" : "situation.resume"], action: change)
                 .buttonStyle(QuietButtonStyle())
                 .accessibilityIdentifier("Today_ChangeSituation")
         }

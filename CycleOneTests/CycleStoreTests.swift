@@ -204,6 +204,16 @@ final class CycleStoreTests: XCTestCase {
         XCTAssertEqual(CycleSummary.ring(for: world.store)?.periodLength, 1)
     }
 
+    /// On the day a period was due the estimate used to jump to the cycle after it.
+    func testTheLastDaysOfACycleBelongToIt() {
+        world.logPeriods(startingDaysAgo: [56, 28])
+        XCTAssertEqual(world.store.moment(on: today), .dueToday)
+        XCTAssertEqual(world.store.phase(on: today), .luteal)
+        world.store.refreshToday(today + 2)
+        XCTAssertEqual(world.store.moment(on: today + 2), .anyDay)
+        XCTAssertEqual(world.store.phase(on: today + 2), .luteal)
+    }
+
     func testWhatADayIsAbout() {
         world.logPeriods(startingDaysAgo: [38, 10])
         func headline(_ offset: Int) -> String? {

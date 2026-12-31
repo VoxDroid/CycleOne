@@ -19,28 +19,17 @@ struct SymptomPicker: View {
     }
 
     var body: some View {
+        let usual = Self.usual(in: store)
         VStack(alignment: .leading, spacing: 20) {
+            if !usual.isEmpty {
+                group(L10n["log.usual_symptoms"], usual, id: "Usual")
+            }
             ForEach(SymptomCategory.allCases) { category in
-                let symptoms = Self.symptoms(in: category, from: store, selection: selection)
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(category.title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Palette.inkSoft)
-                        .accessibilityAddTraits(.isHeader)
-                    TileGrid(isSingleColumn: typeSize.isAccessibilitySize) {
-                        ForEach(symptoms) { symptom in
-                            IconTile(
-                                title: symptom.title,
-                                icon: symptom.icon,
-                                tint: symptom.tint,
-                                isOn: selection.contains(symptom.id)
-                            ) {
-                                selection.formSymmetricDifference([symptom.id])
-                            }
-                            .accessibilityIdentifier("Symptom_\(symptom.id)")
-                        }
-                    }
-                }
+                group(
+                    category.title,
+                    Self.symptoms(in: category, from: store, selection: selection),
+                    id: "Symptom"
+                )
             }
             Button {
                 isAdding = true
@@ -58,11 +47,41 @@ struct SymptomPicker: View {
         }
     }
 
+    private func group(_ title: String, _ symptoms: [SymptomType], id: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Palette.inkSoft)
+                .accessibilityAddTraits(.isHeader)
+            TileGrid(isSingleColumn: typeSize.isAccessibilitySize) {
+                ForEach(symptoms) { symptom in
+                    IconTile(
+                        title: symptom.title,
+                        icon: symptom.icon,
+                        tint: symptom.tint,
+                        isOn: selection.contains(symptom.id)
+                    ) {
+                        selection.formSymmetricDifference([symptom.id])
+                    }
+                    .accessibilityIdentifier("\(id)_\(symptom.id)")
+                }
+            }
+        }
+    }
+
     private func add() {
         if let symptom = store.addSymptom(named: newName, category: .other) {
             selection.insert(symptom.id)
+            newName = ""
         }
-        newName = ""
+    }
+
+    /// The ones logged most often lately, for one press instead of a search. None until there's a habit.
+    static func usual(in store: CycleStore) -> [SymptomType] {
+        let recent = store.entries.values.filter { store.today - $0.day <= 180 }.flatMap(\.symptoms)
+        let counts = Dictionary(recent.map { ($0, 1) }, uniquingKeysWith: +).filter { $0.value >= 3 }
+        let symptoms = counts.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.map { store.symptom(id: $0.key) }
+        return Array(symptoms.filter { !$0.isArchived }.prefix(4))
     }
 
     /// The current symptoms, plus removed ones that this day still has.

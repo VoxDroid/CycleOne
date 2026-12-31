@@ -22,6 +22,7 @@ extension LogRepository {
             stored.id = stage.id
             stored.kind = stage.situation.rawValue
             stored.startDay = Int32(clamping: stage.start.number)
+            stored.isUndated = !stage.isDateKnown
         }
     }
 
@@ -48,8 +49,9 @@ extension LogRepository {
     // MARK: - Everything
 
     /// Puts a backup into the log in one save. The entries are already joined with what was there.
+    /// - Parameter keepsMine: Medications, the situation and the method on this phone stay as they are.
     @discardableResult
-    func restore(_ backup: Backup, entries: [DayEntry]) -> Bool {
+    func restore(_ backup: Backup, entries: [DayEntry], keepsMine: Bool = false) -> Bool {
         change {
             let stored = try fetch(CustomSymptom.self, sortedBy: "createdAt").compactMap(\.id)
             for type in backup.customSymptoms where !stored.contains(type.id) {
@@ -61,13 +63,16 @@ extension LogRepository {
                 symptom.isArchived = type.isArchived
             }
             try writeDays(entries)
-            try backup.medications.forEach(writeMedication)
+            let known = try Set(fetch(Medication.self, sortedBy: "createdAt").compactMap(\.id))
+            try backup.medications.filter { !keepsMine || !known.contains($0.id) }.forEach(writeMedication)
             let medications = try fetch(Medication.self, sortedBy: "createdAt")
             for dose in backup.doses {
                 writeDose(true, medication: medications.first { $0.id == dose.medication }, on: dose.day)
             }
-            if !backup.stages.isEmpty { try writeStages(backup.stages) }
-            if !backup.birthControl.isEmpty { try writeBirthControl(backup.birthControl) }
+            let hasStages = try !fetch(LifeStage.self, sortedBy: "startDay").isEmpty
+            if !backup.stages.isEmpty, !keepsMine || !hasStages { try writeStages(backup.stages) }
+            let hasMethod = try !fetch(Contraception.self, sortedBy: "startDay").isEmpty
+            if !backup.birthControl.isEmpty, !keepsMine || !hasMethod { try writeBirthControl(backup.birthControl) }
         }
     }
 

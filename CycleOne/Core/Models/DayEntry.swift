@@ -90,6 +90,16 @@ struct DayEntry: Equatable, Identifiable {
         return result
     }
 
+    /// Takes over from another app only what is missing here.
+    func filled(from theirs: DayEntry) -> DayEntry {
+        var result = theirs.merged(with: self)
+        result.answeredFlow = answeredFlow ?? theirs.answeredFlow
+        result.pain = pain ?? theirs.pain
+        result.ignoresTemperature = temperature == nil ? theirs.ignoresTemperature : ignoresTemperature
+        result.notes = notes.isEmpty ? theirs.notes : notes
+        return result
+    }
+
     /// Joins two logs of the same day without losing either. CycleOne 1.0 could store a day twice.
     func merged(with other: DayEntry) -> DayEntry {
         var result = self

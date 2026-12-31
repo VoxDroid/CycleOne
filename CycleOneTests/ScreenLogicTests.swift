@@ -145,6 +145,20 @@ final class ScreenLogicTests: XCTestCase {
         XCTAssertEqual(tap(today - 39), [today - 39: true], "Next to a period only the one day changes")
     }
 
+    func testAFilledPeriodSkipsDaysWithAnAnswer() {
+        world.log(daysAgo: 8) { $0.answeredFlow = FlowLevel.none }
+        let filled = PeriodPicker.toggled(today - 10, in: [:], store: world.store)
+        XCTAssertEqual(Set(filled.keys), [today - 10, today - 9, today - 7, today - 6])
+    }
+
+    func testSymptomsLoggedOftenComeFirst() {
+        XCTAssertTrue(SymptomPicker.usual(in: world.store).isEmpty)
+        for day in 1 ... 4 {
+            world.log(daysAgo: day) { $0.symptoms = day < 4 ? ["cramps", "acne"] : ["cramps", "bloating"] }
+        }
+        XCTAssertEqual(SymptomPicker.usual(in: world.store).map(\.id), ["cramps", "acne"])
+    }
+
     func testWeekdayNamesStartOnTheLocalFirstDay() {
         let monday = MonthGrid.weekdayNames(firstWeekday: 2, locale: Locale(identifier: "en"))
         XCTAssertEqual(monday.first?.short, "Mon")

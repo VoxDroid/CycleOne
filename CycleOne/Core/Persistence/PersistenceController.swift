@@ -19,11 +19,12 @@ final class PersistenceController {
     }
 
     static var defaultStoreURL: URL {
-        var name = "CycleOne.sqlite"
+        let folder = NSPersistentContainer.defaultDirectoryURL()
         #if DEBUG
-            if UITestSetup.isRunning { name = "UITests.sqlite" }
+            // Tests get a folder of their own, so running them on a phone that's in use can't touch the real log.
+            if UITestSetup.isTesting { return UITestSetup.folder(in: folder).appendingPathComponent("CycleOne.sqlite") }
         #endif
-        return NSPersistentContainer.defaultDirectoryURL().appendingPathComponent(name)
+        return folder.appendingPathComponent("CycleOne.sqlite")
     }
 
     static let model: NSManagedObjectModel = {
@@ -129,7 +130,8 @@ final class PersistenceController {
             try? manager.removeItem(at: original)
             try? manager.moveItem(at: folder.appendingPathComponent(original.lastPathComponent), to: original)
         }
-        try? manager.removeItem(at: folder)
+        // Anything that couldn't be moved is the only copy, so then the folder stays.
+        if files(in: folder).isEmpty { try? manager.removeItem(at: folder) }
     }
 
     /// Old databases that couldn't be opened, newest first.

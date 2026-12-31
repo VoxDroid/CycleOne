@@ -96,7 +96,6 @@
 "phase.luteal" = "黄体期";
 "phase.period.about" = "子宫内膜脱落的时期。头几天常有痛经和疲劳，之后通常会逐渐缓解。";
 "phase.follicular.about" = "卵子正在成熟，雌激素上升。这一阶段的长短变化最大，所以周期并不总是一样。";
-"phase.ovulation.about" = "大约在这几天排卵。有些人会注意到清澈、可拉丝的黏液，或一侧轻微刺痛。";
 "phase.luteal.about" = "排卵后孕激素上升，如果没有怀孕则会下降。临近结束时常出现腹胀、乳房胀痛和情绪变化。";
 
 "today.day" = "周期天数";
@@ -209,7 +208,6 @@
 "report.average_cycle" = "平均周期";
 "report.cycle_range" = "最短和最长";
 "report.range_format" = "%d天和%d天";
-"report.average_period" = "平均经期";
 "report.last_period" = "上次月经开始";
 "report.worst_pain" = "记录的最强疼痛";
 "report.cycles" = "周期";
@@ -266,7 +264,6 @@
 "settings.cycle_length" = "周期长度";
 "settings.period_length" = "经期天数";
 "settings.luteal_length" = "从排卵到月经";
-"settings.luteal_help" = "通常按14天计算。一项涵盖60万个周期的研究显示平均为12.4天，大多在7到17天之间。";
 "settings.sections_help" = "关闭后，已记录的内容仍会保留。";
 "settings.temperature_unit" = "体温单位";
 "settings.symptom_group" = "分组";
@@ -374,9 +371,7 @@
 
 "sources.title" = "医学来源";
 "sources.intro" = "估算和提示所用的数字来自以下资料。CycleOne 与它们没有关联。";
-"sources.bull" = "612,613个周期：平均29.3天，排卵约在下次月经前12.4天。";
 "sources.wilcox" = "易孕期为六天：排卵前五天和排卵当天。即使周期规律，时间也可能相差很大。";
-"sources.figo" = "成年人的常见范围：月经间隔24至38天，出血不超过8天，最短与最长周期相差不超过9天左右。";
 "sources.nichd" = "短于21天或长于35天的周期、非经期出血，以及三个月没有月经。";
 "sources.lh" = "排卵试纸呈阳性，意味着可能在24至36小时内排卵。";
 "sources.mayo" = "排卵后静息体温略微升高，通常不到0.3°C，并持续三天或更久。";
@@ -414,7 +409,6 @@
 "today.mood" = "今天感觉怎么样？";
 "today.also_logged" = "今天还记录了";
 "today.coming_up_conceiving" = "最容易怀孕的日子";
-"today.was_expected" = "%@左右";
 
 "log.more" = "记录更多";
 "log.previous_day" = "前一天";
@@ -445,7 +439,6 @@
 "situation.conceiving.about" = "优先显示易孕期。";
 "situation.pregnant" = "怀孕中";
 "situation.pregnant.about" = "计算孕周，暂停月经预估。";
-"situation.postpartum" = "产后";
 "situation.postpartum.about" = "等月经恢复后再开始预估。";
 "situation.perimenopause" = "围绝经期";
 "situation.perimenopause.about" = "周期波动更大，因此预估范围更宽。";
@@ -571,7 +564,6 @@
 "backup.remind" = "每月提醒我一次";
 "backup.open" = "打开备份";
 "backup.restore" = "恢复，以备份为准";
-"backup.restore_missing" = "只恢复这里没有的内容";
 "backup.restore_help" = "在做任何更改之前，你会先看到备份里的内容。";
 "backup.contains" = "备份中有%d天的记录。";
 "backup.contains.one" = "备份中有1天的记录。";
@@ -611,3 +603,40 @@
 "sources.postpartum" = "产后月经可能数月后才恢复，起初可能不规律。排卵可能早于第一次月经恢复。";
 "sources.perimenopause" = "围绝经期早期，相邻周期的长度常常相差七天或更多。";
 "sources.methods" = "复方避孕药、贴片或阴道环通常使用21天，停7天。请以你所用产品的说明书为准。";
+
+"today.was_expected" = "原本预计%@";
+"today.open_day" = "打开%@";
+
+"phase.ovulation.about" = "这几天可能会排卵。有些人会注意到清澈、可拉丝的黏液，或一侧轻微刺痛。";
+
+"settings.luteal_help" = "通常按14天计算。一项涵盖60万个周期的研究，按同样算法平均约为13天，大多在8到18天之间。";
+
+"sources.bull" = "612,613个有排卵的周期：平均29.3天，排卵日与下次月经之间平均相隔12.4天。";
+"sources.figo" = "成年人的常见范围：月经间隔24至38天，最短与最长周期相差不超过7至9天，因年龄而异。应用采用9天。";
+
+"situation.postpartum" = "产后或流产后";
+"situation.remove" = "撤回“%@”";
+"situation.remove_help" = "适用于误选。相当于从未选择，并继续根据已记录的月经进行预估。";
+
+"pregnancy.due_date" = "预产期（如果知道）";
+"pregnancy.add_date" = "填写日期";
+
+"birth_control.stop_title" = "停止记录？";
+"birth_control.stop" = "停止";
+"birth_control.stop_message" = "提醒将于今天结束。已勾选的日子仍保留在记录中。";
+
+"backup.other_situation" = "其中的状况或避孕方式也与这部手机不同。";
+"backup.restore_missing" = "只恢复这里没有的内容";
+
+"recovery.delete_title" = "删除这个旧文件？";
+"recovery.delete_message" = "它可能是你以前记录的唯一副本。";
+
+"log.usual_symptoms" = "你常记录的";
+
+"history.really_long" = "这确实是一个长周期";
+"history.not_a_period" = "这不是月经";
+"history.not_a_period_help" = "出血的日子会改为点滴出血，上一个周期将继续。";
+
+"note.hide" = "在下个周期前隐藏";
+
+"report.average_period" = "通常经期";

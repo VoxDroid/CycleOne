@@ -43,11 +43,34 @@ struct SituationView: View {
                             range: store.today - 730 ... store.today
                         )
                         .accessibilityIdentifier("Situation_Start")
+                        if picked == .pregnant {
+                            DayPicker(
+                                title: L10n["pregnancy.due_date"],
+                                day: Binding(
+                                    get: { (start ?? suggestedStart(for: picked)) + PregnancyProgress.length },
+                                    set: { start = min($0 - PregnancyProgress.length, store.today) }
+                                ),
+                                range: store.today - 60 ... store.today + PregnancyProgress.length
+                            )
+                            .accessibilityIdentifier("Situation_Due")
+                        }
                         Button(L10n["common.save"]) { save(picked) }
                             .fontWeight(.semibold)
                             .accessibilityIdentifier("Situation_Save")
                     } footer: {
                         FooterText(L10n[picked.pausesEstimates ? "situation.pause_help" : "situation.start_help"])
+                    }
+                }
+                if store.situation != .tracking {
+                    Section {
+                        Button(L10n.format("situation.remove", store.situation.title), role: .destructive) {
+                            store.removeSituation()
+                            close()
+                        }
+                        .foregroundStyle(Palette.danger)
+                        .accessibilityIdentifier("Situation_Remove")
+                    } footer: {
+                        FooterText(L10n["situation.remove_help"])
                     }
                 }
             }
@@ -65,7 +88,8 @@ struct SituationView: View {
     }
 
     private func pick(_ option: LifeSituation) {
-        picked = option == store.situation ? nil : option
+        // Pressing "Pregnant" during a pregnancy opens its dates, because a scan often moves them.
+        picked = option == store.situation && option != .pregnant ? nil : option
         start = nil
     }
 
@@ -78,7 +102,7 @@ struct SituationView: View {
         let lastPeriod = store.currentCycle?.start
         let pause = store.situation.pausesEstimates ? store.stages.last { $0.start <= store.today }?.start : nil
         if situation == .pregnant {
-            return lastPeriod ?? store.today
+            return store.pregnancy?.start ?? lastPeriod ?? store.today
         }
         if let lastPeriod, let pause, !situation.pausesEstimates, lastPeriod > pause {
             return lastPeriod
@@ -90,6 +114,10 @@ struct SituationView: View {
         store.setSituation(situation, from: start ?? suggestedStart(for: situation))
         // The signs of ovulation are what makes the estimate better, so they're put within reach.
         if situation == .conceiving { settings.visibleSections.formUnion(LogSection.fertilitySigns) }
+        close()
+    }
+
+    private func close() {
         picked = nil
         if isSheet { dismiss() }
     }

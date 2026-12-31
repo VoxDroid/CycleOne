@@ -88,6 +88,16 @@ final class CycleEngineTests: XCTestCase {
         XCTAssertTrue(first[0].bleedingBetweenPeriods.isEmpty)
     }
 
+    /// Several short bleeds in a row, or one marked as medium, used to take the place of the real period.
+    func testAShortBleedNeverSwallowsThePeriodAfterIt() {
+        let twice = light(122, length: 1) + light(126, length: 1)
+        XCTAssertEqual(CycleEngine.cycles(from: bleeding([100, 130]) + twice).map(\.start), [day(100), day(130)])
+        let medium = bleeding([123], length: 1, heavy: false)
+        XCTAssertEqual(CycleEngine.cycles(from: bleeding([100, 130]) + medium).map(\.start), [day(100), day(130)])
+        // Someone who only logs first days still gets a cycle from each.
+        XCTAssertEqual(CycleEngine.cycles(from: bleeding([100, 128, 156], length: 1)).count, 3)
+    }
+
     func testSpottingCountsOnlyAwayFromAPeriod() {
         let spots = [106, 107, 115, 125, 126].map { DayObservation(day: day($0), isSpotting: true) }
         let cycles = CycleEngine.cycles(from: bleeding([100, 129]) + spots)
@@ -121,8 +131,8 @@ final class CycleEngineTests: XCTestCase {
             pauses: [day(150) ... day(156)]
         )
         XCTAssertEqual(cycles.map(\.isExcluded), [true, false, false, false])
-        XCTAssertEqual(cycles.map(\.isPaused), [false, true, true, false])
-        XCTAssertEqual(cycles.map(\.counts), [false, false, false, true])
+        XCTAssertEqual(cycles.map(\.isPaused), [false, true, false, false])
+        XCTAssertEqual(cycles.map(\.counts), [false, false, true, true])
     }
 
     // MARK: Averages
@@ -168,6 +178,9 @@ final class CycleEngineTests: XCTestCase {
         XCTAssertEqual(result.skippedLengths, [56])
         XCTAssertEqual(result.cycleLength, 28)
         XCTAssertEqual(statistics([0, 28, 84]).skippedLengths, [56])
+        // Unless the person says that it really was that long.
+        let cycles = CycleEngine.cycles(from: bleeding([0, 28, 84]), confirmed: [day(28)])
+        XCTAssertEqual(CycleEngine.statistics(for: cycles).usedLengths, [28, 56])
     }
 
     func testLongCyclesAreRespectedWhenTheyAreUsual() {

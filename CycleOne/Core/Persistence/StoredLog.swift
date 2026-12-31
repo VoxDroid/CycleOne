@@ -89,7 +89,8 @@ extension LogRepository {
             LifeStageItem(
                 id: $0.id ?? UUID(),
                 situation: $0.kind.flatMap(LifeSituation.init) ?? .tracking,
-                start: CalendarDay(number: Int($0.startDay))
+                start: CalendarDay(number: Int($0.startDay)),
+                isDateKnown: !$0.isUndated
             )
         }
     }
@@ -108,7 +109,8 @@ extension LogRepository {
         }
     }
 
-    func excludedStarts() throws -> [CalendarDay] {
-        try fetch(Cycle.self, sortedBy: "startDate").filter(\.isExcluded).map(\.startDay)
+    /// First days of the cycles with a mark on them.
+    func starts(marked mark: KeyPath<Cycle, Bool>) throws -> Set<CalendarDay> {
+        try Set(fetch(Cycle.self, sortedBy: "startDate").filter { $0[keyPath: mark] }.map(\.startDay))
     }
 }
