@@ -70,27 +70,11 @@ jobs:
           path: UnitCoverage.xcresult
           if-no-files-found: ignore
 
-      - name: Pictures
-        if: always()
-        run: |
-          [ -d UnitCoverage.xcresult ] || exit 0
-          xcrun xcresulttool export attachments --path UnitCoverage.xcresult --output-path shots
-          python3 - <<'PY'
-          import base64, json, os, subprocess
-          for test in json.load(open("shots/manifest.json")):
-              for item in test["attachments"]:
-                  name = item["suggestedHumanReadableName"].split("_")[0]
-                  if not item["exportedFileName"].lower().endswith((".png", ".jpeg", ".jpg", ".heic")): continue
-                  src = os.path.join("shots", item["exportedFileName"])
-                  subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "70", "--resampleWidth", "600", src, "--out", "t.jpg"], capture_output=True)
-                  print("SHOT", name, base64.b64encode(open("t.jpg", "rb").read()).decode())
-          PY
-
 
   ui:
     name: UI tests, ${{ matrix.suite }}
     # No point in half an hour of UI tests while the quick ones fail.
-    if: github.event_name != 'pull_request'
+    needs: unit
     runs-on: macos-26
     timeout-minutes: 90
     strategy:
@@ -109,10 +93,14 @@ jobs:
           - suite: Tour
             slug: tour
             filter: -only-testing:CycleOneUITests/ScreenshotTour
+          - suite: Settings
+            slug: settings
+            filter: -only-testing:CycleOneUITests/SettingsPagesTests
           # Whatever the others don't name, so a new file can't be forgotten.
-          - suite: Settings and the rest
+          - suite: Data and the rest
             slug: rest
             filter: >-
+              -skip-testing:CycleOneUITests/SettingsPagesTests
               -skip-testing:CycleOneUITests/TodayTests
               -skip-testing:CycleOneUITests/CalendarTests
               -skip-testing:CycleOneUITests/LogTests
@@ -166,22 +154,6 @@ jobs:
           name: coverage-${{ matrix.slug }}
           path: ${{ matrix.slug }}Coverage.xcresult
           if-no-files-found: ignore
-
-      - name: Pictures
-        if: always()
-        run: |
-          [ -d ${{ matrix.slug }}Coverage.xcresult ] || exit 0
-          xcrun xcresulttool export attachments --path ${{ matrix.slug }}Coverage.xcresult --output-path shots
-          python3 - <<'PY'
-          import base64, json, os, subprocess
-          for test in json.load(open("shots/manifest.json")):
-              for item in test["attachments"]:
-                  name = item["suggestedHumanReadableName"].split("_")[0]
-                  if not item["exportedFileName"].lower().endswith((".png", ".jpeg", ".jpg", ".heic")): continue
-                  src = os.path.join("shots", item["exportedFileName"])
-                  subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "70", "--resampleWidth", "600", src, "--out", "t.jpg"], capture_output=True)
-                  print("SHOT", name, base64.b64encode(open("t.jpg", "rb").read()).decode())
-          PY
 
 
   release:

@@ -250,7 +250,7 @@ UI tests start the app with `-ui-testing`, which fills it with seven made-up cyc
 
 ## 14. CI
 
-`.github/workflows/ci.yml` runs on every push to macOS runners: the unit tests, then five groups of UI tests side by side, then one job that merges their coverage and fails when a line of the app isn't covered.
+`.github/workflows/ci.yml` runs on every push to macOS runners: the unit tests, then six groups of UI tests side by side, then one job that merges their coverage and fails when a line of the app isn't covered.
 
 ---
 
