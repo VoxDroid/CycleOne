@@ -43,7 +43,7 @@ final class PersistenceController {
     /// - Parameters:
     ///   - url: `nil` for a store that lives only in memory.
     ///   - load: Opens the store. Tests put trouble in its place.
-    init(url: URL?, load: (NSPersistentContainer) -> NSError? = PersistenceController.load) {
+    init(url: URL?, load: @MainActor (NSPersistentContainer) -> NSError? = PersistenceController.load) {
         container = NSPersistentContainer(name: "CycleOne", managedObjectModel: Self.model)
         let description = NSPersistentStoreDescription(url: url ?? URL(fileURLWithPath: "/dev/null"))
         description.shouldMigrateStoreAutomatically = true
@@ -53,7 +53,7 @@ final class PersistenceController {
         state = open(url, load)
     }
 
-    private func open(_ url: URL?, _ load: (NSPersistentContainer) -> NSError?) -> State {
+    private func open(_ url: URL?, _ load: @MainActor (NSPersistentContainer) -> NSError?) -> State {
         guard let error = load(container) else { return .ready }
         Logger.storage.error("Store failed to open: \(error.localizedDescription)")
 
