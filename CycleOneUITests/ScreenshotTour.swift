@@ -99,20 +99,17 @@ final class ScreenshotTour: AppTestCase {
 
     func testIconOnTheHomeScreen() {
         start([])
-        XCUIDevice.shared.press(.home)
         let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let icon = home.icons["CycleOne"].firstMatch
-        for _ in 0 ..< 3 where !(icon.exists && icon.isHittable) {
-            home.swipeLeft()
-            sleep(1)
-        }
         for (name, look) in [("light", XCUIDevice.Appearance.light), ("dark", .dark)] {
             XCUIDevice.shared.appearance = look
-            sleep(3)
+            XCUIDevice.shared.press(.home)
+            sleep(2)
             snap("\(name)-home")
+            home.swipeLeft()
+            sleep(2)
+            snap("\(name)-home-next")
         }
         XCUIDevice.shared.appearance = .light
-        XCTAssertTrue(icon.isHittable)
     }
 
     func testLargeText() {

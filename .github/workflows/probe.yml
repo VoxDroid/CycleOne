@@ -1,0 +1,64 @@
+name: Quick check
+
+on: push
+
+env:
+  SIM_NAME: iPhone 17 Pro
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          set -o pipefail
+          until xcrun simctl list devices available | grep -q "$SIM_NAME ("; do sleep 5; done
+          xcodebuild build-for-testing \
+            -project CycleOne.xcodeproj \
+            -scheme CycleOne-UI \
+            -destination "platform=iOS Simulator,name=$SIM_NAME" \
+            -derivedDataPath build/deriveddata \
+            -enableCodeCoverage YES 2>&1 | tee build.log | grep -E "error:|warning: .*(will never|unused|deprecated|main actor)|BUILD" | sort -u
+
+      # After the build, because starting it at the same time makes both crawl.
+      - name: Start the simulator
+        run: |
+          for attempt in 1 2 3 4 5; do
+            xcrun simctl boot "$SIM_NAME" && break
+            sleep 10
+          done
+
+      - name: Test
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project CycleOne.xcodeproj \
+            -scheme CycleOne-UI \
+            -destination "platform=iOS Simulator,name=$SIM_NAME" \
+            -only-testing:CycleOneUITests/ScreenshotTour/testIconOnTheHomeScreen -only-testing:CycleOneUITests/InsightsTests/testComparingCycles \
+            -parallel-testing-enabled NO \
+            -derivedDataPath build/deriveddata \
+            -enableCodeCoverage YES \
+            -resultBundlePath probeCoverage.xcresult 2>&1 | tee test.log | grep -E "error:|Fatal|Test [Cc]ase.*(failed|passed)|Executed|TEST" | cut -c1-600
+
+      - name: Pictures
+        if: always()
+        run: |
+          [ -d probeCoverage.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path probeCoverage.xcresult --output-path shots
+          python3 - <<'PY'
+          import base64, json, os, subprocess
+          for test in json.load(open("shots/manifest.json")):
+              for item in test["attachments"]:
+                  name = item["suggestedHumanReadableName"].split("_")[0]
+                  if not item["exportedFileName"].lower().endswith((".png", ".jpeg", ".jpg", ".heic")): print("other", item["exportedFileName"]); continue
+                  src = os.path.join("shots", item["exportedFileName"])
+                  subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "70", "--resampleWidth", "480", src, "--out", "t.jpg"], capture_output=True)
+                  print("SHOT", name, base64.b64encode(open("t.jpg", "rb").read()).decode())
+                  if name in {f"{look}-{page}" for look in ("light", "dark") for page in ("today", "log", "calendar", "insights")}:
+                      subprocess.run(["sips", "-s", "format", "png", "--resampleWidth", "660", src, "--out", "b.png"], capture_output=True)
+                      print("BIG", name, base64.b64encode(open("b.png", "rb").read()).decode())
+          PY
