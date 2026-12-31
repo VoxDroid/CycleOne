@@ -234,7 +234,7 @@ English, Filipino, Japanese, Korean, Simplified Chinese and Traditional Chinese.
 
 See the [README](../README.md) for setup and `make` commands. The lint and format rules are in `.swiftlint.yml` and `.swiftformat`, and `.pre-commit-config.yaml` runs both.
 
-UI tests start the app with `-ui-testing`, which fills it with seven made-up cycles. The other options are at the top of `UITestSetup.swift`. You can add them to a scheme to look at the app with data in it. It clears what's in the simulator, and it isn't in release builds.
+UI tests start the app with `-ui-testing`, which fills it with seven made-up cycles. The other options are at the top of `UITestSetup.swift`. You can add them to a scheme to look at the app with data in it. It has storage and settings of its own, so your log stays as it is, and it isn't in release builds.
 
 ---
 
