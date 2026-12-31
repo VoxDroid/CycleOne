@@ -5,141 +5,6 @@
 
 import Foundation
 
-/// What the engine needs to know about a logged day.
-nonisolated struct DayObservation: Equatable, Sendable {
-    var day: CalendarDay
-    /// Light, medium or heavy flow. Spotting doesn't count as bleeding here.
-    var isBleeding = false
-    var isHeavyBleeding = false
-    /// Basal body temperature in degrees Celsius.
-    var temperature: Double?
-    var hasPositiveOvulationTest = false
-}
-
-/// One cycle: from the first day of a period up to the day before the next one.
-nonisolated struct CycleSpan: Hashable, Identifiable, Sendable {
-    let start: CalendarDay
-    let periodEnd: CalendarDay
-    /// First day of the following period. `nil` while the cycle is still running.
-    let nextStart: CalendarDay?
-    /// Days with bleeding that fall outside the period.
-    let bleedingBetweenPeriods: [CalendarDay]
-    /// Left out of averages and predictions by the user.
-    let isExcluded: Bool
-
-    var id: CalendarDay {
-        start
-    }
-
-    var length: Int? {
-        nextStart.map { $0 - start }
-    }
-
-    var periodLength: Int {
-        periodEnd - start + 1
-    }
-
-    /// Day 1 is the first day of the period.
-    func cycleDay(of day: CalendarDay) -> Int {
-        day - start + 1
-    }
-
-    func contains(_ day: CalendarDay) -> Bool {
-        day >= start && (nextStart.map { day < $0 } ?? true)
-    }
-}
-
-nonisolated enum CyclePhase: String, CaseIterable, Sendable {
-    case period
-    case follicular
-    case ovulation
-    case luteal
-}
-
-/// Values the user can set by hand. They fill in until there are enough logged cycles to average.
-nonisolated struct CycleDefaults: Equatable, Sendable {
-    var cycleLength = 28
-    var periodLength = 5
-    var lutealLength = 14
-
-    static let cycleLengthRange = 20 ... 60
-    static let periodLengthRange = 1 ... 10
-    static let lutealLengthRange = 10 ... 17
-}
-
-nonisolated struct CycleStatistics: Equatable, Sendable {
-    /// Lengths the averages use, oldest first.
-    var usedLengths: [Int] = []
-    /// Lengths left out because they look like a period nobody logged.
-    var skippedLengths: [Int] = []
-    var cycleLength = 28
-    var periodLength = 5
-    /// How many days early or late the next period could reasonably be.
-    var spread = 4
-
-    var shortest: Int? {
-        usedLengths.min()
-    }
-
-    var longest: Int? {
-        usedLengths.max()
-    }
-
-    var variation: Int? {
-        guard let shortest, let longest, usedLengths.count >= 2 else { return nil }
-        return longest - shortest
-    }
-
-    /// FIGO counts cycles as regular while the shortest and longest are within about 7 to 9 days.
-    var isIrregular: Bool {
-        usedLengths.count >= 3 && (variation ?? 0) > 9
-    }
-}
-
-/// What an ovulation estimate rests on, from weakest to strongest.
-nonisolated enum OvulationBasis: Equatable, Sendable {
-    case calendar
-    case ovulationTest
-    case temperature
-}
-
-nonisolated struct PredictedCycle: Equatable, Identifiable, Sendable {
-    let periodStart: CalendarDay
-    let periodLength: Int
-    let spread: Int
-    let ovulation: CalendarDay
-    let basis: OvulationBasis
-
-    var id: CalendarDay {
-        periodStart
-    }
-
-    var period: ClosedRange<CalendarDay> {
-        periodStart ... periodStart + (periodLength - 1)
-    }
-
-    /// The likely range for the first day of the period.
-    var startRange: ClosedRange<CalendarDay> {
-        periodStart - spread ... periodStart + spread
-    }
-
-    /// The five days before ovulation, the day itself, and one day after because the date is an estimate.
-    var fertileWindow: ClosedRange<CalendarDay> {
-        ovulation - 5 ... ovulation + 1
-    }
-}
-
-nonisolated struct CycleForecast: Equatable, Sendable {
-    /// The next periods, soonest first. `ovulation` belongs to the cycle that ends when the period starts.
-    var upcoming: [PredictedCycle] = []
-    /// Days past the expected start, or 0.
-    var daysLate = 0
-
-    var next: PredictedCycle? {
-        upcoming.first
-    }
-}
-
 /// Turns logged days into cycles, averages and estimates. It keeps no state and touches no storage.
 ///
 /// The rules and the studies behind them are written up in `CycleOneDocs/predictions.md`.
@@ -148,86 +13,130 @@ nonisolated enum CycleEngine {
     static let longestGapInsidePeriod = 2
     /// Bleeding this soon after a period started never starts a new cycle.
     static let shortestCycle = 15
-    /// Below this length, a single light day counts as bleeding between periods.
+    /// Below this length, a day or two of light flow counts as bleeding between periods.
     static let shortestCycleOnThinEvidence = 21
     /// Averages use this many recent cycles.
     static let cyclesInAverage = 6
-    /// With no period for this long, a forecast from the last one means nothing.
-    static let staleAfterDays = 90
+    /// A cycle this many times the usual length is most often a period nobody logged.
+    static let missedPeriodFactor = 1.75
+    /// Ovulation isn't placed before this day of a cycle.
+    static let earliestOvulationDay = 8
 
     // MARK: - Cycles
 
     private struct Episode {
         var days: [CalendarDay]
         var hasHeavyDay: Bool
+
+        /// One or two light days. Often spotting that somebody logged as light flow.
+        var isThin: Bool {
+            days.count <= 2 && !hasHeavyDay
+        }
     }
 
     static func cycles(
         from observations: [DayObservation],
-        excluding excludedStarts: Set<CalendarDay> = []
+        excluding excludedStarts: Set<CalendarDay> = [],
+        pauses: [ClosedRange<CalendarDay>] = []
     ) -> [CycleSpan] {
-        let bleeding = observations.filter(\.isBleeding).sorted { $0.day < $1.day }
-
-        var episodes: [Episode] = []
-        for observation in bleeding {
-            if let last = episodes.last?.days.last, observation.day - last <= longestGapInsidePeriod + 1 {
-                episodes[episodes.count - 1].days.append(observation.day)
-                episodes[episodes.count - 1].hasHeavyDay = episodes[episodes.count - 1].hasHeavyDay
-                    || observation.isHeavyBleeding
-            } else {
-                episodes.append(Episode(days: [observation.day], hasHeavyDay: observation.isHeavyBleeding))
-            }
-        }
-
+        let episodes = episodes(in: observations)
         var periods: [Episode] = []
         var between: [Int: [CalendarDay]] = [:]
-        for episode in episodes {
-            if let current = periods.last, !startsCycle(episode, after: current.days[0]) {
-                between[periods.count - 1, default: []] += episode.days
-            } else {
+        for (index, episode) in episodes.enumerated() {
+            let following = index + 1 < episodes.count ? episodes[index + 1] : nil
+            if startsCycle(episode, after: periods.last?.days[0], before: following) {
                 periods.append(episode)
+            } else {
+                between[periods.count - 1, default: []] += episode.days
             }
         }
 
+        let spotting = observations.filter(\.isSpotting).map(\.day)
+        let noFlow = observations.filter(\.saidNoFlow).map(\.day)
         return periods.indices.map { index in
             let days = periods[index].days
+            let start = days[0]
+            let end = days[days.count - 1]
+            let next = index + 1 < periods.count ? periods[index + 1].days[0] : nil
+            let last = next.map { $0 - 1 }
+            // A little spotting right after a period or just before the next one is ordinary.
+            let spots = spotting.filter { $0 > end + 2 && $0 < (next.map { $0 - 3 } ?? CalendarDay(number: .max)) }
             return CycleSpan(
-                start: days[0],
-                periodEnd: days[days.count - 1],
-                nextStart: index + 1 < periods.count ? periods[index + 1].days[0] : nil,
-                bleedingBetweenPeriods: between[index] ?? [],
-                isExcluded: excludedStarts.contains(days[0])
+                start: start,
+                periodEnd: end,
+                nextStart: next,
+                bleedingBetweenPeriods: ((between[index] ?? []) + spots).sorted(),
+                isPeriodOver: noFlow.contains { $0 > end && $0 <= end + longestGapInsidePeriod + 1 },
+                isExcluded: excludedStarts.contains(start),
+                isPaused: pauses
+                    .contains { $0.upperBound >= start && (last.map(\.number) ?? .max) >= $0.lowerBound.number }
             )
         }
     }
 
-    private static func startsCycle(_ episode: Episode, after previousStart: CalendarDay) -> Bool {
-        let gap = episode.days[0] - previousStart
-        if gap < shortestCycle {
+    private static func episodes(in observations: [DayObservation]) -> [Episode] {
+        var episodes: [Episode] = []
+        for observation in observations.filter(\.isBleeding).sorted(by: { $0.day < $1.day }) {
+            if var last = episodes.last,
+               observation.day - last.days[last.days.count - 1] <= longestGapInsidePeriod + 1
+            {
+                last.days.append(observation.day)
+                last.hasHeavyDay = last.hasHeavyDay || observation.isHeavyBleeding
+                episodes[episodes.count - 1] = last
+            } else {
+                episodes.append(Episode(days: [observation.day], hasHeavyDay: observation.isHeavyBleeding))
+            }
+        }
+        return episodes
+    }
+
+    private static func startsCycle(_ episode: Episode, after previous: CalendarDay?, before next: Episode?) -> Bool {
+        // A thin bleed right before a real period is a sign of that period, not one of its own.
+        if episode.isThin, let next, !next.isThin, next.days[0] - episode.days[0] < shortestCycle {
             return false
         }
-        return gap >= shortestCycleOnThinEvidence || episode.days.count >= 2 || episode.hasHeavyDay
+        guard let previous else { return true }
+        let gap = episode.days[0] - previous
+        return gap >= shortestCycleOnThinEvidence || (gap >= shortestCycle && !episode.isThin)
     }
 
     // MARK: - Averages
 
-    static func statistics(for cycles: [CycleSpan], defaults: CycleDefaults = CycleDefaults()) -> CycleStatistics {
-        let counted = cycles.filter { !$0.isExcluded }
+    /// - Parameter minimumSpread: For times when cycles are known to vary, such as perimenopause.
+    static func statistics(
+        for cycles: [CycleSpan],
+        defaults: CycleDefaults = CycleDefaults(),
+        minimumSpread: Int = 0
+    ) -> CycleStatistics {
+        let counted = cycles.filter(\.counts)
         let recent = Array(counted.compactMap(\.length).suffix(cyclesInAverage))
-        let middle = median(of: recent)
-        // A cycle half again as long as usual is most often a period that wasn't logged.
-        let used = recent.filter { Double($0) <= middle * 1.5 }
+        let missed = Set(likelyMissedPeriods(in: recent))
+        let used = recent.indices.filter { !missed.contains($0) }.map { recent[$0] }
 
         var result = CycleStatistics()
         result.usedLengths = used
-        result.skippedLengths = recent.filter { Double($0) > middle * 1.5 }
-        result.cycleLength = used.isEmpty ? defaults.cycleLength : roundedMean(of: used)
+        result.skippedLengths = missed.sorted().map { recent[$0] }
+        result.cycleLength = used.isEmpty
+            ? defaults.cycleLength
+            : Int((Double(used.reduce(0, +)) / Double(used.count)).rounded())
 
         // The current period may still be running, so it counts only once the cycle has moved on.
+        // The median, so that one long bleed doesn't change what's usual.
         let periods = counted.filter { $0.nextStart != nil }.suffix(cyclesInAverage).map(\.periodLength)
-        result.periodLength = periods.isEmpty ? defaults.periodLength : roundedMean(of: periods)
-        result.spread = spread(of: used)
+        result.periodLength = periods.isEmpty ? defaults.periodLength : Int(median(of: periods).rounded())
+        result.spread = max(spread(of: used), minimumSpread)
         return result
+    }
+
+    /// Positions of the lengths that look like two cycles in one.
+    static func likelyMissedPeriods(in lengths: [Int]) -> [Int] {
+        let suspects = lengths.indices.filter { index in
+            var others = lengths
+            others.remove(at: index)
+            return !others.isEmpty && Double(lengths[index]) >= median(of: others) * missedPeriodFactor
+        }
+        // When it happens in more than a third of them, long cycles are simply part of the pattern.
+        return lengths.count == 2 || suspects.count * 3 <= lengths.count ? suspects : []
     }
 
     static func median(of values: [Int]) -> Double {
@@ -239,138 +148,119 @@ nonisolated enum CycleEngine {
             : Double(sorted[middle])
     }
 
-    private static func roundedMean(of values: [Int]) -> Int {
-        Int((Double(values.reduce(0, +)) / Double(values.count)).rounded())
-    }
-
+    /// The standard deviation, but never less than the number of cycles can support.
     private static func spread(of lengths: [Int]) -> Int {
         guard lengths.count >= 2 else { return 4 }
         let mean = Double(lengths.reduce(0, +)) / Double(lengths.count)
         let variance = lengths.map { pow(Double($0) - mean, 2) }.reduce(0, +) / Double(lengths.count - 1)
-        let floor = lengths.count < 4 ? 2 : 1
+        let floor = lengths.count < 3 ? 4 : (lengths.count < cyclesInAverage ? 3 : 2)
         return min(max(Int(variance.squareRoot().rounded(.up)), floor), 10)
     }
 
     // MARK: - Forecast
 
+    /// With no period for this long, a forecast from the last one means nothing.
+    static func staleAfterDays(cycleLength: Int) -> Int {
+        max(90, cycleLength + 45)
+    }
+
     static func forecast(
         cycles: [CycleSpan],
         observations: [DayObservation],
         today: CalendarDay,
-        defaults: CycleDefaults = CycleDefaults(),
-        count: Int = 6
+        statistics: CycleStatistics,
+        lutealLength: Int = 14,
+        count: Int = 13
     ) -> CycleForecast {
-        guard let current = cycles.last, today - current.start < staleAfterDays else { return CycleForecast() }
+        guard let current = cycles.last, !current.isPaused,
+              today - current.start < staleAfterDays(cycleLength: statistics.cycleLength)
+        else { return CycleForecast() }
 
-        let averages = statistics(for: cycles, defaults: defaults)
-        let evidence = ovulationEvidence(in: current, observations: observations)
-
-        var start = current.start + averages.cycleLength
-        if let evidence {
-            // Once ovulation shows up in the body signs, the second half of the cycle is the better guide.
-            start = evidence.day + defaults.lutealLength
-        }
+        let byCalendar = current.start + statistics.cycleLength
+        let ovulation = ovulationEvidence(in: current, observations: observations, until: byCalendar)
+            ?? calendarOvulation(
+                before: byCalendar,
+                cycleStart: current.start,
+                lutealLength: lutealLength,
+                spread: statistics.spread
+            )
+        // Once ovulation shows up in the body signs, the second half of the cycle is the better guide.
+        let expected = ovulation.basis == .calendar ? byCalendar : ovulation.day + lutealLength
+        let until = expected + statistics.spread
 
         var forecast = CycleForecast()
-        forecast.daysLate = max(0, today - start)
+        forecast.expectedStart = expected
+        forecast.expectedUntil = until
+        forecast.daysLate = today > until ? today - expected : 0
+        let first = max(expected, today)
         forecast.upcoming.append(PredictedCycle(
-            periodStart: start,
-            periodLength: averages.periodLength,
-            spread: averages.spread,
-            ovulation: evidence?.day ?? start - defaults.lutealLength,
-            basis: evidence?.basis ?? .calendar
+            periodStart: first,
+            periodLength: statistics.periodLength,
+            spread: statistics.spread,
+            startRange: max(expected - statistics.spread, min(today, first)) ... max(until, first),
+            ovulation: ovulation
         ))
 
         // When a period is late, the ones after it move back with it.
-        let anchor = max(start, today)
         for index in 1 ..< max(count, 1) {
-            let later = anchor + averages.cycleLength * index
-            let widened = Double(averages.spread) * Double(index + 1).squareRoot()
+            let later = first + statistics.cycleLength * index
+            let widened = Double(statistics.spread) * Double(index + 1).squareRoot()
+            let spread = min(Int(widened.rounded()), 14)
             forecast.upcoming.append(PredictedCycle(
                 periodStart: later,
-                periodLength: averages.periodLength,
-                spread: min(Int(widened.rounded()), 14),
-                ovulation: later - defaults.lutealLength,
-                basis: .calendar
+                periodLength: statistics.periodLength,
+                spread: spread,
+                startRange: later - spread ... later + spread,
+                ovulation: calendarOvulation(
+                    before: later,
+                    cycleStart: later - statistics.cycleLength,
+                    lutealLength: lutealLength,
+                    spread: spread
+                )
             ))
         }
         return forecast
     }
 
-    // MARK: - Ovulation
+    // MARK: - Reading a day
 
-    static func ovulationEvidence(
-        in cycle: CycleSpan,
-        observations: [DayObservation]
-    ) -> (day: CalendarDay, basis: OvulationBasis)? {
-        let inCycle = observations.filter { cycle.contains($0.day) }.sorted { $0.day < $1.day }
-
-        if let shift = temperatureShift(in: inCycle) {
-            return (shift.firstHighDay - 1, .temperature)
-        }
-        if let positive = inCycle.last(where: \.hasPositiveOvulationTest) {
-            return (positive.day + 1, .ovulationTest)
-        }
-        return nil
+    /// The last day the period is expected to run to. While it may still be going on, that's its usual length.
+    static func expectedPeriodEnd(of cycle: CycleSpan, today: CalendarDay, usualLength: Int) -> CalendarDay {
+        let usualEnd = cycle.start + (usualLength - 1)
+        guard cycle.nextStart == nil, !cycle.isPeriodOver, today <= usualEnd else { return cycle.periodEnd }
+        return max(cycle.periodEnd, usualEnd)
     }
 
-    struct TemperatureShift: Equatable, Sendable {
-        let firstHighDay: CalendarDay
-        /// The highest of the six readings before the rise.
-        let coverline: Double
+    static func moment(on day: CalendarDay, cycle: CycleSpan, periodEnd: CalendarDay,
+                       forecast: CycleForecast) -> CycleMoment
+    {
+        if day <= periodEnd {
+            return .period(day: cycle.cycleDay(of: day))
+        }
+        guard let expected = forecast.expectedStart, let until = forecast.expectedUntil else { return .unknown }
+        if day < expected {
+            return .before(days: expected - day)
+        }
+        if day == expected {
+            return .dueToday
+        }
+        return day <= until ? .anyDay : .late(days: day - expected)
     }
 
-    /// The "three over six" rule: three readings in a row above the six before them,
-    /// with the third at least 0.2 °C higher.
-    static func temperatureShift(in observations: [DayObservation]) -> TemperatureShift? {
-        let readings = observations.compactMap { observation in
-            observation.temperature.map { (day: observation.day, value: $0) }
-        }
-        guard readings.count >= 9 else { return nil }
-
-        for index in 6 ... readings.count - 3 {
-            let coverline = readings[index - 6 ..< index].map(\.value).max() ?? 0
-            let highs = readings[index ..< index + 3]
-            // Readings spread over more than a few days don't show a sustained rise.
-            let isTight = readings[index + 2].day - readings[index].day <= 4
-            let isRaised = highs.allSatisfy { $0.value > coverline }
-            if isTight, isRaised, readings[index + 2].value - coverline >= 0.2 - 0.0001 {
-                return TemperatureShift(firstHighDay: readings[index].day, coverline: coverline)
-            }
-        }
-        return nil
-    }
-
-    // MARK: - Phases
-
+    /// `nil` when a period is so late that nobody can say which phase it is.
     static func phase(
         on day: CalendarDay,
-        cycles: [CycleSpan],
-        forecast: CycleForecast,
-        statistics: CycleStatistics,
-        lutealLength: Int
+        periodEnd: CalendarDay,
+        ovulation: OvulationEstimate?,
+        lastDay: CalendarDay
     ) -> CyclePhase? {
-        guard let cycle = cycles.last(where: { $0.contains(day) }) else { return nil }
-
-        let ovulation: CalendarDay
-        if let nextStart = cycle.nextStart {
-            ovulation = nextStart - lutealLength
-        } else if let next = forecast.next {
-            ovulation = next.ovulation
-        } else {
-            return nil
-        }
-
-        // A period that has only just started is expected to run its usual length.
-        let periodEnd = cycle.nextStart == nil
-            ? max(cycle.periodEnd, cycle.start + (statistics.periodLength - 1))
-            : cycle.periodEnd
         if day <= periodEnd {
             return .period
         }
-        if (ovulation - 1 ... ovulation + 1).contains(day) {
+        guard let ovulation, day <= lastDay else { return nil }
+        if (ovulation.day - 1 ... ovulation.day + 1).contains(day) {
             return .ovulation
         }
-        return day < ovulation ? .follicular : .luteal
+        return day < ovulation.day ? .follicular : .luteal
     }
 }

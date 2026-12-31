@@ -15,8 +15,9 @@ struct SymptomPattern: Equatable, Identifiable {
     /// How many completed or running cycles have it at least once.
     let cyclesWithIt: Int
 
-    /// The stretch of days that holds the middle half of all entries.
-    let usualDays: ClosedRange<Int>
+    /// The stretch of days that holds the middle half of all entries. `nil` while there are too few entries
+    /// to speak of a habit, or when they're spread over half the cycle.
+    let usualDays: ClosedRange<Int>?
 }
 
 struct ExpectedSymptom: Equatable, Identifiable {
@@ -24,6 +25,16 @@ struct ExpectedSymptom: Equatable, Identifiable {
     /// Logged around this day in this many of the cycles looked at.
     let hits: Int
     let cycles: Int
+}
+
+/// One share of the moods logged in a phase.
+struct MoodShare: Equatable, Identifiable {
+    let mood: Mood
+    let count: Int
+
+    var id: Mood {
+        mood
+    }
 }
 
 enum PatternFinder {
@@ -41,20 +52,27 @@ enum PatternFinder {
         }
 
         return daysByID.map { id, days in
-            let sorted = days.sorted()
             var tally = [Double](repeating: 0, count: length)
             for day in days where day <= length {
                 tally[day - 1] += 1
             }
+            let cyclesWithIt = cyclesByID[id]?.count ?? 0
             return SymptomPattern(
                 id: id,
                 count: days.count,
                 frequencyByDay: tally.map { $0 / Double(cycles.count) },
-                cyclesWithIt: cyclesByID[id]?.count ?? 0,
-                usualDays: sorted[sorted.count / 4] ... sorted[(sorted.count * 3) / 4]
+                cyclesWithIt: cyclesWithIt,
+                usualDays: cyclesWithIt >= 2 ? usualDays(of: days, length: length) : nil
             )
         }
         .sorted { ($1.count, $0.id) < ($0.count, $1.id) }
+    }
+
+    private static func usualDays(of days: [Int], length: Int) -> ClosedRange<Int>? {
+        let sorted = days.sorted()
+        guard sorted.count >= 3 else { return nil }
+        let range = sorted[sorted.count / 4] ... sorted[(sorted.count * 3) / 4]
+        return range.count * 2 <= length ? range : nil
     }
 
     /// Symptoms that keep showing up around this point of the cycle.
@@ -67,8 +85,9 @@ enum PatternFinder {
         cycles: [CycleSpan],
         nextStart: CalendarDay?
     ) -> [ExpectedSymptom] {
-        guard let current = cycles.last(where: { $0.contains(day) }) else { return [] }
-        let past = cycles.filter { $0.nextStart != nil && $0.start < current.start }.suffix(cyclesConsidered)
+        guard let current = cycles.last(where: { $0.contains(day) }), !current.isPaused else { return [] }
+        let past = cycles.filter { $0.nextStart != nil && !$0.isPaused && $0.start < current.start }
+            .suffix(cyclesConsidered)
         guard past.count >= 3 else { return [] }
 
         let daysLeft = nextStart.map { $0 - day }
@@ -89,23 +108,37 @@ enum PatternFinder {
             .sorted { ($1.hits, $0.id) < ($0.hits, $1.id) }
     }
 
-    /// Average pain on each day of the cycle, for the days that have any entries.
-    static func painByDay(entries: [CalendarDay: DayEntry], cycles: [CycleSpan], length: Int) -> [(
-        day: Int,
-        pain: Double
-    )] {
+    /// Average pain on each day of the cycle, for the days where it was answered.
+    static func painByDay(
+        entries: [CalendarDay: DayEntry],
+        cycles: [CycleSpan],
+        length: Int
+    ) -> [(day: Int, pain: Double)] {
         var values: [Int: [Int]] = [:]
         for entry in entries.values {
-            guard let cycle = cycles.last(where: { $0.contains(entry.day) }) else { continue }
-            values[cycle.cycleDay(of: entry.day), default: []].append(entry.pain)
+            guard let pain = entry.pain, let cycle = cycles.last(where: { $0.contains(entry.day) }) else { continue }
+            values[cycle.cycleDay(of: entry.day), default: []].append(pain)
         }
         return values.filter { $0.key <= length }
             .map { (day: $0.key, pain: Double($0.value.reduce(0, +)) / Double($0.value.count)) }
             .sorted { $0.day < $1.day }
     }
 
-    static func moodCounts(entries: [CalendarDay: DayEntry]) -> [(mood: Mood, count: Int)] {
-        let counts = Dictionary(grouping: entries.values.compactMap(\.mood)) { $0 }.mapValues(\.count)
-        return Mood.allCases.compactMap { mood in counts[mood].map { (mood: mood, count: $0) } }
+    /// The moods logged in each phase, most frequent first. Phases without any are left out.
+    static func moods(
+        entries: [CalendarDay: DayEntry],
+        phase: (CalendarDay) -> CyclePhase?
+    ) -> [(phase: CyclePhase, shares: [MoodShare])] {
+        var counts: [CyclePhase: [Mood: Int]] = [:]
+        for entry in entries.values {
+            guard let mood = entry.mood, let phase = phase(entry.day) else { continue }
+            counts[phase, default: [:]][mood, default: 0] += 1
+        }
+        return CyclePhase.allCases.compactMap { phase in
+            counts[phase].map { moods in
+                (phase, Mood.allCases.compactMap { mood in moods[mood].map { MoodShare(mood: mood, count: $0) } }
+                    .sorted { $0.count > $1.count })
+            }
+        }
     }
 }
