@@ -63,12 +63,10 @@ final class InsightsTests: AppTestCase {
         press("Insights_Compare")
         see(text(containing: "Most pain"))
         XCTAssertTrue(text(containing: "30 days").exists)
-        press("Compare_First")
-        let options = app.buttons.matching(NSPredicate(format: "label CONTAINS ', 20'"))
-        see(options.element(boundBy: options.count - 1)).tap()
-        press("Compare_Second")
-        see(options.element(boundBy: 1)).tap()
-        see(text(containing: "Most pain"))
+        pick(dateText(-185), in: "Compare_First")
+        pick(dateText(-128), in: "Compare_Second")
+        see(text(containing: "29 days"))
+        see(text(containing: "31 days"))
     }
 
     func testMakingAReport() {

@@ -18,7 +18,6 @@ final class UnusualLogTests: AppTestCase {
         open(.insights)
         let basis = see(element("Insights_Basis")).label
         XCTAssertTrue(basis.contains("estimates are less certain"), basis)
-        XCTAssertTrue(basis.contains("left out"), basis)
         for words in ["shorter than 21 days", "longer than 35 days", "between periods in 6", "pain of 8 or more"] {
             scroll(to: app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch)
         }

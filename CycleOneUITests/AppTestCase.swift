@@ -120,6 +120,12 @@ class AppTestCase: XCTestCase {
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
+    /// "Dec 31, 2026" for a day counted from today, the way the app writes dates in English.
+    func dateText(_ offset: Int) -> String {
+        let date = Calendar(identifier: .gregorian).date(byAdding: .day, value: offset, to: Date()) ?? Date()
+        return date.formatted(.dateTime.year().month(.abbreviated).day().locale(Locale(identifier: "en")))
+    }
+
     func isEnabled(_ id: String) -> Bool {
         see(app.buttons[id].firstMatch).isEnabled
     }
