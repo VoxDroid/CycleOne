@@ -9,11 +9,28 @@ extension View {
     /// The look shared by every page under Settings.
     func settingsPage(_ titleKey: String) -> some View {
         scrollContentBackground(.hidden)
-            // The gray iOS uses for values is too light on paper.
-            .foregroundStyle(.primary, Palette.inkSoft)
             .paperBackground()
             .navigationTitle(L10n[titleKey])
             .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A name with its value. The gray iOS uses for values is too light on paper.
+struct ValueRow: View {
+    let title: String
+    let value: String
+
+    init(_ title: String, value: String) {
+        self.title = title
+        self.value = value
+    }
+
+    var body: some View {
+        LabeledContent {
+            Text(value).foregroundStyle(Palette.inkSoft)
+        } label: {
+            Text(title).foregroundStyle(Palette.ink)
+        }
     }
 }
 

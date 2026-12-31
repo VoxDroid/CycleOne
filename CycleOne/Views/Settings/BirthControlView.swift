@@ -138,7 +138,7 @@ struct BirthControlView: View {
         if !past.isEmpty {
             Section {
                 ForEach(past.reversed()) { plan in
-                    LabeledContent(
+                    ValueRow(
                         plan.method.title,
                         value: L10n.format("common.range", plan.start.mediumText, (plan.end ?? plan.start).mediumText)
                     )

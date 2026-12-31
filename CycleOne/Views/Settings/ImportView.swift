@@ -107,9 +107,9 @@ struct ImportView: View {
     /// Nothing is saved until the person has seen this.
     private func preview(of log: ImportedLog) -> some View {
         Section {
-            LabeledContent(L10n["import.from"], value: log.source.title)
-            LabeledContent(L10n["import.days"], value: "\(log.entries.count)")
-            LabeledContent(L10n["import.period"], value: Self.span(of: log))
+            ValueRow(L10n["import.from"], value: log.source.title)
+            ValueRow(L10n["import.days"], value: "\(log.entries.count)")
+            ValueRow(L10n["import.period"], value: Self.span(of: log))
             if !log.skipped.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L10n["import.skipped"])

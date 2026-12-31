@@ -188,8 +188,7 @@ struct CycleDetailView: View {
     }
 
     private func fact(_ label: String, _ value: String) -> some View {
-        LabeledContent(label, value: value)
-            .foregroundStyle(Palette.ink)
+        ValueRow(label, value: value)
     }
 }
 

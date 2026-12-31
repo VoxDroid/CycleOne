@@ -13,7 +13,6 @@ struct SettingsView: View {
     @AppStorage(AppLanguage.storageKey, store: .app) private var languageCode = AppLanguage.system.rawValue
     @State private var isConfirmingDelete = false
     @State private var isSuggestingWidget = false
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack {
@@ -169,18 +168,7 @@ struct SettingsView: View {
         @ViewBuilder destination: @escaping () -> some View
     ) -> some View {
         NavigationLink(destination: destination) {
-            // At the largest text sizes the value goes under the name, or both break in the middle of words.
-            let layout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
-            layout {
-                RowLabel(title: L10n[key], icon: icon, tint: tint)
-                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
-                if let value {
-                    Text(value)
-                        .foregroundStyle(Palette.inkSoft)
-                        .multilineTextAlignment(.trailing)
-                }
-            }
+            RowLabel(title: L10n[key], icon: icon, tint: tint, value: value)
         }
         .accessibilityIdentifier(id)
     }
@@ -270,7 +258,7 @@ struct CycleSettingsView: View {
             ),
             in: range
         ) {
-            LabeledContent(L10n[key], value: L10n.days(settings.cycleDefaults[keyPath: value]))
+            ValueRow(L10n[key], value: L10n.days(settings.cycleDefaults[keyPath: value]))
         }
         .accessibilityIdentifier(id)
     }
@@ -339,7 +327,7 @@ struct SymptomSettingsView: View {
                 if !custom.isEmpty {
                     Section {
                         ForEach(custom) { symptom in
-                            LabeledContent(symptom.name, value: symptom.category.title)
+                            ValueRow(symptom.name, value: symptom.category.title)
                                 .foregroundStyle(Palette.ink)
                         }
                         .onDelete { offsets in

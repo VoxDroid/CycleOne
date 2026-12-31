@@ -180,7 +180,7 @@ struct WelcomeView: View {
                     .accessibilityIdentifier("Welcome_Fertility")
                 RowDivider()
                 Button { source = .birthControl } label: {
-                    LabeledContent(
+                    ValueRow(
                         L10n["section.birth_control"],
                         value: store.birthControl?.method.title ?? L10n["birth_control.none"]
                     )
@@ -238,7 +238,7 @@ struct WelcomeView: View {
             ),
             in: range
         ) {
-            LabeledContent(L10n[key], value: L10n.days(settings.cycleDefaults[keyPath: value]))
+            ValueRow(L10n[key], value: L10n.days(settings.cycleDefaults[keyPath: value]))
         }
         .padding(16)
     }

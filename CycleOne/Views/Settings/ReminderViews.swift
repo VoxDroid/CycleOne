@@ -99,7 +99,7 @@ struct MedicationSettingsView: View {
                 Section {
                     ForEach(store.medications) { medication in
                         Button { edited = medication } label: {
-                            LabeledContent(medication.name, value: Self.time(of: medication))
+                            ValueRow(medication.name, value: Self.time(of: medication))
                         }
                         .foregroundStyle(Palette.ink)
                         .accessibilityIdentifier("MedicationRow_\(medication.name)")

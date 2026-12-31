@@ -205,7 +205,7 @@ struct BackupView: View {
 
     private var make: some View {
         Section {
-            LabeledContent(
+            ValueRow(
                 L10n["backup.last"],
                 value: settings.lastBackup?.mediumText ?? L10n["backup.never"]
             )

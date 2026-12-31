@@ -192,12 +192,25 @@ struct RowLabel: View {
     let title: String
     let icon: String
     var tint: Color = Palette.ink
+    var value: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // At the largest text sizes the value goes under the name, or both break in the middle of words.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
         HStack(spacing: 12) {
             RowIcon(name: icon, tint: tint)
-            Text(title)
-                .foregroundStyle(Palette.ink)
+            layout {
+                Text(title)
+                    .foregroundStyle(Palette.ink)
+                if let value {
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                    Text(value)
+                        .foregroundStyle(Palette.inkSoft)
+                        .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
+                }
+            }
         }
     }
 }
