@@ -25,11 +25,15 @@
 
 ## What it does
 
-**Logging.** Flow, pain, mood, energy, notes and 22 symptoms, plus any you add yourself. Temperature, cervical fluid, ovulation tests, sex and sleep are there too, switched off until you want them. Today's flow and your pills take one tap.
+**Logging.** Flow, pain, mood, energy, notes and 22 symptoms, plus any you add yourself. Temperature, cervical fluid, ovulation and pregnancy tests, sex and sleep are there too, switched off until you want them. The everyday things take one tap on the Today page, and a wrong tap can be undone.
 
-**Estimates.** The next six periods with a range, ovulation and the fertile window. A positive ovulation test or a lasting rise in temperature moves the estimate. If you'd rather not see fertility, or estimates at all, turn them off. [How it works, with sources](CycleOneDocs/predictions.md).
+**Estimates.** About a year of periods ahead, each with a range, ovulation and the fertile window. A positive ovulation test or a lasting rise in temperature moves the estimate. If you'd rather not see fertility, or estimates at all, turn them off. [How it works, with sources](CycleOneDocs/predictions.md).
+
+**More than a regular cycle.** Say you're trying to conceive, pregnant, just had a baby, in perimenopause or not having periods, and the app stops guessing what it can't know. It keeps track of a pill, patch, ring, injection, implant or IUD too.
 
 **Looking back.** Cycle lengths, a temperature chart, a day-by-day map of when symptoms show up, pain and moods. You can search the log, compare two cycles, and leave an odd cycle out of the averages. If something in the log is outside published limits, the app says so and links to the source.
+
+**Bringing your log along.** Files from Clue, Flo, drip and Apple Health can be imported. The app shows what it found before it changes anything, and what you've already logged stays as it is.
 
 **Getting your data out.** A PDF for a doctor, a CSV of everything, calendar events with the coming dates and nothing else, and an encrypted backup you can restore on another phone.
 

@@ -119,9 +119,10 @@ Views ──────► CycleStore ──────► LogRepository ─�
 ```
 
 - **Views** read from `CycleStore` and call its methods. They never touch Core Data.
-- **`CycleStore`** is the only shared state for logs. After every change it reloads the days, works out the cycles, and hands the result to reminders and widgets.
+- **`CycleStore`** is the only shared state for logs. After every change it reloads the days, works out the cycles, and hands the result to reminders and widgets. If saving fails it says so and offers to try again, and the screen shows what's really stored.
 - **`LogRepository`** is the only place that knows about managed objects. Everything it returns is a plain value such as `DayEntry`.
 - **`CycleEngine`, `PatternFinder`, `HealthNotes` and `ReminderPlanner`** are pure functions. Give them values and they give values back, so they can be tested without a simulator screen.
+- **`ImportService`** reads files from other apps and turns them into `DayEntry` values. `BackupService` does the same for backups. Nothing is written before the person has seen what's in the file.
 - **`AppServices`** creates these objects once. The window and the Siri intents share them.
 
 ### Days, not dates
@@ -130,7 +131,15 @@ A log belongs to a calendar day. Version 1.0 stored midnight in the phone's time
 
 ### Never losing a log
 
-`PersistenceController` never deletes a store. If a file can't be read at all, it's moved into a `CycleOne-kept-…` folder, the app starts a new one, and the user is told and can save the old file. If the trouble may pass, like a full disk, nothing is touched.
+`PersistenceController` never deletes a store. If a file can't be read at all, it's moved into a `CycleOne-kept-…` folder, the app starts a new one, and the user is told. The old files are listed under Your data in Settings, where they can be saved or removed. If the trouble may pass, like a full disk, nothing is touched.
+
+### Editing a day
+
+`LogView` works on a copy and writes only the fields that changed, so something added by Siri in the meantime stays. Every change made with one tap can be undone.
+
+### Lock
+
+The lock and the cover for the app switcher are a window of their own above everything, sheets included. The screens under them stay as they are, so nothing half typed gets lost.
 
 ---
 
@@ -165,11 +174,13 @@ The current model is `CycleOne 2.xcdatamodel`. Core Data upgrades version 1.0 st
 
 | Entity | What it holds |
 |---|---|
-| `DayLog` | One day: `dayNumber`, flow, pain, mood, energy, temperature, cervical fluid, ovulation test, sex, sleep, notes |
+| `DayLog` | One day: `dayNumber`, flow, pain, mood, energy, temperature and whether to ignore it, cervical fluid, ovulation and pregnancy test, sex, sleep, notes |
 | `Symptom` | One symptom on one day, with its English name as a fallback |
 | `CustomSymptom` | A symptom the user added. Removing it only archives it |
-| `Medication` | Name, dose and reminder time |
+| `Medication` | Name, dose and reminder time. Removing it only archives it, so past ticks keep their name |
 | `MedicationDose` | A tick on one day |
+| `LifeStage` | From which day on the person is pregnant, trying to conceive and so on |
+| `Contraception` | A birth control method, its start, schedule and reminder. Earlier ones are kept |
 | `Cycle` | Rebuilt from the days after each change. Only `isExcluded` is the user's own |
 
 Rules worth knowing:
@@ -184,14 +195,14 @@ Rules worth knowing:
 
 | Tab | What's there |
 |---|---|
-| **Today** | The ring, flow for today, pills, symptoms you often have around now, what's coming up |
+| **Today** | The ring, today's flow, mood and energy, birth control and pills, symptoms you often have around now, what's coming up. During a pregnancy, the weeks instead of the ring |
 | **Calendar** | The month, the selected day, marking many period days at once, the whole year |
-| **Insights** | Averages, notes, charts, history, search, comparison and the report |
-| **Settings** | Tracking, privacy, appearance, data and reading matter |
+| **Insights** | One finding on top, then averages, notes, charts, history, search, comparison and the report |
+| **Settings** | Situation, birth control, what to log, privacy, appearance, data and reading matter |
 
-A new install starts with three short steps: what the app is, when the last period started, and whether to show the fertile window. Each can be skipped.
+A new install starts with a few short steps: what the app is, what it's for right now, when the last period started, and whether to show the fertile window. Someone who comes from another app or phone can bring the log along on the first page.
 
-`LogView` saves when it closes and when the app goes to the background.
+`LogView` saves when it closes, when it moves to another day and when the app goes to the background. Parts of the log that are switched off can be opened from the bottom of the page for one day.
 
 ---
 
@@ -199,6 +210,7 @@ A new install starts with three short steps: what the app is, when the last peri
 
 The ring from the app icon is the center of the app. The top is day 1. Rose is the period, and the teal line swells toward ovulation the way it does in the icon.
 
+- The icons are drawn for this app and live in `Assets.xcassets/Icons`: 28 by 28 points, round ends, and one line in each that swells the way the one in the logo does. A line layer and an accent layer are colored in the app. `SettingsTests` checks that each one the code asks for exists.
 - Colors are in `CycleOneShared/Palette.swift`: warm paper, near-black ink, rose for bleeding, teal for fertile days. The accent color changes buttons only, so rose always means bleeding.
 - Meaning never depends on color alone. Flow has dots, ovulation has a ring, and VoiceOver reads each day with its meaning.
 - Text uses the system sizes. The contrast of every text color is checked in `SettingsTests`.
@@ -307,11 +319,15 @@ Include in the "Notes for Reviewer" field in App Store Connect:
 - [x] Symptoms of your own
 - [x] Trend charts
 - [x] PDF report for a doctor
+- [x] Birth control, pregnancy, the time after a birth, perimenopause and trying to conceive
+- [x] Import from Clue, Flo, drip, Apple Health and CycleOne's own CSV
 
 ### Not done
 
 - [ ] iCloud sync, off by default. It goes against "Data never leaves the device" in section 3, so it's a decision about the product before it's a feature. The encrypted backup covers moving to a new phone.
-- [ ] Apple Watch complication
+- [ ] A direct link to Apple Health. It needs the HealthKit capability on the developer account. Importing the file Health exports works without it.
+- [ ] Logging from the widget itself. The widget can only read what the app left for it, and that's deliberate: the log isn't in the shared folder.
+- [ ] Apple Watch app
 - [ ] iPad layout beyond a readable width
 
 **Reminder:** The $2.99 price point is the product. Don't bloat the app to justify a higher one.
