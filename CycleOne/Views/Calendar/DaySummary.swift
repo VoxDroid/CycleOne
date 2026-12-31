@@ -30,7 +30,7 @@ struct LoggedItem: Equatable, Identifiable {
         let mood = item(.mood, entry.mood, entry.mood?.title)
         let energy = item(.energy, entry.energy, entry.energy.map { L10n.labeled(LogSection.energy.title, $0.title) })
         let pain = plain(.pain, entry.pain.map { L10n.labeled(LogSection.pain.title, PainScale.description(of: $0)) })
-        let symptoms = store.symptoms(on: entry.day).flatMap { item(.symptoms, $0, $0.title) }
+        let symptoms = store.symptoms(of: entry).flatMap { item(.symptoms, $0, $0.title) }
         let birthControl = plain(
             .birthControl,
             entry.birthControlDone ? L10n.labeled(LogSection.birthControl.title, L10n["common.yes"]) : nil

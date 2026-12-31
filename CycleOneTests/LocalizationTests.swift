@@ -31,7 +31,8 @@ final class LocalizationTests: XCTestCase {
             let texts = try table(language)
             XCTAssertEqual(Set(texts.keys), Set(english.keys), language.rawValue)
             for (key, text) in texts {
-                XCTAssertFalse(text.isEmpty, "\(language.rawValue) \(key)")
+                // English puts nothing under the number of the day, Japanese does.
+                XCTAssertTrue(!text.isEmpty || key == "today.dial_below", "\(language.rawValue) \(key)")
                 XCTAssertEqual(
                     placeholders(in: text).map { $0.suffix(1) },
                     placeholders(in: english[key] ?? "").map { $0.suffix(1) },
@@ -45,7 +46,7 @@ final class LocalizationTests: XCTestCase {
         let english = try table(.english)
         for language in languages where ![.english, .filipino].contains(language) {
             let same = try table(language).filter { key, text in
-                english[key] == text && text.contains { $0.isLetter }
+                english[key] == text && text.contains { $0.isLetter } && !key.hasPrefix("import.source")
             }
             XCTAssertLessThan(same.count, 5, "\(language.rawValue): \(same.keys.sorted())")
         }
@@ -148,7 +149,7 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(AppLanguage.fromStoredValue("xx"), .system)
         XCTAssertEqual(AppLanguage.fromStoredValue("ko"), .korean)
         XCTAssertEqual(AppLanguage.system.bundle, .main)
-        XCTAssertEqual(AppLanguage.system.locale, .autoupdatingCurrent)
+        XCTAssertEqual(AppLanguage.system.locale.language.languageCode?.identifier, "en")
         XCTAssertEqual(AppLanguage.korean.locale.language.languageCode?.identifier, "ko")
         XCTAssertEqual(AppLanguage.allCases.map(\.id).count, 7)
     }

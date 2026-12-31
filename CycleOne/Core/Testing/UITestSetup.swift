@@ -6,6 +6,7 @@
 #if DEBUG
     import CoreData
     import Foundation
+    import UserNotifications
 
     /// Puts the app in a known state for UI tests and screenshots. Not part of release builds.
     enum UITestSetup {
@@ -24,8 +25,25 @@
             static let broken = "-ui-testing-broken"
             /// Leaves an old database behind, as if one couldn't be opened.
             static let kept = "-ui-testing-kept"
+            /// As if notifications had been switched off for the app.
+            static let denied = "-ui-testing-denied"
             static let situation = "-ui-testing-situation"
             static let method = "-ui-testing-method"
+        }
+
+        /// iOS offers no way to take a permission back between two tests.
+        final class DeniedNotifications: NotificationScheduling {
+            func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool {
+                false
+            }
+
+            func isDenied() async -> Bool {
+                true
+            }
+
+            func add(_ request: UNNotificationRequest) async throws {}
+
+            func removeAllPendingNotificationRequests() {}
         }
 
         static let isRunning = ProcessInfo.processInfo.arguments.contains(Argument.enabled)

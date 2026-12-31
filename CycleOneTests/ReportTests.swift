@@ -24,12 +24,13 @@ final class ReportServiceTests: XCTestCase {
 
     func testContent() {
         let content = ReportContent(store: world.store, cycleCount: 3, includesNotes: false)
-        XCTAssertEqual(content.subtitle, "Apr 12, 2026 to Jun 15, 2026")
-        XCTAssertEqual(content.facts.map(\.value), ["28 days", "28 and 28 days", "5 days", "Jun 7, 2026", "8/10"])
+        XCTAssertEqual(content.subtitle, "Mar 13, 2026 to Jun 15, 2026")
+        XCTAssertEqual(content.facts.map(\.value), ["29 days", "28 and 30 days", "5 days", "Jun 7, 2026", "8/10"])
         XCTAssertEqual(content.cycles.map(\.cells), [
             ["Jun 7, 2026", "In progress", "5 days", "–", "Not logged"],
             ["May 10, 2026", "28 days", "5 days", "–", "Not logged"],
             ["Apr 12, 2026", "28 days", "5 days", "–", "8/10"],
+            ["Mar 13, 2026", "30 days", "5 days", "–", "Not logged"],
         ])
         XCTAssertEqual(content.symptoms.map(\.cells), [["Cramps", "2 days", "Logged: 2 days"]])
         XCTAssertEqual(content.medications, ["Iron, 65 mg", "Zinc"])

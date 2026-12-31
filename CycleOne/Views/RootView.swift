@@ -53,7 +53,7 @@ struct RootView: View {
             .onChange(of: scenePhase, initial: true) { _, phase in sceneChanged(to: phase) }
             // Widgets and waiting reminders carry words, so they change language too.
             .onChange(of: languageCode) { store.recalculate() }
-            .onChange(of: store.trouble) { _, trouble in isTelling = trouble != nil }
+            .onChange(of: store.trouble, initial: true) { _, trouble in isTelling = trouble != nil }
             .alert(L10n[store.trouble?.messageKey ?? "common.save_failed"], isPresented: $isTelling) {
                 Button(L10n["common.try_again"], action: store.tryAgain)
                 Button(L10n["common.cancel"], role: .cancel, action: store.dropTrouble)

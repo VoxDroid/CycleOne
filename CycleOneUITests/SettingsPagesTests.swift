@@ -120,6 +120,22 @@ final class SettingsPagesTests: AppTestCase {
         XCTAssertTrue(element("MedicationRow_Zinc").waitForNonExistence(timeout: 5))
     }
 
+    func testNotificationsThatWereRefused() {
+        launch("-ui-testing-denied")
+        see(element("CycleDial"), timeout: 30)
+        open(.settings)
+        press("Settings_Reminders")
+        see(element("Reminders_Denied"))
+        flip("Reminders_Log")
+        press("Reminders_OpenSettings")
+        XCTAssertTrue(XCUIApplication(bundleIdentifier: "com.apple.Preferences").wait(
+            for: .runningForeground,
+            timeout: 20
+        ))
+        app.activate()
+        see(element("Reminders_Denied"))
+    }
+
     func testReminders() {
         press("Settings_Reminders")
         flip("Reminders_Period")

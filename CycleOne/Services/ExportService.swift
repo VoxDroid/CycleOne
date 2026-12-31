@@ -32,7 +32,7 @@ enum ExportService {
             entry.pain.map { "\($0)" } ?? "",
             entry.mood?.title ?? "",
             entry.energy?.title ?? "",
-            store.symptoms(on: entry.day).map(\.title).joined(separator: "; "),
+            store.symptoms(of: entry).map(\.title).joined(separator: "; "),
             entry.temperature.map { String(format: "%.2f", $0) } ?? "",
             entry.ignoresTemperature ? yes : "",
             entry.cervicalFluid?.title ?? "",

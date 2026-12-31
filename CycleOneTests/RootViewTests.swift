@@ -78,13 +78,6 @@ final class RootViewTests: XCTestCase {
         XCTAssertNotEqual(try picture(of: BackupView(model: model)), before)
     }
 
-    func testRefusedNotificationsAreExplained() throws {
-        XCTAssertNotEqual(
-            try picture(of: ReminderSettingsView(isDenied: true)),
-            try picture(of: ReminderSettingsView())
-        )
-    }
-
     private func wait(until condition: @escaping () -> Bool) {
         let done = expectation(for: NSPredicate { _, _ in condition() }, evaluatedWith: nil)
         wait(for: [done], timeout: 10)
@@ -103,9 +96,18 @@ final class RootViewTests: XCTestCase {
 
     func testAFailedSaveIsSaidOutLoud() throws {
         try show()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
         XCTAssertNil(window?.rootViewController?.presentedViewController)
         world.breakStorage()
         world.store.change(TestWorld.today) { $0.pain = 1 }
+        wait { self.window?.rootViewController?.presentedViewController is UIAlertController }
+    }
+
+    /// The log couldn't be read before there was anything on screen to say so.
+    func testAProblemFromBeforeTheFirstPictureIsSaidToo() throws {
+        world.breakStorage()
+        world.store.change(TestWorld.today) { $0.pain = 1 }
+        try show()
         wait { self.window?.rootViewController?.presentedViewController is UIAlertController }
     }
 

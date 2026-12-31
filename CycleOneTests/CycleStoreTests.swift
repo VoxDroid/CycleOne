@@ -145,7 +145,7 @@ final class CycleStoreTests: XCTestCase {
     func testSymptomNames() throws {
         let custom = try XCTUnwrap(world.store.addSymptom(named: "Zinging", category: .physical))
         world.log(daysAgo: 0) { $0.symptoms = [custom.id, "acne", "gone"] }
-        XCTAssertEqual(world.store.symptoms(on: today).map(\.title), ["Acne", "gone", "Zinging"])
+        XCTAssertEqual(world.store.symptoms(of: world.store.entry(on: today)).map(\.title), ["Acne", "gone", "Zinging"])
         world.store.removeSymptom(id: custom.id)
         XCTAssertFalse(world.store.symptomTypes.contains(custom))
         XCTAssertEqual(world.store.symptom(id: custom.id).title, "Zinging")

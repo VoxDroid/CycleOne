@@ -57,8 +57,8 @@ extension CycleStore {
         knownTypes[id] ?? SymptomType(id: id, name: id, category: .other, isCustom: true)
     }
 
-    func symptoms(on day: CalendarDay) -> [SymptomType] {
-        entry(on: day).symptoms.map(symptom).sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
+    func symptoms(of entry: DayEntry) -> [SymptomType] {
+        entry.symptoms.map(symptom).sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
     }
 
     /// Removed medications count too, since they were taken then.

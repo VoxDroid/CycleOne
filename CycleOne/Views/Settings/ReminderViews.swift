@@ -10,11 +10,7 @@ struct ReminderSettingsView: View {
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
-    @State private var isDenied: Bool
-
-    init(isDenied: Bool = false) {
-        _isDenied = State(initialValue: isDenied)
-    }
+    @State private var isDenied = false
 
     var body: some View {
         Form {

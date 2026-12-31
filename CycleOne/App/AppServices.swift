@@ -32,13 +32,17 @@ final class AppServices: ObservableObject {
         defaults: UserDefaults = .app,
         arguments: [String] = ProcessInfo.processInfo.arguments
     ) {
+        var notifications = NotificationService()
         #if DEBUG
             UITestSetup.prepare(arguments: arguments, defaults: defaults, context: persistence.context)
+            if arguments.contains(UITestSetup.Argument.denied) {
+                notifications = NotificationService(center: UITestSetup.DeniedNotifications())
+            }
         #endif
         self.persistence = persistence
         settings = AppSettings(defaults: defaults)
         theme = ThemeManager(defaults: defaults)
-        store = CycleStore(context: persistence.context, settings: settings)
+        store = CycleStore(context: persistence.context, settings: settings, notifications: notifications)
         // Someone who updates from 1.0 has a log already. The questions for beginners could only spoil it.
         if !store.entries.isEmpty { settings.hasSeenOnboarding = true }
         lock = AppLock(isLocked: settings.usesAppLock)

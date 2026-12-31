@@ -85,7 +85,10 @@ final class InsightScreenTests: XCTestCase {
     func testTheNextPeriodInWords() {
         XCTAssertEqual(UpcomingList.periodText(world.store.forecast), "")
         world.logPeriods(startingDaysAgo: [38, 10])
-        XCTAssertEqual(UpcomingList.periodText(world.store.forecast), "Jun 29 – Jul 7")
+        XCTAssertEqual(
+            UpcomingList.periodText(world.store.forecast).replacingOccurrences(of: "\u{2009}", with: " "),
+            "Jun 29 – Jul 7"
+        )
         world.store.refreshToday(today + 30)
         XCTAssertEqual(UpcomingList.periodText(world.store.forecast), "Around Jul 3")
         XCTAssertEqual(

@@ -229,10 +229,13 @@ final class ScreenLogicTests: XCTestCase {
     }
 
     func testARemovedSymptomStaysOnTheDaysThatHaveIt() throws {
-        let old = try XCTUnwrap(world.store.addSymptom(named: "Old", category: .other))
-        world.store.removeSymptom(id: old.id)
-        XCTAssertFalse(SymptomPicker.symptoms(in: .other, from: world.store, selection: []).contains(old))
-        XCTAssertTrue(SymptomPicker.symptoms(in: .other, from: world.store, selection: [old.id]).contains(old))
-        XCTAssertFalse(SymptomPicker.symptoms(in: .physical, from: world.store, selection: [old.id]).contains(old))
+        let old = try XCTUnwrap(world.store.addSymptom(named: "Old", category: .other)).id
+        world.store.removeSymptom(id: old)
+        func offered(_ category: SymptomCategory, _ selection: Set<String>) -> Bool {
+            SymptomPicker.symptoms(in: category, from: world.store, selection: selection).contains { $0.id == old }
+        }
+        XCTAssertFalse(offered(.other, []))
+        XCTAssertTrue(offered(.other, [old]))
+        XCTAssertFalse(offered(.physical, [old]))
     }
 }

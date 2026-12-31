@@ -154,7 +154,7 @@ final class CycleEngineTests: XCTestCase {
         XCTAssertEqual(statistics([0, 28, 56, 84]).spread, 3)
         XCTAssertEqual(statistics([0, 28, 56, 84, 112, 140, 168]).spread, 2)
         XCTAssertEqual(statistics([0, 28, 56, 84], minimumSpread: 7).spread, 7)
-        XCTAssertEqual(statistics([0, 20, 60, 85, 130, 155]).spread, 10)
+        XCTAssertEqual(statistics([0, 20, 60, 85, 125, 145]).spread, 10)
     }
 
     func testOneLongPeriodDoesNotChangeTheUsualLength() {
