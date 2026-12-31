@@ -11,7 +11,7 @@ The app says "estimate" and "likely" on purpose. Nothing in it is birth control,
 - A new bleed within 15 days of the last period's start never starts a new cycle. It's kept as bleeding between periods.
 - From day 15 to day 20, one or two light days aren't enough to start a new cycle. A medium or heavy day is, and so are three days of any flow.
 - From day 21 on, any bleeding starts a new cycle.
-- One or two light days followed by a real period less than 15 days later belong to the cycle before it.
+- One or two days of bleeding with a fuller period less than 15 days later belong to the cycle before that period.
 
 The 15 and 21 day limits are choices made for this app, so that one odd day doesn't throw off the averages. 21 is where NICHD puts the lower end of a typical cycle [4].
 
@@ -21,8 +21,8 @@ Spotting counts as bleeding between periods only when it's more than two days af
 
 - The usual cycle is the mean of the last six cycles that aren't left out by hand.
 - The usual period is the median of those six, so one long bleed doesn't change it.
-- A cycle that's 1.75 times the median of the others is skipped, because it's more likely a period nobody logged. The Insights page says when that happened and offers to add it. If more than a third of the cycles are that long, none is skipped: long cycles are then simply part of the pattern.
-- Cycles that overlap a pregnancy, the time after a birth or a time without periods don't count.
+- A cycle that's 1.75 times the median of the others is skipped, because it's more likely a period nobody logged. The Insights page says when that happened, and the page of that cycle offers to add the period or to say that it really was that long. If more than a third of the cycles are that long, none is skipped: long cycles are then simply part of the pattern.
+- Cycles that overlap a pregnancy, the time after a birth or a time without periods don't count. A pause that ends within ten days of a period starting leaves that cycle alone, because people often say a few days late that their period is back.
 - Until there's a full cycle, the app uses the values from Settings: 28 days, a 5 day period and 14 days after ovulation. All three can be changed.
 
 For comparison, a study of 612,613 cycles found a mean length of 29.3 days [1].
@@ -37,16 +37,16 @@ A period only counts as late when its whole range has passed. The following ones
 
 ## Ovulation and the fertile window
 
-Without other signs, ovulation is counted back 14 days from the next period, but never placed before day 8. That's rough: in the same study the time after ovulation averaged 12.4 days, with 95% of cycles between 7 and 17 [1]. This is why the number can be changed in Settings and why the app shows a window.
+Without other signs, ovulation is counted back 14 days from the next period, but never placed before day 8. That's rough: in the same study the time after ovulation averaged 12.4 days, with 95% of cycles between 7 and 17 [1]. The study doesn't count the day of ovulation itself, so on our scale its average is about 13. This is why the number can be changed in Settings and why the app shows a window.
 
 Two things logged by the user beat the calendar:
 
 - **A temperature rise.** Three readings in a row above the six before them, with the third at least 0.2 °C above the highest of those six. Ovulation is put on the day before the first high reading. The rise after ovulation is small, usually less than 0.3 °C, and has to hold for three days or more [7]. Readings of 37.5 °C and up are taken for a fever, and any reading can be marked to be ignored. A rise that falls back within eight days doesn't count, and neither do readings with long holes between them.
-- **A positive ovulation test.** Ovulation is put on the day after the first positive of the latest run. It usually follows within 24 to 36 hours [6]. Tests before day 7 or after the period was due are left out.
+- **A positive ovulation test.** Ovulation is put on the day after the first positive of the latest run. It usually follows within 24 to 36 hours [6]. Tests before day 7 or after the likely range of the next period are left out.
 
 When both are there, the temperature wins, because it shows that ovulation happened, while a test shows that it's coming. If the test turned positive more than two days after the rise, the rise was something else and the test wins.
 
-The fertile window is the five days before ovulation and the day itself, which is the six-day window Wilcox and others found [2], plus one more day because the date is an estimate. With only the calendar to go on it's up to three days wider on both sides, depending on how much the cycles vary.
+The fertile window is the five days before ovulation and the day itself, which is the six-day window Wilcox and others found [2], plus one more day because the date is an estimate. With only the calendar to go on it's up to five days wider on both sides, depending on how much the cycles vary.
 
 ## Situations
 
@@ -63,9 +63,11 @@ The person says what the app is for right now. The app never guesses it from the
 
 ## Birth control
 
-The app counts days and nothing else. The person sets the start and the pattern, and the first choices match the usual 21 days of use and 7 of break [11]. It says nothing about missed pills or whether a method still works, and sends people to the leaflet for that.
+The app counts days and nothing else. The person sets the start and the pattern, and the first choices match the usual 21 days of use and 7 of break [11]. It says nothing about missed pills or whether a method still works, and sends people to a pharmacist or doctor for that.
 
-With a hormonal method the fertile window and the ovulation estimate are hidden, because hormones usually stop or shift ovulation and a date from the calendar would mean nothing.
+An injection stays due until it's ticked off. A patch or ring that wasn't changed stays on the list for three days. The pill and the injection are ticked off in the same place, so a tick that comes much too early for an injection (more than four weeks before it was due) isn't taken for one.
+
+With a hormonal method the fertile window and the ovulation estimate are hidden, because hormones usually stop or shift ovulation and a date from the calendar would mean nothing. The notes about missing, short and long cycles are off too.
 
 ## Patterns
 
