@@ -8,8 +8,14 @@ import SwiftUI
 struct SymptomPicker: View {
     @EnvironmentObject private var store: CycleStore
     @Binding var selection: Set<String>
-    @State private var isAdding = false
-    @State private var newName = ""
+    @State private var isAdding: Bool
+    @State private var newName: String
+
+    init(selection: Binding<Set<String>>) {
+        _selection = selection
+        _isAdding = State(initialValue: false)
+        _newName = State(initialValue: "")
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {

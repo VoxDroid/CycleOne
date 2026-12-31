@@ -55,10 +55,8 @@ final class CycleStore: ObservableObject {
     func reload() {
         entries = repository.entries()
         symptomTypes = repository.symptomTypes()
-        archivedTypes = Dictionary(
-            repository.symptomTypes(includingArchived: true).map { ($0.id, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
+        archivedTypes = Dictionary(grouping: repository.symptomTypes(includingArchived: true), by: \.id)
+            .compactMapValues(\.first)
         medications = repository.medications()
         doses = repository.doses()
         recalculate()

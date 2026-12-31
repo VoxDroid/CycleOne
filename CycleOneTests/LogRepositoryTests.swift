@@ -189,6 +189,21 @@ final class LogRepositoryTests: XCTestCase {
         XCTAssertEqual(repository.entries()[day]?.flow, .light)
     }
 
+    func testTheAppHearsAboutAFailedSave() throws {
+        let world = TestWorld()
+        let store = try CycleStore(
+            context: reopenedContext(at: temporaryStore(), readOnly: true),
+            settings: world.settings,
+            notifications: NotificationService(center: world.center),
+            snapshots: world.snapshots,
+            today: day
+        )
+        store.saveFailed = false
+        store.save(DayEntry(day: day, flow: .heavy))
+        XCTAssertTrue(store.saveFailed)
+        XCTAssertEqual(store.entry(on: day).flow, .light)
+    }
+
     func testAFileThatBreaksWhileTheAppIsOpenDoesNotCrashIt() throws {
         let url = try temporaryStore()
         let repository = try LogRepository(context: reopenedContext(at: url, readOnly: false))

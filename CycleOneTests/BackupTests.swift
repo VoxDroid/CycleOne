@@ -108,6 +108,29 @@ final class BackupServiceTests: XCTestCase {
         XCTAssertEqual(try error(opening: edited { $0["sealed"] = Data("short".utf8).base64EncodedString() }),
                        .wrongPassword)
         XCTAssertNil(try error(opening: edited { _ in }))
+        // The right password on something that isn't a log.
+        XCTAssertEqual(
+            try error(opening: BackupService.seal(Data("{}".utf8), password: "secret1", iterations: 1000)),
+            .notABackup
+        )
+    }
+
+    /// Two backups of the same log should hold the same things in the same order.
+    func testABackupIsInOrder() {
+        for name in ["Zinging", "Cold feet", "Itchy ears"] {
+            world.store.addSymptom(named: name, category: .physical)
+        }
+        let pills = ["Iron", "Zinc"].map { MedicationItem(id: UUID(), name: $0) }
+        for pill in pills {
+            world.store.save(pill)
+            world.store.toggleTaken(pill, on: today)
+            world.store.toggleTaken(pill, on: today - 1)
+        }
+        let backup = world.store.makeBackup()
+        XCTAssertEqual(backup.customSymptoms.map(\.name), ["Cold feet", "Itchy ears", "Zinging"])
+        XCTAssertEqual(backup.doses.map(\.day), [today - 1, today - 1, today, today])
+        let sortedPills = pills.map(\.id).sorted { $0.uuidString < $1.uuidString }
+        XCTAssertEqual(backup.doses.map(\.medication), sortedPills + sortedPills)
     }
 
     func testEveryErrorHasItsOwnWords() {

@@ -30,7 +30,13 @@ def main() -> int:
             capture_output=True, text=True, check=False,
         ).stdout
         missed = [int(number) for number in re.findall(r"^\s*(\d+): 0\b", lines, re.MULTILINE)]
-        print("  not run:", ", ".join(map(str, missed)) or "see the archive")
+        if missed:
+            print("  not run:", ", ".join(map(str, missed)))
+        else:
+            # A closure that shares its line with code that did run doesn't show up as a line of its own.
+            for part in file["functions"]:
+                if part["coveredLines"] < part["executableLines"]:
+                    print(f'  not run: {part["name"]} at line {part["lineNumber"]}')
 
     percent = 100 * covered / total
     print(f"{TARGET}: {percent:.2f}% ({covered}/{total})")

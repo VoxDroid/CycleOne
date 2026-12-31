@@ -146,7 +146,6 @@ struct DayFact: Equatable, Identifiable {
 /// What was logged on a day, in words.
 struct DaySummary: View {
     @EnvironmentObject private var store: CycleStore
-    @EnvironmentObject private var settings: AppSettings
     let day: CalendarDay
     let onEdit: () -> Void
 
@@ -159,7 +158,7 @@ struct DaySummary: View {
                     Text(day.longText)
                         .font(.headline)
                         .foregroundStyle(Palette.ink)
-                    if let line = positionText {
+                    if let line = Self.position(of: day, in: store) {
                         Text(line)
                             .font(.subheadline)
                             .foregroundStyle(Palette.inkSoft)
@@ -187,7 +186,7 @@ struct DaySummary: View {
     }
 
     /// "Day 12 · luteal phase", or what is expected on a day still to come.
-    private var positionText: String? {
+    static func position(of day: CalendarDay, in store: CycleStore) -> String? {
         if store.isPredictedPeriod(day) {
             return L10n["calendar.predicted"]
         }
@@ -197,7 +196,9 @@ struct DaySummary: View {
             return nil
         }
         let position = L10n.format("today.cycle_day", cycle.cycleDay(of: day))
-        guard let phase = store.phase(on: day), settings.showsFertility || phase == .period else { return position }
+        guard let phase = store.phase(on: day), store.settings.showsFertility || phase == .period else {
+            return position
+        }
         return position + " · " + phase.title.lowercased(with: L10n.locale)
     }
 

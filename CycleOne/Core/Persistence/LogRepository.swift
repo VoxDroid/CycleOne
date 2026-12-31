@@ -20,7 +20,7 @@ struct MedicationItem: Equatable, Identifiable {
 final class LogRepository {
     let context: NSManagedObjectContext
     /// Called when a save fails, so the user hears about it instead of losing an entry in silence.
-    var onFailure: () -> Void = {}
+    var onFailure: (() -> Void)?
 
     init(context: NSManagedObjectContext) {
         self.context = context
@@ -263,7 +263,7 @@ final class LogRepository {
         } catch {
             Logger.storage.error("Saving failed: \(error.localizedDescription)")
             context.rollback()
-            onFailure()
+            onFailure?()
         }
     }
 }

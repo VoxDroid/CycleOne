@@ -231,8 +231,14 @@ struct CompareView: View {
     @EnvironmentObject private var store: CycleStore
     /// Newest first. There are always at least two.
     let cycles: [CycleSpan]
-    @State private var first = 0
-    @State private var second = 1
+    @State private var first: Int
+    @State private var second: Int
+
+    init(cycles: [CycleSpan]) {
+        self.cycles = cycles
+        _first = State(initialValue: 0)
+        _second = State(initialValue: 1)
+    }
 
     var body: some View {
         List {

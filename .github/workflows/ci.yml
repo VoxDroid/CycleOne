@@ -220,4 +220,4 @@ jobs:
           for folder in results/coverage-*; do mv "$folder" "$folder.xcresult"; done
           xcrun xcresulttool merge results/*.xcresult --output-path Merged.xcresult
           xcrun xccov view --report --json Merged.xcresult > coverage.json
-          python3 scripts/coverage.py coverage.json Merged.xcresult
+          python3 scripts/coverage.py coverage.json Merged.xcresult --require 100

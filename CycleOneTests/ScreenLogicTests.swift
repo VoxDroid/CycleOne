@@ -95,6 +95,22 @@ final class ScreenLogicTests: XCTestCase {
         XCTAssertEqual(DayMark(isPeriod: true).fill, .period)
     }
 
+    func testWhereADayIsInItsCycle() {
+        world.logPeriods(startingDaysAgo: [38, 10])
+        func position(_ offset: Int) -> String? {
+            DaySummary.position(of: today + offset, in: world.store)
+        }
+        XCTAssertEqual(position(0), "Day 11 · follicular phase")
+        XCTAssertEqual(position(-10), "Day 1 · period")
+        XCTAssertEqual(position(18), "Likely period")
+        // Before the first period, and after the last thing there is an estimate for.
+        XCTAssertNil(position(-39))
+        XCTAssertNil(position(25))
+        world.settings.showsFertility = false
+        XCTAssertEqual(position(0), "Day 11")
+        XCTAssertEqual(position(-10), "Day 1 · period")
+    }
+
     func testWeekdayNamesStartOnTheLocalFirstDay() {
         let monday = MonthGrid.weekdayNames(firstWeekday: 2, locale: Locale(identifier: "en"))
         XCTAssertEqual(monday.first?.short, "Mon")

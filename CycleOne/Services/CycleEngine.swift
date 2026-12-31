@@ -23,9 +23,9 @@ nonisolated struct CycleSpan: Hashable, Identifiable, Sendable {
     /// First day of the following period. `nil` while the cycle is still running.
     let nextStart: CalendarDay?
     /// Days with bleeding that fall outside the period.
-    var bleedingBetweenPeriods: [CalendarDay] = []
+    let bleedingBetweenPeriods: [CalendarDay]
     /// Left out of averages and predictions by the user.
-    var isExcluded = false
+    let isExcluded: Bool
 
     var id: CalendarDay {
         start

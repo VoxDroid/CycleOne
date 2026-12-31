@@ -9,9 +9,14 @@ import SwiftUI
 struct PeriodPicker: View {
     @EnvironmentObject private var store: CycleStore
     @Environment(\.dismiss) private var dismiss
-    @State var month: CalendarMonth
+    @State private var month: CalendarMonth
     /// Days changed here, and whether each is now a period day.
-    @State private var changes: [CalendarDay: Bool] = [:]
+    @State private var changes: [CalendarDay: Bool]
+
+    init(month: CalendarMonth) {
+        _month = State(initialValue: month)
+        _changes = State(initialValue: [:])
+    }
 
     var body: some View {
         NavigationStack {
