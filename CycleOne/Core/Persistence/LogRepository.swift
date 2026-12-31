@@ -35,10 +35,10 @@ final class LogRepository {
 
     /// Stores an entry, or removes the day when nothing is left in it.
     func save(_ entry: DayEntry) {
-        save([entry])
+        saveDays([entry])
     }
 
-    func save(_ entries: [DayEntry]) {
+    func saveDays(_ entries: [DayEntry]) {
         let existing = Dictionary(grouping: fetch(DayLog.self, sortedBy: "date"), by: \.calendarDay)
         for entry in entries {
             let logs = existing[entry.day] ?? []
@@ -191,7 +191,7 @@ final class LogRepository {
         }
     }
 
-    func save(_ item: MedicationItem) {
+    func saveMedication(_ item: MedicationItem) {
         let medication = medication(id: item.id) ?? Medication(context: context)
         medication.id = item.id
         medication.createdAt = medication.createdAt ?? Date()

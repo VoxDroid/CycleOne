@@ -127,7 +127,7 @@ final class CycleStoreTests: XCTestCase {
 
     func testTickingOffMedication() {
         let pill = MedicationItem(id: UUID(), name: "Pill")
-        world.store.save(pill)
+        world.store.saveMedication(pill)
         world.store.toggleTaken(pill, on: today)
         XCTAssertEqual(world.store.doses[today], [pill.id])
         world.store.toggleTaken(pill, on: today)

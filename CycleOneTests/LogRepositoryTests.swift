@@ -114,9 +114,9 @@ final class LogRepositoryTests: XCTestCase {
 
     func testMedicationsAndDoses() throws {
         var pill = MedicationItem(id: UUID(), name: "Pill", detail: "1", hour: 21, minute: 30)
-        world.repository.save(pill)
+        world.repository.saveMedication(pill)
         pill.isReminderOn = false
-        world.repository.save(pill)
+        world.repository.saveMedication(pill)
         XCTAssertEqual(world.repository.medications(), [pill])
 
         world.repository.setTaken(true, medicationID: pill.id, on: day)
@@ -140,7 +140,7 @@ final class LogRepositoryTests: XCTestCase {
         world.repository.syncCycles(CycleEngine.cycles(from: bleeding([10])))
         world.repository.addSymptom(named: "Mine", category: .other)
         let pill = MedicationItem(id: UUID(), name: "Pill")
-        world.repository.save(pill)
+        world.repository.saveMedication(pill)
         world.repository.setTaken(true, medicationID: pill.id, on: day)
         world.repository.deleteEverything()
         for entity in ["DayLog", "Symptom", "Cycle", "CustomSymptom", "Medication", "MedicationDose"] {
@@ -160,7 +160,7 @@ final class LogRepositoryTests: XCTestCase {
     /// Saves some days, closes the file properly and opens it again.
     private func reopenedContext(at url: URL, readOnly: Bool) throws -> NSManagedObjectContext {
         let first = PersistenceController(url: url)
-        LogRepository(context: first.context).save((0 ..< 200).map {
+        LogRepository(context: first.context).saveDays((0 ..< 200).map {
             DayEntry(day: day - $0, flow: .light, notes: String(repeating: "note ", count: 60))
         })
         let coordinator = first.container.persistentStoreCoordinator

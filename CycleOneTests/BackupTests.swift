@@ -32,7 +32,7 @@ final class BackupServiceTests: XCTestCase {
             entry.notes = "日本語もOK"
         }
         let pill = MedicationItem(id: UUID(), name: "Iron", detail: "65 mg", hour: 6, minute: 5, isReminderOn: false)
-        world.store.save(pill)
+        world.store.saveMedication(pill)
         world.store.toggleTaken(pill, on: today - 1)
         return (symptom, pill)
     }
@@ -110,7 +110,7 @@ final class BackupServiceTests: XCTestCase {
         XCTAssertNil(try error(opening: edited { _ in }))
         // The right password on something that isn't a log.
         XCTAssertEqual(
-            try error(opening: BackupService.seal(Data("{}".utf8), password: "secret1", iterations: 1000)),
+            try error(opening: BackupService.sealData(Data("{}".utf8), password: "secret1", iterations: 1000)),
             .notABackup
         )
     }
@@ -122,7 +122,7 @@ final class BackupServiceTests: XCTestCase {
         }
         let pills = ["Iron", "Zinc"].map { MedicationItem(id: UUID(), name: $0) }
         for pill in pills {
-            world.store.save(pill)
+            world.store.saveMedication(pill)
             world.store.toggleTaken(pill, on: today)
             world.store.toggleTaken(pill, on: today - 1)
         }

@@ -178,7 +178,7 @@ final class CycleStore: ObservableObject {
             }
             return entry
         }
-        repository.save(changed)
+        repository.saveDays(changed)
         reload()
     }
 
@@ -199,8 +199,8 @@ final class CycleStore: ObservableObject {
         reload()
     }
 
-    func save(_ medication: MedicationItem) {
-        repository.save(medication)
+    func saveMedication(_ medication: MedicationItem) {
+        repository.saveMedication(medication)
         reload()
     }
 
@@ -227,8 +227,8 @@ final class CycleStore: ObservableObject {
     /// Adds the days of a backup to what is here. Where both have the same day, the backup wins.
     func restore(_ backup: Backup) {
         backup.customSymptoms.forEach(repository.restore)
-        repository.save(backup.entries)
-        backup.medications.forEach(repository.save)
+        repository.saveDays(backup.entries)
+        backup.medications.forEach(repository.saveMedication)
         for dose in backup.doses {
             repository.setTaken(true, medicationID: dose.medication, on: dose.day)
         }

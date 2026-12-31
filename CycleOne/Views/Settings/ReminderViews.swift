@@ -184,7 +184,7 @@ struct MedicationEditor: View {
     }
 
     private func save() {
-        store.save(item)
+        store.saveMedication(item)
         if item.isReminderOn {
             Task { _ = await store.requestNotificationPermission() }
         }

@@ -19,7 +19,7 @@ final class LogTests: AppTestCase {
         openToday("-ui-testing-all-sections", "-ui-testing-empty")
         press("Flow_light")
         scroll(to: app.sliders["Log_PainSlider"])
-        app.sliders["Log_PainSlider"].adjust(toNormalizedSliderPosition: 0.8)
+        app.sliders["Log_PainSlider"].adjust(toNormalizedSliderPosition: 1)
         press("Mood_calm")
         press("Energy_low")
         press("Symptom_cramps")
@@ -38,7 +38,8 @@ final class LogTests: AppTestCase {
 
         open(.calendar)
         for words in [
-            "Light", ", severe", "Calm", "Low", "Cramps", "36.60", "Creamy", "Negative", "Solo", "7 hours", "Rainy",
+            "Light", "10 of 10, severe", "Calm", "Low", "Cramps", "36.60", "Creamy", "Negative", "Solo", "7 hours",
+            "Rainy",
         ] {
             let found = text(containing: words)
             scroll(to: found)

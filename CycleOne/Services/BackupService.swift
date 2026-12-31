@@ -53,10 +53,10 @@ enum BackupService {
     }
 
     static func seal(_ backup: Backup, password: String, iterations: Int = defaultIterations) throws -> Data {
-        try seal(JSONEncoder().encode(BackupPayload(backup)), password: password, iterations: iterations)
+        try sealData(JSONEncoder().encode(BackupPayload(backup)), password: password, iterations: iterations)
     }
 
-    static func seal(_ plain: Data, password: String, iterations: Int) throws -> Data {
+    static func sealData(_ plain: Data, password: String, iterations: Int) throws -> Data {
         let salt = Data((0 ..< 16).map { _ in UInt8.random(in: .min ... .max) })
         let key = deriveKey(password: password, salt: salt, iterations: iterations)
         // `combined` is only missing for nonces of an unusual size, and this one is the default.

@@ -18,8 +18,8 @@ final class ReportServiceTests: XCTestCase {
         world.log(daysAgo: 63) { $0.symptoms = ["cramps"] }
         world.log(daysAgo: 35) { $0.symptoms = ["cramps"] }
         world.log(daysAgo: 7) { $0.notes = "Slept badly" }
-        world.store.save(MedicationItem(id: UUID(), name: "Iron", detail: "65 mg"))
-        world.store.save(MedicationItem(id: UUID(), name: "Zinc"))
+        world.store.saveMedication(MedicationItem(id: UUID(), name: "Iron", detail: "65 mg"))
+        world.store.saveMedication(MedicationItem(id: UUID(), name: "Zinc"))
     }
 
     func testContent() {

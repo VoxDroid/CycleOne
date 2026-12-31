@@ -44,8 +44,8 @@
             repository.deleteEverything()
             if !arguments.contains(Argument.empty), !arguments.contains(Argument.welcome) {
                 let isUnusual = arguments.contains(Argument.unusual)
-                repository.save(isUnusual ? unusualEntries(today: .today) : sampleEntries(today: .today))
-                repository.save(sampleMedication)
+                repository.saveDays(isUnusual ? unusualEntries(today: .today) : sampleEntries(today: .today))
+                repository.saveMedication(sampleMedication)
             }
         }
 
