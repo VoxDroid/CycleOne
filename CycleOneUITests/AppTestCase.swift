@@ -92,8 +92,7 @@ class AppTestCase: XCTestCase {
         // A sheet that is still closing swallows the first press.
         for _ in 0 ..< 2 where toggle.value as? String == before {
             if inner.exists { inner.tap() } else { toggle.tap() }
-            let isFlipped = expectation(for: NSPredicate(format: "value != %@", before), evaluatedWith: toggle)
-            _ = XCTWaiter().wait(for: [isFlipped], timeout: 4)
+            _ = becomes(toggle, "value != '\(before)'", timeout: 4)
         }
         XCTAssertNotEqual(toggle.value as? String, before, file: file, line: line)
     }
@@ -125,8 +124,12 @@ class AppTestCase: XCTestCase {
     }
 
     func wait(for element: XCUIElement, toBe condition: String, file: StaticString = #filePath, line: UInt = #line) {
-        let met = expectation(for: NSPredicate(format: condition), evaluatedWith: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [met], timeout: 8), .completed, condition, file: file, line: line)
+        XCTAssertTrue(becomes(element, condition, timeout: 8), condition, file: file, line: line)
+    }
+
+    private func becomes(_ element: XCUIElement, _ condition: String, timeout: TimeInterval) -> Bool {
+        let isMet = XCTNSPredicateExpectation(predicate: NSPredicate(format: condition), object: element)
+        return XCTWaiter().wait(for: [isMet], timeout: timeout) == .completed
     }
 
     /// Files leave through the share sheet of iOS, which looks a little different in every version.
@@ -136,12 +139,16 @@ class AppTestCase: XCTestCase {
         let close = app.buttons.matching(
             NSPredicate(format: "identifier == 'header.closeButton' OR label == 'Close'")
         ).firstMatch
-        if close.waitForExistence(timeout: 3) {
-            close.tap()
-        } else {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        // The sheet ignores presses until it has filled itself.
+        for _ in 0 ..< 3 where sheet.exists {
+            if close.waitForExistence(timeout: 3) {
+                close.tap()
+            } else {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+            }
+            _ = sheet.waitForNonExistence(timeout: 5)
         }
-        XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), "The share sheet stays open", file: file, line: line)
+        XCTAssertFalse(sheet.exists, "The share sheet stays open", file: file, line: line)
     }
 
     func allowNotifications() {
@@ -158,8 +165,7 @@ class AppTestCase: XCTestCase {
         let button = see(app.tabBars.buttons.element(boundBy: tab.rawValue))
         button.tap()
         // A page that is still closing swallows the press.
-        let isOpen = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: button)
-        if XCTWaiter().wait(for: [isOpen], timeout: 3) != .completed { button.tap() }
+        if !becomes(button, "isSelected == true", timeout: 3) { button.tap() }
     }
 
     func goBack() {
