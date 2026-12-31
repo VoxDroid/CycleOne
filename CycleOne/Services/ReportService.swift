@@ -24,41 +24,28 @@ struct ReportContent: Equatable {
     var notes: [Row] = []
 
     /// - Parameters:
-    ///   - cycleCount: How many recent cycles to include.
+    ///   - cycleCount: How many completed cycles to include. The running one comes on top.
     ///   - includesNotes: Free text can be private, so it's left out unless asked for.
     init(store: CycleStore, cycleCount: Int, includesNotes: Bool) {
-        let cycles = Array(store.cycles.suffix(cycleCount))
+        let running = store.cycles.filter { $0.nextStart == nil }
+        let cycles = Array(store.completedCycles.suffix(cycleCount)) + running
         let start = cycles.first?.start ?? store.today
         let entries = store.entries.filter { $0.key >= start && $0.key <= store.today }
-        let statistics = CycleEngine.statistics(for: cycles, defaults: store.settings.cycleDefaults)
 
         subtitle = L10n.format("report.covers", start.mediumText, store.today.mediumText)
-
-        if let shortest = statistics.shortest, let longest = statistics.longest {
-            facts.append(Fact(label: L10n.string("report.average_cycle"), value: L10n.days(statistics.cycleLength)))
-            facts.append(Fact(
-                label: L10n.string("report.cycle_range"),
-                value: L10n.format("report.range_format", shortest, longest)
-            ))
-            facts.append(Fact(label: L10n.string("report.average_period"), value: L10n.days(statistics.periodLength)))
-        }
-        if let last = cycles.last {
-            facts.append(Fact(label: L10n.string("report.last_period"), value: last.start.mediumText))
-        }
-        let worst = entries.values.map(\.pain).max() ?? 0
-        facts.append(Fact(label: L10n.string("report.worst_pain"), value: "\(worst)/10"))
+        facts = Self.facts(about: cycles, entries: Array(entries.values), store: store)
 
         self.cycles = cycles.reversed().map { cycle in
-            let pain = entries.values.filter { cycle.contains($0.day) }.map(\.pain).max() ?? 0
-            return Row(cells: [
+            Row(cells: [
                 cycle.start.mediumText,
-                cycle.length.map { L10n.days($0) } ?? L10n.string("report.running"),
+                Self.length(of: cycle),
                 L10n.days(cycle.periodLength),
-                pain == 0 ? "–" : "\(pain)/10",
+                cycle.bleedingBetweenPeriods.isEmpty ? "–" : L10n.days(cycle.bleedingBetweenPeriods.count),
+                Self.worstPain(in: entries.values.filter { cycle.contains($0.day) }),
             ])
         }
 
-        symptoms = PatternFinder.patterns(entries: entries, cycles: cycles, length: statistics.cycleLength)
+        symptoms = PatternFinder.patterns(entries: entries, cycles: cycles, length: store.statistics.cycleLength)
             .prefix(10)
             .map { pattern in
                 Row(cells: [
@@ -74,6 +61,44 @@ struct ReportContent: Equatable {
             notes = entries.values.filter { !$0.notes.isEmpty }.sorted { $0.day > $1.day }
                 .map { Row(cells: [$0.day.mediumText, $0.notes]) }
         }
+    }
+
+    /// The figures cover exactly the cycles in the table below them, long ones included.
+    private static func facts(about cycles: [CycleSpan], entries: [DayEntry], store: CycleStore) -> [Fact] {
+        let counted = cycles.filter { $0.counts && $0.nextStart != nil }
+        let lengths = counted.compactMap(\.length)
+        var facts: [Fact] = []
+        func add(_ key: String, _ value: String) {
+            facts.append(Fact(label: L10n.string(key), value: value))
+        }
+
+        if let shortest = lengths.min(), let longest = lengths.max() {
+            let mean = Double(lengths.reduce(0, +)) / Double(lengths.count)
+            add("report.average_cycle", L10n.days(Int(mean.rounded())))
+            add("report.cycle_range", L10n.format("report.range_format", shortest, longest))
+            add("report.average_period", L10n.days(Int(CycleEngine.median(of: counted.map(\.periodLength)).rounded())))
+        }
+        if let last = cycles.last {
+            add("report.last_period", last.start.mediumText)
+        }
+        add("report.worst_pain", worstPain(in: entries))
+        if store.situation != .tracking {
+            add("settings.situation", store.situation.title)
+        }
+        if let plan = store.birthControl {
+            add("section.birth_control", L10n.format("report.since", plan.method.title, plan.start.mediumText))
+        }
+        return facts
+    }
+
+    private static func length(of cycle: CycleSpan) -> String {
+        guard let length = cycle.length else { return L10n.string("report.running") }
+        return cycle.counts ? L10n.days(length) : L10n.format("report.left_out", L10n.days(length))
+    }
+
+    /// Never logged isn't the same as no pain.
+    private static func worstPain(in entries: [DayEntry]) -> String {
+        entries.compactMap(\.pain).max().map { "\($0)/10" } ?? L10n.string("log.not_logged")
     }
 }
 
@@ -103,9 +128,11 @@ final class ReportRenderer {
             }
             table(
                 L10n.string("report.cycles"),
-                header: ["report.first_day", "report.cycle", "report.period", "report.most_pain"],
+                header: [
+                    "report.first_day", "report.cycle", "report.period", "report.between", "report.most_pain",
+                ],
                 rows: content.cycles,
-                columns: [0.34, 0.24, 0.24, 0.18]
+                columns: [0.24, 0.24, 0.16, 0.18, 0.18]
             )
             table(
                 L10n.string("report.symptoms"),

@@ -9,11 +9,17 @@ import UserNotifications
 /// The part of `UNUserNotificationCenter` the app uses, so tests can stand in for it.
 protocol NotificationScheduling: AnyObject {
     func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool
+    /// `true` when the user has switched notifications off for the app.
+    func isDenied() async -> Bool
     func add(_ request: UNNotificationRequest) async throws
     func removeAllPendingNotificationRequests()
 }
 
-extension UNUserNotificationCenter: NotificationScheduling {}
+extension UNUserNotificationCenter: NotificationScheduling {
+    func isDenied() async -> Bool {
+        await notificationSettings().authorizationStatus == .denied
+    }
+}
 
 final class NotificationService {
     private let center: NotificationScheduling
@@ -30,6 +36,10 @@ final class NotificationService {
             Logger.notifications.error("Permission request failed: \(error.localizedDescription)")
             return false
         }
+    }
+
+    func mayNotify() async -> Bool {
+        await !center.isDenied()
     }
 
     /// Replaces everything that was waiting with the given reminders.

@@ -11,28 +11,39 @@ enum ExportService {
 
     static func csv(from store: CycleStore) -> String {
         let columns = [
-            "date", "flow", "pain", "mood", "energy", "symptoms", "temperature",
-            "cervical_fluid", "ovulation_test", "intimacy", "sleep", "notes",
+            "date", "flow", "pain", "mood", "energy", "symptoms", "temperature", "ignored_temperature",
+            "cervical_fluid", "ovulation_test", "pregnancy_test", "intimacy", "birth_control", "medications",
+            "sleep", "notes",
         ]
         let header = columns.map { field(L10n.string("export.column.\($0)")) }.joined(separator: ",")
-        let rows = store.entries.values.sorted { $0.day < $1.day }.map { entry in
-            [
-                entry.day.isoString,
-                entry.flow.title,
-                "\(entry.pain)",
-                entry.mood?.title ?? "",
-                entry.energy?.title ?? "",
-                store.symptoms(on: entry.day).map(\.title).joined(separator: "; "),
-                entry.temperature.map { String(format: "%.2f", $0) } ?? "",
-                entry.cervicalFluid?.title ?? "",
-                entry.ovulationTest?.title ?? "",
-                entry.intimacy?.title ?? "",
-                entry.sleepHours.map { String(format: "%.1f", $0) } ?? "",
-                entry.notes,
-            ].map { field($0) }.joined(separator: ",")
+        let days = Set(store.entries.keys).union(store.doses.keys).sorted()
+        let rows = days.map { day in
+            cells(for: store.entry(on: day), in: store).map { field($0) }.joined(separator: ",")
         }
         // The byte order mark is what makes Excel read Japanese, Korean and Chinese correctly.
         return "\u{FEFF}" + ([header] + rows).joined(separator: "\r\n") + "\r\n"
+    }
+
+    private static func cells(for entry: DayEntry, in store: CycleStore) -> [String] {
+        let yes = L10n.string("common.yes")
+        return [
+            entry.day.isoString,
+            entry.answeredFlow?.title ?? "",
+            entry.pain.map { "\($0)" } ?? "",
+            entry.mood?.title ?? "",
+            entry.energy?.title ?? "",
+            store.symptoms(on: entry.day).map(\.title).joined(separator: "; "),
+            entry.temperature.map { String(format: "%.2f", $0) } ?? "",
+            entry.ignoresTemperature ? yes : "",
+            entry.cervicalFluid?.title ?? "",
+            entry.ovulationTest?.title ?? "",
+            entry.pregnancyTest?.title ?? "",
+            entry.intimacy?.title ?? "",
+            entry.birthControlDone ? yes : "",
+            store.medicationsTaken(on: entry.day).map(\.name).joined(separator: "; "),
+            entry.sleepHours.map { String(format: "%.1f", $0) } ?? "",
+            entry.notes,
+        ]
     }
 
     static func field(_ value: String) -> String {
@@ -57,13 +68,16 @@ enum ExportService {
         formatter.dateFormat = "yyyyMMdd'T'HHmmss'Z'"
         let stamp = formatter.string(from: now)
 
-        func event(_ kind: String, _ range: ClosedRange<CalendarDay>, _ title: String) -> [String] {
+        // The ids count the coming cycles instead of naming dates. Importing a newer file then moves the
+        // old events, where dates would leave them standing next to the new ones.
+        func event(_ id: String, _ range: ClosedRange<CalendarDay>, _ title: String) -> [String] {
             func basic(_ day: CalendarDay) -> String {
                 day.isoString.replacingOccurrences(of: "-", with: "")
             }
             return [
                 "BEGIN:VEVENT",
-                "UID:\(kind)-\(basic(range.lowerBound))@cycleone",
+                "UID:\(id)@cycleone",
+                "SEQUENCE:\(max(Int(now.timeIntervalSince1970 / 60), 0))",
                 "DTSTAMP:\(stamp)",
                 "DTSTART;VALUE=DATE:\(basic(range.lowerBound))",
                 "DTEND;VALUE=DATE:\(basic(range.upperBound + 1))",
@@ -74,21 +88,13 @@ enum ExportService {
         }
 
         var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//CycleOne//CycleOne//EN", "CALSCALE:GREGORIAN"]
-        for cycle in store.forecast.upcoming {
-            lines += event("period", cycle.period, L10n.string("export.calendar.period"))
+        for (index, cycle) in store.forecast.upcoming.enumerated() {
+            lines += event("period-\(index + 1)", cycle.period, L10n.string("export.calendar.period"))
             if includesFertility {
-                lines += event("fertile", cycle.fertileWindow, L10n.string("export.calendar.fertile"))
+                lines += event("fertile-\(index + 1)", cycle.ovulation.window, L10n.string("export.calendar.fertile"))
             }
         }
         lines.append("END:VCALENDAR")
         return lines.joined(separator: "\r\n") + "\r\n"
-    }
-
-    // MARK: - Files
-
-    static func write(_ text: String, name: String) throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-        try Data(text.utf8).write(to: url, options: [.atomic, .completeFileProtection])
-        return url
     }
 }
