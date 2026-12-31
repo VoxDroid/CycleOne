@@ -8,7 +8,13 @@ import SwiftUI
 struct ReminderSettingsView: View {
     @EnvironmentObject private var store: CycleStore
     @EnvironmentObject private var settings: AppSettings
-    @State var isDenied = false
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+    @State private var isDenied: Bool
+
+    init(isDenied: Bool = false) {
+        _isDenied = State(initialValue: isDenied)
+    }
 
     var body: some View {
         Form {
@@ -16,8 +22,10 @@ struct ReminderSettingsView: View {
                 if isDenied {
                     Section {
                         Text(L10n["reminders.denied"])
-                            .foregroundStyle(Palette.period)
+                            .foregroundStyle(Palette.danger)
                             .accessibilityIdentifier("Reminders_Denied")
+                        Button(L10n["reminders.open_settings"], action: openSystemSettings)
+                            .accessibilityIdentifier("Reminders_OpenSettings")
                     }
                 }
                 Section {
@@ -28,7 +36,7 @@ struct ReminderSettingsView: View {
                         }
                         .accessibilityIdentifier("Reminders_DaysBefore")
                     }
-                    if settings.showsFertility {
+                    if store.showsFertility {
                         toggle("reminders.before_fertile", \.beforeFertileWindow, id: "Reminders_Fertile")
                     }
                     toggle("reminders.when_late", \.whenLate, id: "Reminders_Late")
@@ -36,7 +44,7 @@ struct ReminderSettingsView: View {
                         .accessibilityIdentifier("Reminders_Time")
                 } footer: {
                     if !settings.showsPredictions {
-                        Text(L10n["reminders.need_predictions"])
+                        FooterText(L10n["reminders.need_predictions"])
                     }
                 }
                 Section {
@@ -50,12 +58,18 @@ struct ReminderSettingsView: View {
                     Toggle(L10n["reminders.discreet"], isOn: $settings.reminders.isDiscreet)
                         .accessibilityIdentifier("Reminders_Discreet")
                 } footer: {
-                    Text(L10n["reminders.discreet_help"])
+                    FooterText(L10n["reminders.discreet_help"])
                 }
             }
             .listRowBackground(Palette.surface)
         }
         .settingsPage("settings.reminders")
+        // The answer can change in the phone's settings while this page is open.
+        .task(id: scenePhase) { isDenied = await !store.mayNotify() }
+    }
+
+    private func openSystemSettings() {
+        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
     }
 
     private func toggle(_ key: String, _ value: WritableKeyPath<ReminderSettings, Bool>, id: String) -> some View {
@@ -114,7 +128,7 @@ struct MedicationSettingsView: View {
                         .accessibilityIdentifier("MedicationRow_\(medication.name)")
                     }
                     .onDelete { offsets in
-                        offsets.map { store.medications[$0].id }.forEach(store.deleteMedication)
+                        offsets.map { store.medications[$0].id }.forEach(store.removeMedication)
                     }
                     Button {
                         edited = MedicationItem(id: UUID(), name: "")
@@ -123,7 +137,7 @@ struct MedicationSettingsView: View {
                     }
                     .accessibilityIdentifier("Medication_Add")
                 } footer: {
-                    Text(L10n["medication.help"])
+                    FooterText(L10n["medication.help"])
                 }
             }
             .listRowBackground(Palette.surface)

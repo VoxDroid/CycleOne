@@ -5,6 +5,7 @@
 
 import Combine
 import SwiftUI
+import UIKit
 
 enum AppTheme: String, CaseIterable, Identifiable {
     case system = "System"
@@ -28,8 +29,19 @@ enum AppTheme: String, CaseIterable, Identifiable {
     }
 }
 
+extension AppTheme {
+    var interfaceStyle: UIUserInterfaceStyle {
+        switch self {
+        case .system: .unspecified
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+}
+
 /// The color of buttons and controls. Bleeding and fertile days keep their own colors whichever is picked.
 enum AccentTheme: String, CaseIterable, Identifiable {
+    case ink = "Ink"
     case rose = "Rose"
     case lavender = "Lavender"
     case ocean = "Ocean"
@@ -44,9 +56,10 @@ enum AccentTheme: String, CaseIterable, Identifiable {
         L10n.string("settings.accent.\(rawValue.lowercased())")
     }
 
-    /// Each pair reaches 4.5:1 against the paper background and against `Color.onAccent`.
+    /// Each pair reaches 4.5:1 against the paper background and against `Palette.onTint`.
     var color: Color {
         switch self {
+        case .ink: Palette.ink
         case .rose: Palette.dynamic(light: 0xB43D56, dark: 0xEC7F95)
         case .lavender: Palette.dynamic(light: 0x7554A8, dark: 0xB79CE4)
         case .ocean: Palette.dynamic(light: 0x23689E, dark: 0x7AB6E8)
@@ -54,11 +67,6 @@ enum AccentTheme: String, CaseIterable, Identifiable {
         case .sunset: Palette.dynamic(light: 0xA84A24, dark: 0xF09A74)
         }
     }
-}
-
-extension Color {
-    /// Text and icons on top of an accent fill.
-    static let onAccent = Palette.dynamic(light: 0xFFFFFF, dark: 0x19191C)
 }
 
 final class ThemeManager: ObservableObject {
@@ -75,9 +83,9 @@ final class ThemeManager: ObservableObject {
         didSet { defaults.set(selectedAccent.rawValue, forKey: Self.accentKey) }
     }
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .app) {
         self.defaults = defaults
         selectedTheme = defaults.string(forKey: Self.themeKey).flatMap(AppTheme.init) ?? .system
-        selectedAccent = defaults.string(forKey: Self.accentKey).flatMap(AccentTheme.init) ?? .rose
+        selectedAccent = defaults.string(forKey: Self.accentKey).flatMap(AccentTheme.init) ?? .ink
     }
 }

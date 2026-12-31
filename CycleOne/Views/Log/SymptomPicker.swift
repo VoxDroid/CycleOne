@@ -7,6 +7,7 @@ import SwiftUI
 
 struct SymptomPicker: View {
     @EnvironmentObject private var store: CycleStore
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var selection: Set<String>
     @State private var isAdding: Bool
     @State private var newName: String
@@ -18,17 +19,22 @@ struct SymptomPicker: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 20) {
             ForEach(SymptomCategory.allCases) { category in
                 let symptoms = Self.symptoms(in: category, from: store, selection: selection)
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
                     Text(category.title)
-                        .font(.subheadline)
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Palette.inkSoft)
                         .accessibilityAddTraits(.isHeader)
-                    WrapLayout(spacing: 8) {
+                    TileGrid(isSingleColumn: typeSize.isAccessibilitySize) {
                         ForEach(symptoms) { symptom in
-                            Chip(title: symptom.title, isOn: selection.contains(symptom.id)) {
+                            IconTile(
+                                title: symptom.title,
+                                icon: symptom.icon,
+                                tint: symptom.tint,
+                                isOn: selection.contains(symptom.id)
+                            ) {
                                 selection.formSymmetricDifference([symptom.id])
                             }
                             .accessibilityIdentifier("Symptom_\(symptom.id)")

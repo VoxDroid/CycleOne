@@ -5,46 +5,73 @@
 
 import SwiftUI
 
-/// Everything about one day. It saves by itself when it closes.
+/// Everything about one day. It saves by itself when it closes, and when it moves on to another day.
 struct LogView: View {
     @EnvironmentObject private var store: CycleStore
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    /// The day as it was when it was opened. Only what differs from it gets saved.
+    @State private var original: DayEntry
     @State private var entry: DayEntry
-    @State private var isConfirmingDelete = false
+    /// Parts brought in for this visit, although they're switched off in Settings.
+    @State private var added: Set<LogSection>
+    @State private var isConfirmingDelete: Bool
+    @State private var hasFailed: Bool
 
-    init(entry: DayEntry) {
+    init(day: CalendarDay, in store: CycleStore) {
+        let entry = store.entry(on: day)
+        _original = State(initialValue: entry)
         _entry = State(initialValue: entry)
+        _added = State(initialValue: [])
+        _isConfirmingDelete = State(initialValue: false)
+        _hasFailed = State(initialValue: false)
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 26) {
+                VStack(spacing: 24) {
                     ForEach(LogSection.allCases.filter(isShown)) { section in
                         LogSectionView(section: section, entry: $entry)
                     }
                     if !store.medications.isEmpty {
                         MedicationChecklist(day: entry.day)
                     }
+                    more
                     if store.entries[entry.day] != nil {
                         Button(L10n["log.delete"], role: .destructive) { isConfirmingDelete = true }
+                            .foregroundStyle(Palette.danger)
                             .frame(minHeight: 44)
                             .accessibilityIdentifier("Log_DeleteButton")
                     }
                 }
-                .padding(20)
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
+                .padding(.bottom, 40)
                 .readableWidth()
+                // Fields that hold their own text start over with each day.
+                .id(entry.day)
             }
             .scrollDismissesKeyboard(.interactively)
             .paperBackground()
-            .navigationTitle(entry.day.longText)
+            .navigationTitle(entry.day.shortText)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    dayButton("chevron.left", "log.previous_day", -1, id: "Log_Previous")
+                    dayButton("chevron.right", "log.next_day", 1, id: "Log_Next")
+                        .disabled(entry.day >= store.today)
+                }
+                ToolbarItem(placement: .principal) { DayTitle(day: entry.day, today: store.today) }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n["common.done"]) { dismiss() }
+                    Button(L10n["common.done"]) { if save() { dismiss() } }
                         .accessibilityIdentifier("Log_DoneButton")
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button(L10n["common.done"], action: KeyboardCloser.close)
+                        .accessibilityIdentifier("Log_CloseKeyboard")
                 }
             }
             .alert(L10n["log.delete_title"], isPresented: $isConfirmingDelete) {
@@ -53,23 +80,100 @@ struct LogView: View {
             } message: {
                 Text(L10n["log.delete_message"])
             }
+            .saveFailedAlert($hasFailed) { if save() { dismiss() } }
         }
-        .onDisappear { store.save(entry) }
+        .onDisappear { store.save(changedEntry) }
         .onChange(of: scenePhase) { _, phase in
             // The app can be closed for good from the background, so what's typed is stored now.
-            if phase == .background { store.save(entry) }
+            if phase == .background { _ = save() }
         }
     }
 
-    /// Sections with something in them stay visible after they're switched off.
+    private func dayButton(_ icon: String, _ label: String, _ step: Int, id: String) -> some View {
+        Button(L10n[label], systemImage: icon) { move(to: entry.day + step) }
+            .accessibilityIdentifier(id)
+    }
+
+    /// Parts that aren't shown, one press away, so nobody has to find the switch in Settings first.
+    @ViewBuilder
+    private var more: some View {
+        let hidden = LogSection.optional.filter { !isShown($0) }
+        if !hidden.isEmpty {
+            Panel(L10n["log.more"]) {
+                TileGrid {
+                    ForEach(hidden) { section in
+                        IconTile(title: section.title, icon: section.icon, tint: section.tint, isOn: false) {
+                            withAnimation(.snappy) { _ = added.insert(section) }
+                        }
+                        .accessibilityIdentifier("Log_Show_\(section.rawValue)")
+                    }
+                }
+                .padding(14)
+            }
+        }
+    }
+
+    /// Decided by what the day held when it was opened, so a part doesn't vanish while someone empties it.
     private func isShown(_ section: LogSection) -> Bool {
-        settings.visibleSections.contains(section) || section.hasValue(in: entry)
+        if section == .birthControl {
+            return original.birthControlDone || store.birthControlStep(on: entry.day) != nil
+        }
+        return settings.visibleSections.contains(section) || added.contains(section) || section.hasValue(in: original)
+    }
+
+    private var changedEntry: DayEntry {
+        store.entry(on: entry.day).applying(changesFrom: original, to: entry)
+    }
+
+    private func save() -> Bool {
+        guard store.save(changedEntry) else {
+            store.trouble = nil
+            hasFailed = true
+            return false
+        }
+        original = store.entry(on: entry.day)
+        entry = original
+        return true
+    }
+
+    private func move(to day: CalendarDay) {
+        guard save() else { return }
+        original = store.entry(on: day)
+        entry = original
     }
 
     private func deleteLog() {
-        entry = DayEntry(day: entry.day)
-        store.save(entry)
+        store.delete(entry.day)
+        original = DayEntry(day: entry.day)
+        entry = original
         dismiss()
+    }
+}
+
+/// "Today" or the weekday over the date.
+private struct DayTitle: View {
+    let day: CalendarDay
+    let today: CalendarDay
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(day == today ? L10n["tab.today"] : day.weekdayText)
+                .font(.headline)
+                .foregroundStyle(Palette.ink)
+            Text(day.shortText)
+                .font(.caption)
+                .foregroundStyle(Palette.inkSoft)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(day.longText)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("Log_Title")
+    }
+}
+
+enum KeyboardCloser {
+    static func close() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 
@@ -77,13 +181,15 @@ extension LogSection {
     func hasValue(in entry: DayEntry) -> Bool {
         switch self {
         case .flow: true
-        case .pain: entry.pain > 0
+        case .pain: entry.pain != nil
         case .mood: entry.mood != nil
         case .energy: entry.energy != nil
         case .symptoms: !entry.symptoms.isEmpty
+        case .birthControl: entry.birthControlDone
         case .temperature: entry.temperature != nil
         case .cervicalFluid: entry.cervicalFluid != nil
         case .ovulationTest: entry.ovulationTest != nil
+        case .pregnancyTest: entry.pregnancyTest != nil
         case .intimacy: entry.intimacy != nil
         case .sleep: entry.sleepHours != nil
         case .notes: !entry.notes.isEmpty
@@ -93,12 +199,24 @@ extension LogSection {
 
 struct LogSectionView: View {
     @EnvironmentObject private var settings: AppSettings
+    @EnvironmentObject private var store: CycleStore
     let section: LogSection
     @Binding var entry: DayEntry
 
     var body: some View {
-        Panel(section.title) {
-            content.padding(section == .flow ? 8 : 16)
+        Panel(section.title, detail: detail) {
+            content.padding(14)
+        }
+    }
+
+    /// What the scale and the stepper stand on, next to the title. The tiles show it themselves.
+    private var detail: String? {
+        switch section {
+        case .pain: PainScale.description(of: entry.pain)
+        case .notes: entry.notes.count > DayEntry.notesLimit - 100
+            ? "\(entry.notes.count)/\(DayEntry.notesLimit)"
+            : nil
+        default: nil
         }
     }
 
@@ -106,139 +224,61 @@ struct LogSectionView: View {
     private var content: some View {
         switch section {
         case .flow:
-            FlowPicker(selection: $entry.flow)
-        case .pain:
-            PainSlider(pain: $entry.pain)
+            FlowPicker(selection: $entry.answeredFlow)
         case .mood:
-            ChoiceChips(values: Mood.allCases, selection: $entry.mood, title: \.title) { "Mood_\($0.key)" }
+            ChoiceTiles(
+                values: Mood.allCases,
+                selection: $entry.mood,
+                title: \.title,
+                identifier: { "Mood_\($0.key)" },
+                isOneRow: true
+            )
         case .energy:
-            ChoiceChips(values: EnergyLevel.allCases, selection: $entry.energy, title: \.title) { "Energy_\($0.key)" }
+            tiles(EnergyLevel.allCases, $entry.energy, \.title) { "Energy_\($0.key)" }
+        case .pain:
+            PainScale(pain: $entry.pain)
         case .symptoms:
             SymptomPicker(selection: $entry.symptoms)
-        case .temperature:
-            TemperatureField(celsius: $entry.temperature, unit: settings.temperatureUnit)
+        case .birthControl:
+            Toggle(birthControlTitle, isOn: $entry.birthControlDone)
+                .accessibilityIdentifier("Log_BirthControl")
         case .cervicalFluid:
-            ChoiceChips(values: CervicalFluid.allCases, selection: $entry.cervicalFluid, title: \.title) {
-                "Fluid_\($0.key)"
-            }
+            tiles(CervicalFluid.allCases, $entry.cervicalFluid, \.title) { "Fluid_\($0.key)" }
         case .ovulationTest:
-            ChoiceChips(values: OvulationTest.allCases, selection: $entry.ovulationTest, title: \.title) {
-                "Test_\($0.key)"
-            }
+            tiles(OvulationTest.allCases, $entry.ovulationTest, \.title) { "Test_\($0.key)" }
+        case .temperature:
+            TemperatureField(
+                celsius: $entry.temperature,
+                isIgnored: $entry.ignoresTemperature,
+                unit: settings.temperatureUnit
+            )
+        case .pregnancyTest:
+            tiles(PregnancyTest.allCases, $entry.pregnancyTest, \.title) { "Pregnancy_\($0.key)" }
         case .intimacy:
-            ChoiceChips(values: Intimacy.allCases, selection: $entry.intimacy, title: \.title) { "Intimacy_\($0.key)" }
+            tiles(Intimacy.allCases, $entry.intimacy, \.title) { "Intimacy_\($0.key)" }
         case .sleep:
             SleepStepper(hours: $entry.sleepHours)
         case .notes:
             NotesField(notes: $entry.notes)
         }
     }
-}
 
-struct PainSlider: View {
-    @Binding var pain: Int
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(Self.description(of: pain))
-                .foregroundStyle(Palette.ink)
-            Slider(
-                value: Binding(get: { Double(pain) }, set: { pain = Int($0.rounded()) }),
-                in: 0 ... 10,
-                step: 1
-            )
-            .accessibilityLabel(LogSection.pain.title)
-            .accessibilityValue(Self.description(of: pain))
-            .accessibilityIdentifier("Log_PainSlider")
-        }
+    private func tiles<Value: Identifiable & Equatable & Illustrated>(
+        _ values: [Value],
+        _ selection: Binding<Value?>,
+        _ title: @escaping (Value) -> String,
+        identifier: @escaping (Value) -> String
+    ) -> some View {
+        ChoiceTiles(
+            values: values,
+            selection: selection,
+            title: title,
+            identifier: identifier,
+            isOneRow: values.count > 2
+        )
     }
 
-    /// The usual reading of the 0 to 10 scale: 1–3 mild, 4–6 moderate, 7–10 severe.
-    static func description(of pain: Int) -> String {
-        switch pain {
-        case 0: L10n["pain.none"]
-        case 1 ... 3: L10n.format("pain.mild", pain)
-        case 4 ... 6: L10n.format("pain.moderate", pain)
-        default: L10n.format("pain.severe", pain)
-        }
-    }
-}
-
-struct TemperatureField: View {
-    @Binding var celsius: Double?
-    let unit: TemperatureUnit
-    @State private var text: String
-
-    init(celsius: Binding<Double?>, unit: TemperatureUnit) {
-        _celsius = celsius
-        self.unit = unit
-        _text = State(initialValue: celsius.wrappedValue
-            .map { L10n.number(unit.value(fromCelsius: $0), decimals: 2) } ?? "")
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                TextField(L10n["log.temperature_placeholder"], text: $text)
-                    .keyboardType(.decimalPad)
-                    .accessibilityLabel(LogSection.temperature.title)
-                    .accessibilityIdentifier("Log_Temperature")
-                Text(unit.symbol)
-                    .foregroundStyle(Palette.inkSoft)
-            }
-            if !text.isEmpty, celsius == nil {
-                Text(L10n["log.temperature_invalid"])
-                    .font(.footnote)
-                    .foregroundStyle(Palette.period)
-            } else {
-                Text(L10n["log.temperature_hint"])
-                    .font(.footnote)
-                    .foregroundStyle(Palette.inkSoft)
-            }
-        }
-        .onChange(of: text) { _, newText in celsius = unit.parse(newText) }
-    }
-}
-
-struct SleepStepper: View {
-    @Binding var hours: Double?
-
-    var body: some View {
-        Stepper {
-            Text(hours.map { L10n.hours($0) } ?? L10n["log.not_logged"])
-                .foregroundStyle(hours == nil ? Palette.inkSoft : Palette.ink)
-        } onIncrement: {
-            hours = Self.changed(hours, by: 0.5)
-        } onDecrement: {
-            hours = Self.changed(hours, by: -0.5)
-        }
-        .accessibilityIdentifier("Log_Sleep")
-    }
-
-    /// Starts from 7 hours and goes back to "not logged" at the bottom.
-    static func changed(_ hours: Double?, by step: Double) -> Double? {
-        guard let hours else { return 7 }
-        let next = min(hours + step, 16)
-        return next <= 0 ? nil : next
-    }
-}
-
-struct NotesField: View {
-    @Binding var notes: String
-
-    var body: some View {
-        VStack(alignment: .trailing, spacing: 6) {
-            TextField(L10n["log.notes_placeholder"], text: $notes, axis: .vertical)
-                .lineLimit(3 ... 10)
-                .accessibilityIdentifier("Log_Notes")
-                .onChange(of: notes) { _, text in
-                    notes = String(text.prefix(DayEntry.notesLimit))
-                }
-            if notes.count > DayEntry.notesLimit - 100 {
-                Text("\(notes.count)/\(DayEntry.notesLimit)")
-                    .font(.caption)
-                    .foregroundStyle(Palette.inkSoft)
-            }
-        }
+    private var birthControlTitle: String {
+        store.birthControlStep(on: entry.day)?.title ?? store.birthControl?.method.title ?? section.title
     }
 }

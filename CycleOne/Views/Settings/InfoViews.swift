@@ -6,7 +6,9 @@
 import SwiftUI
 
 struct HelpView: View {
-    static let topics = ["log", "period", "ring", "estimates", "patterns", "privacy", "phone"]
+    static let topics = [
+        "log", "period", "ring", "estimates", "patterns", "situation", "import", "privacy", "phone",
+    ]
 
     var body: some View {
         Form {
@@ -58,6 +60,11 @@ struct SourcesView: View {
             address: "https://medlineplus.gov/ency/article/007496.htm"
         ),
         MedicalSource(
+            id: "pain",
+            name: "MedlinePlus, painful menstrual periods",
+            address: "https://medlineplus.gov/ency/article/003150.htm"
+        ),
+        MedicalSource(
             id: "lh",
             name: "MedlinePlus, ovulation home test",
             address: "https://medlineplus.gov/ency/article/007062.htm"
@@ -66,6 +73,16 @@ struct SourcesView: View {
             id: "mayo",
             name: "Mayo Clinic, basal body temperature",
             address: "https://www.mayoclinic.org/tests-procedures/basal-body-temperature/about/home/ovc-20393021"
+        ),
+        MedicalSource(
+            id: "due",
+            name: "Johns Hopkins Medicine, calculating a due date",
+            address: "https://www.hopkinsmedicine.org/health/wellness-and-prevention/calculating-a-due-date"
+        ),
+        MedicalSource(
+            id: "postpartum",
+            name: "Healthdirect Australia, periods while breastfeeding",
+            address: "https://www.healthdirect.gov.au/periods-while-breastfeeding"
         ),
     ]
 
@@ -135,7 +152,7 @@ struct AboutView: View {
                         }
                     }
                 } footer: {
-                    Text(L10n["about.copyright"])
+                    FooterText(L10n["about.copyright"])
                 }
             }
             .listRowBackground(Palette.surface)

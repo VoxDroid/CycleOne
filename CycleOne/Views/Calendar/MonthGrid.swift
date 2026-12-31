@@ -10,34 +10,72 @@ struct DayMark: Equatable {
     enum Fill: Equatable {
         case none
         case period
+        case lightPeriod
         case predictedPeriod
         case fertile
     }
 
+    /// What was logged besides the flow, as one dot each.
+    enum Dot: CaseIterable, Identifiable {
+        case mood
+        case body
+        case fertility
+        case other
+
+        var id: Self {
+            self
+        }
+
+        var color: Color {
+            switch self {
+            case .mood: Palette.mood
+            case .body: Palette.bodySigns
+            case .fertility: Palette.fertileText
+            case .other: Palette.inkSoft
+            }
+        }
+    }
+
     var fill: Fill = .none
     var isOvulation = false
-    /// 0 to 3 dots under the number of a period day.
-    var flowDots = 0
-    var hasOtherEntries = false
+    var flow: FlowLevel = .none
+    var dots: [Dot] = []
 
     init(day: CalendarDay, store: CycleStore) {
         let entry = store.entry(on: day)
+        flow = entry.flow
         isOvulation = store.isOvulation(day)
-        if entry.flow.isBleeding {
-            fill = .period
-            flowDots = entry.flow.intensity - 1
+        if flow.isBleeding {
+            fill = flow == .light ? .lightPeriod : .period
         } else if store.isPredictedPeriod(day) {
             fill = .predictedPeriod
         } else if store.isFertile(day) {
             fill = .fertile
         }
-        var rest = entry
-        rest.flow = .none
-        hasOtherEntries = !rest.isEmpty || entry.flow == .spotting
+        dots = Dot.allCases.filter { Self.has($0, in: entry) }
     }
 
     init(isPeriod: Bool) {
         fill = isPeriod ? .period : .none
+    }
+
+    private static func has(_ dot: Dot, in entry: DayEntry) -> Bool {
+        switch dot {
+        case .mood: entry.mood != nil || entry.energy != nil
+        case .body: !entry.symptoms.isEmpty || (entry.pain ?? 0) > 0
+        case .fertility:
+            entry.temperature != nil || entry.cervicalFluid != nil || entry.ovulationTest != nil
+                || entry.pregnancyTest != nil
+        case .other: !entry.notes.isEmpty || entry.intimacy != nil || entry.sleepHours != nil || entry.birthControlDone
+        }
+    }
+
+    /// Whether two days next to each other belong to the same band.
+    func joins(_ other: DayMark?) -> Bool {
+        guard let other else { return false }
+        let bleeding: [Fill] = [.period, .lightPeriod]
+        return (bleeding.contains(fill) && bleeding.contains(other.fill)) ||
+            (fill == .fertile && other.fill == .fertile)
     }
 
     /// What VoiceOver adds after the date.
@@ -45,12 +83,15 @@ struct DayMark: Equatable {
         var parts: [String] = []
         switch fill {
         case .none: break
-        case .period: parts.append(L10n["calendar.period"])
+        case .period, .lightPeriod:
+            parts.append(L10n["calendar.period"])
+            if flow != .none { parts.append(flow.title) }
         case .predictedPeriod: parts.append(L10n["calendar.predicted"])
         case .fertile: parts.append(L10n["calendar.fertile"])
         }
+        if flow == .spotting { parts.append(flow.title) }
         if isOvulation { parts.append(L10n["calendar.ovulation"]) }
-        if hasOtherEntries { parts.append(L10n["calendar.logged"]) }
+        if !dots.isEmpty { parts.append(L10n["calendar.logged"]) }
         return parts.joined(separator: ", ")
     }
 }
@@ -63,6 +104,8 @@ struct MonthGrid: View {
     let mark: (CalendarDay) -> DayMark
     let isEnabled: (CalendarDay) -> Bool
     let onTap: (CalendarDay) -> Void
+    /// In the period picker every day is a switch.
+    var isPicker = false
 
     static var firstWeekday: Int {
         Calendar.current.firstWeekday
@@ -114,8 +157,8 @@ struct MonthGrid: View {
 
     private func cell(_ day: CalendarDay, before: CalendarDay?, after: CalendarDay?) -> some View {
         let mark = mark(day)
-        let joinsLeft = mark.fill != .none && before.map { self.mark($0).fill } == mark.fill
-        let joinsRight = mark.fill != .none && after.map { self.mark($0).fill } == mark.fill
+        let words = [day == today ? L10n["tab.today"] : "", day.longText, mark.spokenText]
+        let isOn = isPicker ? mark.fill == .period : day == selected
         return Button {
             onTap(day)
         } label: {
@@ -124,16 +167,27 @@ struct MonthGrid: View {
                 mark: mark,
                 isToday: day == today,
                 isSelected: day == selected,
-                joinsLeft: joinsLeft,
-                joinsRight: joinsRight
+                joinsLeft: mark.joins(before.map(self.mark)),
+                joinsRight: mark.joins(after.map(self.mark))
             )
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled(day))
         .opacity(isEnabled(day) ? 1 : 0.4)
-        .accessibilityLabel([day.longText, mark.spokenText].filter { !$0.isEmpty }.joined(separator: ", "))
-        .accessibilityAddTraits(day == selected ? .isSelected : [])
+        .accessibilityLabel(words.filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
         .accessibilityIdentifier("Day_\(day.isoString)")
+    }
+}
+
+/// A likely period day: an outline of dashes, so that it can't be taken for one that was logged.
+struct PredictedShape: View {
+    var cornerRadius: CGFloat = 15
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .fill(Palette.period.opacity(0.1))
+            .strokeBorder(Palette.period, style: StrokeStyle(lineWidth: 1.5, dash: [3.5, 3]))
     }
 }
 
@@ -148,41 +202,46 @@ struct DayCell: View {
     var body: some View {
         VStack(spacing: 2) {
             Text("\(number)")
-                .font(.body.weight(isToday ? .bold : .regular))
+                .font(.system(.body, design: .rounded, weight: isToday ? .heavy : .regular))
                 .monospacedDigit()
-                .underline(isToday)
-                .foregroundStyle(numberColor)
-            HStack(spacing: 2) {
-                ForEach(0 ..< mark.flowDots, id: \.self) { _ in
-                    Circle().fill(Color.onAccent).frame(width: 4, height: 4)
+                .foregroundStyle(ink)
+            if isToday {
+                Capsule().fill(ink).frame(width: 16, height: 2.5)
+            }
+            HStack(spacing: 3) {
+                if mark.flow == .spotting {
+                    Circle().strokeBorder(Palette.period, lineWidth: 1.5).frame(width: 6, height: 6)
                 }
-                if mark.hasOtherEntries {
-                    Capsule()
-                        .fill(mark.fill == .period ? Color.onAccent : Palette.inkSoft)
-                        .frame(width: 8, height: 3)
+                ForEach(mark.dots) { dot in
+                    Circle().fill(mark.fill == .period ? Palette.onTint : dot.color).frame(width: 5, height: 5)
                 }
             }
-            .frame(height: 5)
+            .frame(height: 6)
         }
-        .frame(maxWidth: .infinity, minHeight: 46)
-        .background { band }
+        .frame(maxWidth: .infinity, minHeight: 48)
+        .background { background }
         .overlay {
             if mark.isOvulation {
-                Circle()
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
                     .strokeBorder(Palette.fertileText, lineWidth: 2)
-                    .frame(width: 40, height: 40)
+                    .padding(3)
             }
             if isSelected {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .strokeBorder(Palette.ink, lineWidth: 2)
-                    .padding(1)
+                    // On a filled day the outline needs a gap to be seen.
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(Palette.paper, lineWidth: mark.fill == .period ? 1.5 : 0)
+                            .padding(2)
+                    )
             }
         }
         .contentShape(.rect)
     }
 
-    private var numberColor: Color {
-        mark.fill == .period ? .onAccent : Palette.ink
+    private var ink: Color {
+        mark.fill == .period ? Palette.onTint : Palette.ink
     }
 
     private var bandShape: UnevenRoundedRectangle {
@@ -197,12 +256,13 @@ struct DayCell: View {
         )
     }
 
-    private var band: some View {
+    private var background: some View {
         Group {
             switch mark.fill {
             case .none: Color.clear
             case .period: bandShape.fill(Palette.period)
-            case .predictedPeriod: bandShape.fill(Palette.period.opacity(0.2))
+            case .lightPeriod: bandShape.fill(Palette.period.opacity(0.38))
+            case .predictedPeriod: PredictedShape().padding(.horizontal, 2)
             case .fertile: bandShape.fill(Palette.fertile.opacity(0.24))
             }
         }

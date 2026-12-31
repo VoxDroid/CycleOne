@@ -5,10 +5,14 @@
 
 import SwiftUI
 
-/// Decides what is on screen: the lock, the welcome, or the four tabs.
+/// Decides what is on screen: the welcome or the four tabs, with the lock above everything.
 struct RootView: View {
-    enum Tab: Hashable {
+    enum Tab: String, CaseIterable, Identifiable {
         case today, calendar, insights, settings
+
+        var id: String {
+            rawValue
+        }
     }
 
     @EnvironmentObject private var store: CycleStore
@@ -16,102 +20,140 @@ struct RootView: View {
     @EnvironmentObject private var theme: ThemeManager
     @EnvironmentObject private var lock: AppLock
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.system.rawValue
+    @AppStorage(AppLanguage.storageKey, store: .app) private var languageCode = AppLanguage.system.rawValue
     let storeState: PersistenceController.State
-    @State private var tab = Tab.today
+    @State private var tab: Tab
     @State private var showsRecoveryNotice: Bool
+    @State private var isTelling: Bool
+    @State private var scene: UIWindowScene?
+    @State private var shield: PrivacyShield
 
     init(storeState: PersistenceController.State) {
         self.storeState = storeState
+        _tab = State(initialValue: .today)
         _showsRecoveryNotice = State(initialValue: storeState != .ready)
+        _isTelling = State(initialValue: false)
+        _shield = State(initialValue: PrivacyShield())
+    }
+
+    private var isShielded: Bool {
+        settings.usesAppLock && (lock.isLocked || scenePhase != .active)
     }
 
     var body: some View {
-        ZStack {
-            if settings.usesAppLock, lock.isLocked {
-                LockView()
-            } else if !settings.hasSeenOnboarding {
-                WelcomeView()
-            } else {
-                tabs
+        content
+            .background(SceneFinder { found in
+                scene = found
+                updateShield()
+            })
+            .tint(theme.selectedAccent.color)
+            .preferredColorScheme(theme.selectedTheme.colorScheme)
+            .environment(\.locale, AppLanguage.fromStoredValue(languageCode).locale)
+            .onChange(of: isShielded, initial: true) { updateShield() }
+            .onChange(of: scenePhase, initial: true) { _, phase in sceneChanged(to: phase) }
+            // Widgets and waiting reminders carry words, so they change language too.
+            .onChange(of: languageCode) { store.recalculate() }
+            .onChange(of: store.trouble) { _, trouble in isTelling = trouble != nil }
+            .alert(L10n[store.trouble?.messageKey ?? "common.save_failed"], isPresented: $isTelling) {
+                Button(L10n["common.try_again"], action: store.tryAgain)
+                Button(L10n["common.cancel"], role: .cancel, action: store.dropTrouble)
             }
-            // iOS keeps a picture of the screen for the app switcher. This keeps the log out of it.
-            if settings.usesAppLock, scenePhase != .active {
-                Palette.paper.ignoresSafeArea()
+            .sheet(isPresented: $showsRecoveryNotice) {
+                RecoveryView(state: storeState)
             }
-        }
-        .tint(theme.selectedAccent.color)
-        .preferredColorScheme(theme.selectedTheme.colorScheme)
-        .environment(\.locale, AppLanguage.fromStoredValue(languageCode).locale)
-        .onChange(of: scenePhase) { _, phase in sceneChanged(to: phase) }
-        .alert(L10n["common.save_failed"], isPresented: $store.saveFailed) {
-            Button(L10n["common.ok"]) {}
-        }
-        .sheet(isPresented: $showsRecoveryNotice) {
-            RecoveryView(state: storeState)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if settings.usesAppLock, !lock.wasOpened {
+            Palette.paper.ignoresSafeArea()
+        } else if !settings.hasSeenOnboarding {
+            WelcomeView()
+        } else {
+            tabs
         }
     }
 
     private var tabs: some View {
         TabView(selection: $tab) {
-            TodayView()
-                .tabItem { Label(L10n["tab.today"], systemImage: "circle.dashed") }
-                .tag(Tab.today)
-            CalendarView()
-                .tabItem { Label(L10n["tab.calendar"], systemImage: "calendar") }
-                .tag(Tab.calendar)
-            InsightsView()
-                .tabItem { Label(L10n["tab.insights"], systemImage: "chart.xyaxis.line") }
-                .tag(Tab.insights)
-            SettingsView()
-                .tabItem { Label(L10n["tab.settings"], systemImage: "gearshape") }
-                .tag(Tab.settings)
+            ForEach(Tab.allCases) { tab in
+                page(tab)
+                    .tabItem { Label(L10n["tab.\(tab.rawValue)"], image: "Icons/tab.\(tab.rawValue).line") }
+                    .tag(tab)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if let step = store.undo {
+                UndoBar(step: step)
+                    .padding(.bottom, 62)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
         // Rebuilds every screen in the new language as soon as it's picked.
         .id(languageCode)
     }
 
+    @ViewBuilder
+    private func page(_ tab: Tab) -> some View {
+        switch tab {
+        case .today: TodayView()
+        case .calendar: CalendarView()
+        case .insights: InsightsView()
+        case .settings: SettingsView()
+        }
+    }
+
+    private func updateShield() {
+        shield.update(isShown: isShielded, style: theme.selectedTheme.interfaceStyle, in: scene) {
+            ShieldView(lock: lock, tint: theme.selectedAccent.color)
+        }
+    }
+
     private func sceneChanged(to phase: ScenePhase) {
         switch phase {
-        case .active: store.refreshToday()
+        case .active:
+            store.refreshToday()
+            Task { await lock.askOnce() }
         case .background where settings.usesAppLock: lock.lock()
         default: break
         }
     }
 }
 
-struct LockView: View {
-    @EnvironmentObject private var lock: AppLock
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var hasAsked = false
+/// Offers to take back the last change for a few seconds.
+struct UndoBar: View {
+    @EnvironmentObject private var store: CycleStore
+    let step: CycleStore.UndoStep
+    /// Long enough to notice and reach. VoiceOver users get more time.
+    static let seconds = 6.0
 
     var body: some View {
-        VStack(spacing: 28) {
-            CycleRing(model: RingModel(length: 28, periodLength: 6), markedOffset: 0)
-                .frame(width: 140, height: 140)
-            Button(L10n["lock.unlock"], action: unlock)
-                .buttonStyle(FilledButtonStyle())
-                .frame(maxWidth: 240)
-                .accessibilityIdentifier("Lock_Unlock")
+        HStack(spacing: 16) {
+            Text(Self.text(for: step))
+                .foregroundStyle(Palette.onTint)
+            Button(L10n["common.undo"], action: store.takeBack)
+                .fontWeight(.bold)
+                .foregroundStyle(Palette.onTint)
+                .underline()
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("Undo")
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .paperBackground()
-        .onChange(of: scenePhase, initial: true) { _, phase in ask(in: phase) }
-    }
-
-    /// Asks once each time the app comes to the front. It locks in the background, where iOS refuses to ask,
-    /// and asking again after a cancel would trap someone who wants to leave.
-    private func ask(in phase: ScenePhase) {
-        if phase == .background {
-            hasAsked = false
-        } else if phase == .active, !hasAsked {
-            hasAsked = true
-            unlock()
+        .font(.subheadline)
+        .padding(.horizontal, 18)
+        .background(Palette.ink, in: .capsule)
+        .padding(.horizontal, 20)
+        .task(id: step.id) {
+            AccessibilityNotification.Announcement(Self.text(for: step)).post()
+            let extra = UIAccessibility.isVoiceOverRunning ? 3.0 : 1.0
+            try? await Task.sleep(for: .seconds(Self.seconds * extra))
+            if !Task.isCancelled { store.forgetUndo() }
         }
     }
 
-    private func unlock() {
-        Task { await lock.unlock() }
+    static func text(for step: CycleStore.UndoStep) -> String {
+        step.before.count == 1
+            ? L10n.format("undo.day", step.before[0].day.shortText)
+            : L10n.format("undo.days", step.before.count)
     }
 }
 
@@ -124,20 +166,16 @@ struct RecoveryView: View {
         VStack(alignment: .leading, spacing: 18) {
             Text(L10n["recovery.title"])
                 .font(.title2.bold())
-            Text(Self.text(for: state))
-            Spacer()
-            ForEach(Self.files(for: state), id: \.self) { file in
-                ShareLink(item: file) {
-                    Label(L10n["recovery.share"], systemImage: "square.and.arrow.up")
-                }
-                .buttonStyle(QuietButtonStyle())
+            ScrollView {
+                Text(Self.text(for: state))
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             Button(L10n["common.ok"]) { dismiss() }
                 .buttonStyle(FilledButtonStyle())
         }
         .foregroundStyle(Palette.ink)
         .padding(24)
-        .paperBackground()
+        .background(Palette.paper.ignoresSafeArea())
         .presentationDetents([.medium, .large])
     }
 
@@ -146,10 +184,5 @@ struct RecoveryView: View {
             return L10n["recovery.unavailable"] + "\n\n" + reason
         }
         return L10n["recovery.started_fresh"]
-    }
-
-    static func files(for state: PersistenceController.State) -> [URL] {
-        guard case let .startedFresh(folder) = state else { return [] }
-        return [folder.appendingPathComponent("CycleOne.sqlite")]
     }
 }

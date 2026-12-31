@@ -12,10 +12,12 @@ struct PeriodPicker: View {
     @State private var month: CalendarMonth
     /// Days changed here, and whether each is now a period day.
     @State private var changes: [CalendarDay: Bool]
+    @State private var hasFailed: Bool
 
     init(month: CalendarMonth) {
         _month = State(initialValue: month)
         _changes = State(initialValue: [:])
+        _hasFailed = State(initialValue: false)
     }
 
     var body: some View {
@@ -32,7 +34,8 @@ struct PeriodPicker: View {
                         selected: nil,
                         mark: { DayMark(isPeriod: isPeriod($0)) },
                         isEnabled: { $0 <= store.today },
-                        onTap: toggle
+                        onTap: { changes = Self.toggled($0, in: changes, store: store) },
+                        isPicker: true
                     )
                 }
                 .padding(16)
@@ -54,18 +57,39 @@ struct PeriodPicker: View {
             }
         }
         .interactiveDismissDisabled(!changes.isEmpty)
+        .saveFailedAlert($hasFailed, tryAgain: save)
     }
 
     private func isPeriod(_ day: CalendarDay) -> Bool {
         changes[day] ?? store.entry(on: day).flow.isBleeding
     }
 
-    private func toggle(_ day: CalendarDay) {
-        changes[day] = !isPeriod(day)
+    /// A tap on its own marks a whole period of the usual length, because that's what people do most.
+    /// Next to days that are already marked, it adds or removes just the one.
+    static func toggled(
+        _ day: CalendarDay,
+        in changes: [CalendarDay: Bool],
+        store: CycleStore
+    ) -> [CalendarDay: Bool] {
+        func isMarked(_ day: CalendarDay) -> Bool {
+            changes[day] ?? store.entry(on: day).flow.isBleeding
+        }
+
+        var result = changes
+        let length = store.statistics.periodLength
+        let isAlone = !isMarked(day) && !(-3 ... length).contains { isMarked(day + $0) }
+        for offset in 0 ..< (isAlone ? length : 1) where day + offset <= store.today {
+            result[day + offset] = !isMarked(day)
+        }
+        return result
     }
 
     private func save() {
-        store.setPeriodDays(Set(changes.filter(\.value).keys), in: Array(changes.keys))
-        dismiss()
+        if store.setPeriodDays(Set(changes.filter(\.value).keys), in: Array(changes.keys)) {
+            dismiss()
+        } else {
+            store.trouble = nil
+            hasFailed = true
+        }
     }
 }

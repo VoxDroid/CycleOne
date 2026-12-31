@@ -13,31 +13,14 @@ struct InsightsView: View {
             ScrollView {
                 VStack(spacing: 28) {
                     if store.entries.isEmpty {
-                        ContentUnavailableView(
-                            L10n["insights.empty_title"],
-                            systemImage: "chart.xyaxis.line",
-                            description: Text(L10n["insights.empty_message"])
-                        )
-                        .padding(.top, 80)
+                        EmptyInsights()
                     } else {
-                        AverageSummary(statistics: store.statistics)
-                        notes
-                        CycleLengthChart(cycles: store.completedCycles, average: store.statistics.cycleLength)
-                        TemperatureSection()
-                        SymptomPatternSection()
-                        PainChart(
-                            points: PatternFinder.painByDay(
-                                entries: store.entries,
-                                cycles: store.cycles,
-                                length: store.statistics.cycleLength
-                            ),
-                            length: store.statistics.cycleLength
-                        )
-                        MoodSection(counts: PatternFinder.moodCounts(entries: store.entries))
-                        links
+                        content
                     }
                 }
-                .padding(20)
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
+                .padding(.bottom, 40)
                 .readableWidth()
             }
             .paperBackground()
@@ -48,8 +31,40 @@ struct InsightsView: View {
     }
 
     @ViewBuilder
+    private var content: some View {
+        let length = store.statistics.cycleLength
+        let patterns = PatternFinder.patterns(entries: store.entries, cycles: store.cycles, length: length)
+        if let finding = Finding.lead(patterns: patterns, statistics: store.statistics, store: store) {
+            FindingCard(finding: finding)
+        }
+        AverageSummary(statistics: store.statistics)
+        notes
+        if store.completedCycles.count >= 2 {
+            Panel(L10n["insights.cycle_lengths"]) {
+                CycleRibbons(cycles: store.cycles.suffix(8).reversed())
+                    .padding(16)
+            }
+            .accessibilityIdentifier("Insights_Cycles")
+        }
+        SymptomPatternSection(patterns: patterns, length: length)
+        TemperatureSection()
+        PainChart(
+            points: PatternFinder.painByDay(entries: store.entries, cycles: store.cycles, length: length),
+            length: length
+        )
+        MoodSection(phases: PatternFinder.moods(entries: store.entries, phase: store.phase))
+        links
+    }
+
+    @ViewBuilder
     private var notes: some View {
-        let notes = HealthNote.notes(for: store.cycles, entries: store.entries, today: store.today)
+        let notes = HealthNote.notes(
+            for: store.cycles,
+            statistics: store.statistics,
+            entries: store.entries,
+            today: store.today,
+            situation: store.situation
+        )
         if !notes.isEmpty {
             HealthNotesPanel(notes: notes)
         }
@@ -57,17 +72,17 @@ struct InsightsView: View {
 
     private var links: some View {
         Panel(L10n["insights.more"]) {
-            link(L10n["history.title"], icon: "clock", id: "Insights_History") { HistoryView() }
+            link(L10n["history.title"], icon: "action.history", id: "Insights_History") { HistoryView() }
             RowDivider()
-            link(L10n["journal.title"], icon: "magnifyingglass", id: "Insights_Journal") { JournalView() }
+            link(L10n["journal.title"], icon: "action.search", id: "Insights_Journal") { JournalView() }
             if store.completedCycles.count >= 2 {
                 RowDivider()
-                link(L10n["compare.title"], icon: "arrow.left.arrow.right", id: "Insights_Compare") {
+                link(L10n["compare.title"], icon: "action.compare", id: "Insights_Compare") {
                     CompareView(cycles: store.completedCycles.reversed())
                 }
             }
             RowDivider()
-            link(L10n["report.title"], icon: "doc.text", id: "Insights_Report") { ReportView() }
+            link(L10n["report.title"], icon: "action.report", id: "Insights_Report") { ReportView() }
         }
     }
 
@@ -79,17 +94,15 @@ struct InsightsView: View {
     ) -> some View {
         NavigationLink(destination: destination) {
             HStack(spacing: 14) {
-                Image(systemName: icon)
-                    .frame(width: 24)
-                    .foregroundStyle(.tint)
-                Text(title)
-                    .foregroundStyle(Palette.ink)
+                RowLabel(title: title, icon: icon, tint: Palette.period)
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Palette.inkSoft)
+                    .accessibilityHidden(true)
             }
-            .padding(16)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -97,24 +110,91 @@ struct InsightsView: View {
     }
 }
 
-/// The averages as a sentence with two big numbers, then what the estimate is built on.
+private struct EmptyInsights: View {
+    var body: some View {
+        VStack(spacing: 14) {
+            HandIcon(name: "settings.cycle", size: 64, accent: Palette.period)
+            Text(L10n["insights.empty_title"])
+                .font(.title3.bold())
+                .foregroundStyle(Palette.ink)
+            Text(L10n["insights.empty_message"])
+                .foregroundStyle(Palette.inkSoft)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.top, 90)
+    }
+}
+
+/// The one thing worth knowing first, in a sentence.
+struct Finding: Equatable {
+    let text: String
+    let icon: String
+    let tint: Color
+
+    /// A symptom that keeps its place in the cycle, or else how steady the cycles are.
+    static func lead(patterns: [SymptomPattern], statistics: CycleStatistics, store: CycleStore) -> Finding? {
+        if let habit = patterns.first(where: { $0.usualDays != nil && $0.cyclesWithIt >= 3 }) {
+            let symptom = store.symptom(id: habit.id)
+            return Finding(
+                text: L10n.format(
+                    "finding.symptom",
+                    symptom.title,
+                    SymptomPatternSection.usualDays(habit),
+                    habit.cyclesWithIt
+                ),
+                icon: symptom.icon,
+                tint: symptom.tint
+            )
+        }
+        guard let shortest = statistics.shortest, let longest = statistics.longest, statistics.usedLengths.count >= 3
+        else { return nil }
+        return Finding(
+            text: shortest == longest
+                ? L10n.format("finding.same", shortest)
+                : L10n.format("finding.range", shortest, longest),
+            icon: "phase.period",
+            tint: Palette.period
+        )
+    }
+}
+
+private struct FindingCard: View {
+    let finding: Finding
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            HandIcon(name: finding.icon, size: 42, accent: finding.tint)
+            Text(finding.text)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("Insights_Finding")
+    }
+}
+
+/// The averages as two big numbers, then what the estimate is built on.
 struct AverageSummary: View {
     let statistics: CycleStatistics
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: 32) { figures }
-                VStack(alignment: .leading, spacing: 14) { figures }
+        Panel {
+            VStack(alignment: .leading, spacing: 14) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 32) { figures }
+                    VStack(alignment: .leading, spacing: 14) { figures }
+                }
+                Text(Self.basis(for: statistics))
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("Insights_Basis")
             }
-            Text(Self.basis(for: statistics))
-                .font(.subheadline)
-                .foregroundStyle(Palette.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("Insights_Basis")
+            .padding(16)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 4)
     }
 
     @ViewBuilder
@@ -126,8 +206,9 @@ struct AverageSummary: View {
     private func figure(_ days: Int, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(L10n.days(days))
-                .font(.largeTitle.bold())
+                .font(.system(.largeTitle, design: .rounded, weight: .bold))
                 .foregroundStyle(Palette.ink)
+                .fixedSize()
             Text(label)
                 .font(.subheadline)
                 .foregroundStyle(Palette.inkSoft)
@@ -168,7 +249,9 @@ struct HealthNotesPanel: View {
                         Text(note.text)
                             .foregroundStyle(Palette.ink)
                         Link(note.source, destination: note.link)
-                            .font(.footnote)
+                            .font(.footnote.weight(.semibold))
+                            .underline()
+                            .frame(minHeight: 30)
                     }
                 }
                 Text(L10n["note.footer"])

@@ -10,8 +10,9 @@ struct SettingsView: View {
     @EnvironmentObject private var settings: AppSettings
     @EnvironmentObject private var theme: ThemeManager
     @EnvironmentObject private var lock: AppLock
-    @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.system.rawValue
+    @AppStorage(AppLanguage.storageKey, store: .app) private var languageCode = AppLanguage.system.rawValue
     @State private var isConfirmingDelete = false
+    @State private var isSuggestingWidget = false
 
     var body: some View {
         NavigationStack {
@@ -26,6 +27,7 @@ struct SettingsView: View {
                 .listRowBackground(Palette.surface)
             }
             .scrollContentBackground(.hidden)
+            .contentMargins(.bottom, 40, for: .scrollContent)
             .paperBackground()
             .navigationTitle(L10n["tab.settings"])
             .navigationBarTitleDisplayMode(.inline)
@@ -35,49 +37,79 @@ struct SettingsView: View {
             } message: {
                 Text(L10n["settings.delete_message"])
             }
+            .alert(L10n["settings.hide_widget_too"], isPresented: $isSuggestingWidget) {
+                Button(L10n["settings.discreet_widget"]) { settings.hidesWidgetDetails = true }
+                Button(L10n["settings.keep_widget"], role: .cancel) {}
+            }
         }
         .accessibilityIdentifier("SettingsViewRoot")
     }
 
     private var tracking: some View {
-        Section(L10n["settings.tracking"]) {
-            link("settings.cycle", id: "Settings_Cycle") { CycleSettingsView() }
-            link("settings.sections", id: "Settings_Sections") { SectionSettingsView() }
-            link("settings.symptoms", id: "Settings_Symptoms") { SymptomSettingsView() }
-            link("section.medications", id: "Settings_Medications") { MedicationSettingsView() }
-            link("settings.reminders", id: "Settings_Reminders") { ReminderSettingsView() }
+        Section {
+            link("settings.situation", "mode.cycle", id: "Settings_Situation", value: store.situation.title) {
+                SituationView(isSheet: false)
+            }
+            link("settings.cycle", "settings.cycle", id: "Settings_Cycle") { CycleSettingsView() }
+            link(
+                "section.birth_control",
+                "method.pill",
+                id: "Settings_BirthControl",
+                value: store.birthControl?.method.title
+            ) { BirthControlView() }
+            link("settings.sections", "settings.sections", id: "Settings_Sections") { SectionSettingsView() }
+            link("settings.symptoms", "log.symptom", id: "Settings_Symptoms") { SymptomSettingsView() }
+            link("section.medications", "log.pill", id: "Settings_Medications") { MedicationSettingsView() }
+            link("settings.reminders", "settings.reminders", id: "Settings_Reminders") { ReminderSettingsView() }
+        } header: {
+            HeaderText(L10n["settings.tracking"])
         }
     }
 
     private var privacy: some View {
         Section {
-            Toggle(L10n["settings.app_lock"], isOn: $settings.usesAppLock)
-                .disabled(!lock.isAvailable)
-                .accessibilityIdentifier("Settings_AppLock")
-            Toggle(L10n["settings.discreet_widget"], isOn: $settings.hidesWidgetDetails)
-                .accessibilityIdentifier("Settings_DiscreetWidget")
+            Toggle(isOn: Binding(
+                get: { settings.usesAppLock },
+                set: { isOn in
+                    settings.usesAppLock = isOn
+                    // Locking the app while the widget still says everything would be half a lock.
+                    isSuggestingWidget = isOn && !settings.hidesWidgetDetails
+                }
+            )) {
+                RowLabel(title: L10n["settings.app_lock"], icon: "settings.lock", tint: Palette.mind)
+            }
+            .disabled(!lock.isAvailable)
+            .accessibilityIdentifier("Settings_AppLock")
+            Toggle(isOn: $settings.hidesWidgetDetails) {
+                RowLabel(title: L10n["settings.discreet_widget"], icon: "settings.widget", tint: Palette.mind)
+            }
+            .accessibilityIdentifier("Settings_DiscreetWidget")
         } header: {
-            Text(L10n["settings.privacy"])
+            HeaderText(L10n["settings.privacy"])
         } footer: {
-            Text(L10n[lock.isAvailable ? "settings.app_lock_help" : "settings.app_lock_unavailable"])
+            FooterText(L10n[lock.isAvailable ? "settings.app_lock_help" : "settings.app_lock_unavailable"])
         }
     }
 
     private var appearance: some View {
-        Section(L10n["settings.appearance"]) {
-            Picker(L10n["settings.theme"], selection: $theme.selectedTheme) {
+        Section {
+            Picker(selection: $theme.selectedTheme) {
                 ForEach(AppTheme.allCases) { Text($0.title).tag($0) }
+            } label: {
+                RowLabel(title: L10n["settings.theme"], icon: "settings.theme", tint: Palette.mood)
             }
             .accessibilityIdentifier("Settings_Theme")
-            Picker(L10n["settings.language"], selection: $languageCode) {
+            Picker(selection: $languageCode) {
                 ForEach(AppLanguage.allCases) { language in
                     Text(language.title).tag(language.rawValue)
                 }
+            } label: {
+                RowLabel(title: L10n["settings.language"], icon: "settings.language", tint: Palette.mood)
             }
             .accessibilityIdentifier("Settings_Language")
-            VStack(alignment: .leading, spacing: 12) {
-                Text(L10n["settings.accent"])
-                WrapLayout(spacing: 16) {
+            VStack(alignment: .leading, spacing: 14) {
+                RowLabel(title: L10n["settings.accent"], icon: "settings.color", tint: Palette.mood)
+                TileGrid(minimumWidth: 60) {
                     ForEach(AccentTheme.allCases) { accent in
                         AccentSwatch(accent: accent, isOn: theme.selectedAccent == accent) {
                             theme.selectedAccent = accent
@@ -86,34 +118,64 @@ struct SettingsView: View {
                 }
             }
             .padding(.vertical, 4)
+        } header: {
+            HeaderText(L10n["settings.appearance"])
         }
     }
 
     private var data: some View {
-        Section(L10n["settings.data"]) {
-            link("backup.title", id: "Settings_Backup") { BackupView() }
-            link("export.title", id: "Settings_Export") { ExportView() }
-            Button(L10n["settings.delete_all"], role: .destructive) { isConfirmingDelete = true }
-                .accessibilityIdentifier("Settings_DeleteAll")
+        Section {
+            link("backup.title", "settings.backup", id: "Settings_Backup", tint: Palette.digestion) { BackupView() }
+            link("import.title", "settings.import", id: "Settings_Import", tint: Palette.digestion) { ImportView() }
+            link("export.title", "settings.export", id: "Settings_Export", tint: Palette.digestion) { ExportView() }
+            if !PersistenceController.keptFolders().isEmpty {
+                link("recovery.kept", "action.history", id: "Settings_Kept", tint: Palette.digestion) {
+                    KeptDatabasesView()
+                }
+            }
+            Button { isConfirmingDelete = true } label: {
+                HStack(spacing: 12) {
+                    RowIcon(name: "settings.delete", tint: Palette.danger)
+                    Text(L10n["settings.delete_all"]).foregroundStyle(Palette.danger)
+                }
+            }
+            .accessibilityIdentifier("Settings_DeleteAll")
+        } header: {
+            HeaderText(L10n["settings.data"])
         }
     }
 
     private var about: some View {
-        Section(L10n["settings.app"]) {
-            link("help.title", id: "Settings_Help") { HelpView() }
-            link("sources.title", id: "Settings_Sources") { SourcesView() }
-            link("settings.privacy_policy", id: "Settings_PrivacyPolicy") { PrivacyPolicyView() }
-            link("about.title", id: "Settings_About") { AboutView() }
+        Section {
+            link("help.title", "settings.help", id: "Settings_Help") { HelpView() }
+            link("sources.title", "settings.sources", id: "Settings_Sources") { SourcesView() }
+            link("settings.privacy_policy", "settings.privacy", id: "Settings_PrivacyPolicy") { PrivacyPolicyView() }
+            link("about.title", "settings.about", id: "Settings_About") { AboutView() }
+        } header: {
+            HeaderText(L10n["settings.app"])
         }
     }
 
     private func link(
         _ key: String,
+        _ icon: String,
         id: String,
+        tint: Color = Palette.period,
+        value: String? = nil,
         @ViewBuilder destination: @escaping () -> some View
     ) -> some View {
-        NavigationLink(L10n[key], destination: destination)
-            .accessibilityIdentifier(id)
+        NavigationLink(destination: destination) {
+            HStack {
+                RowLabel(title: L10n[key], icon: icon, tint: tint)
+                Spacer(minLength: 8)
+                if let value {
+                    Text(value)
+                        .foregroundStyle(Palette.inkSoft)
+                        .multilineTextAlignment(.trailing)
+                }
+            }
+        }
+        .accessibilityIdentifier(id)
     }
 }
 
@@ -157,7 +219,7 @@ struct CycleSettingsView: View {
                             .accessibilityIdentifier("Cycle_Fertility")
                     }
                 } footer: {
-                    Text(L10n["common.estimate_note"])
+                    FooterText(L10n["common.estimate_note"])
                 }
                 Section {
                     stepper("settings.cycle_length", \.cycleLength, CycleDefaults.cycleLengthRange, id: "Cycle_Length")
@@ -168,9 +230,9 @@ struct CycleSettingsView: View {
                         id: "Cycle_Period"
                     )
                 } header: {
-                    Text(L10n["settings.starting_values"])
+                    HeaderText(L10n["settings.starting_values"])
                 } footer: {
-                    Text(L10n["settings.starting_values_help"])
+                    FooterText(L10n["settings.starting_values_help"])
                 }
                 Section {
                     stepper(
@@ -180,7 +242,7 @@ struct CycleSettingsView: View {
                         id: "Cycle_Luteal"
                     )
                 } footer: {
-                    Text(L10n["settings.luteal_help"])
+                    FooterText(L10n["settings.luteal_help"])
                 }
             }
             .listRowBackground(Palette.surface)
@@ -214,15 +276,17 @@ struct SectionSettingsView: View {
         Form {
             Group {
                 Section {
-                    ForEach(LogSection.allCases.filter { $0 != .flow }) { section in
-                        Toggle(section.title, isOn: Binding(
+                    ForEach(LogSection.optional) { section in
+                        Toggle(isOn: Binding(
                             get: { settings.visibleSections.contains(section) },
                             set: { _ in settings.visibleSections.formSymmetricDifference([section]) }
-                        ))
+                        )) {
+                            RowLabel(title: section.title, icon: section.icon, tint: section.tint)
+                        }
                         .accessibilityIdentifier("Section_\(section.rawValue)")
                     }
                 } footer: {
-                    Text(L10n["settings.sections_help"])
+                    FooterText(L10n["settings.sections_help"])
                 }
                 Section {
                     Picker(L10n["settings.temperature_unit"], selection: $settings.temperatureUnit) {
@@ -231,7 +295,7 @@ struct SectionSettingsView: View {
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("Section_Unit")
                 } header: {
-                    Text(L10n["settings.temperature_unit"])
+                    HeaderText(L10n["settings.temperature_unit"])
                 }
             }
             .listRowBackground(Palette.surface)
@@ -263,18 +327,19 @@ struct SymptomSettingsView: View {
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                         .accessibilityIdentifier("Symptom_Add")
                 } header: {
-                    Text(L10n["log.add_symptom"])
+                    HeaderText(L10n["log.add_symptom"])
                 }
                 if !custom.isEmpty {
                     Section {
                         ForEach(custom) { symptom in
                             LabeledContent(symptom.name, value: symptom.category.title)
+                                .foregroundStyle(Palette.ink)
                         }
                         .onDelete { offsets in
                             offsets.map { custom[$0].id }.forEach(store.removeSymptom)
                         }
                     } footer: {
-                        Text(L10n["settings.symptoms_help"])
+                        FooterText(L10n["settings.symptoms_help"])
                     }
                 }
             }
@@ -286,15 +351,5 @@ struct SymptomSettingsView: View {
     private func add() {
         store.addSymptom(named: name, category: category)
         name = ""
-    }
-}
-
-extension View {
-    /// The look shared by every page under Settings.
-    func settingsPage(_ titleKey: String) -> some View {
-        scrollContentBackground(.hidden)
-            .paperBackground()
-            .navigationTitle(L10n[titleKey])
-            .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -8,7 +8,13 @@ import SwiftUI
 /// Twelve small months, to see the rhythm of a whole year.
 struct YearView: View {
     @EnvironmentObject private var store: CycleStore
-    @State var year: Int
+    @State private var year: Int
+    let open: (CalendarMonth) -> Void
+
+    init(year: Int, open: @escaping (CalendarMonth) -> Void) {
+        _year = State(initialValue: year)
+        self.open = open
+    }
 
     var body: some View {
         ScrollView {
@@ -24,13 +30,16 @@ struct YearView: View {
                     Spacer()
                     arrow("chevron.right", L10n["calendar.next_year"], id: "Year_Next") { year += 1 }
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 18)], spacing: 22) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 16)], spacing: 22) {
                     ForEach(1 ... 12, id: \.self) { month in
-                        SmallMonth(month: CalendarMonth(year: year, month: month), store: store)
+                        let shown = CalendarMonth(year: year, month: month)
+                        Button { open(shown) } label: { SmallMonth(month: shown, store: store) }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("Year_Month\(month)")
                     }
                 }
                 CalendarLegend(
-                    showsPredictions: store.settings.showsPredictions,
+                    showsPredictions: store.forecast.next != nil,
                     showsFertility: false,
                     showsLogged: false
                 )
@@ -76,7 +85,18 @@ struct SmallMonth: View {
                             width: side * 0.72,
                             height: side * 0.72
                         )
-                        context.fill(Path(ellipseIn: dot), with: .color(color(for: day)))
+                        if store.entry(on: day).flow.isBleeding {
+                            context.fill(Path(ellipseIn: dot), with: .color(Palette.period))
+                        } else if store.isPredictedPeriod(day) {
+                            let line = dot.insetBy(dx: 0.75, dy: 0.75)
+                            context.stroke(Path(ellipseIn: line), with: .color(Palette.period), lineWidth: 1.5)
+                        } else {
+                            context.fill(Path(ellipseIn: dot), with: .color(Palette.hairline))
+                        }
+                        if day == store.today {
+                            let ring = dot.insetBy(dx: -1.5, dy: -1.5)
+                            context.stroke(Path(ellipseIn: ring), with: .color(Palette.ink), lineWidth: 1.5)
+                        }
                     }
                 }
             }
@@ -86,15 +106,13 @@ struct SmallMonth: View {
         .accessibilityLabel(spokenText)
     }
 
-    private func color(for day: CalendarDay) -> Color {
-        if store.entry(on: day).flow.isBleeding {
-            return Palette.period
-        }
-        return store.isPredictedPeriod(day) ? Palette.period.opacity(0.3) : Palette.hairline
-    }
-
     var spokenText: String {
         let count = month.days.filter { store.entry(on: $0).flow.isBleeding }.count
-        return month.title + ", " + L10n.counted("calendar.period_days", count)
+        let likely = month.days.first(where: store.isPredictedPeriod)
+        return [
+            month.title,
+            count == 0 ? L10n["calendar.no_period_days"] : L10n.counted("calendar.period_days", count),
+            likely.map { L10n.labeled(L10n["calendar.predicted"], $0.shortText) } ?? "",
+        ].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 }

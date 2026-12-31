@@ -14,9 +14,11 @@ struct CycleDial: View {
     @Binding var lookedAt: Int?
     @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 58
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
+    /// Flying west can put today before a period that was already logged.
     private var todayOffset: Int {
-        store.today - cycle.start
+        max(store.today - cycle.start, 0)
     }
 
     private var offset: Int {
@@ -33,7 +35,7 @@ struct CycleDial: View {
                 let size = min(proxy.size.width, proxy.size.height)
                 ZStack {
                     CycleRing(model: ring, markedOffset: offset)
-                        .contentShape(RibbonShape(from: 0, to: 1, outerRadius: 56, halfWidth: { _ in 11 }))
+                        .contentShape(RibbonShape(from: 0, to: 1, halfWidth: { _ in 13 }))
                         .highPriorityGesture(
                             DragGesture(minimumDistance: 3).onChanged { look(at: $0.location, size: size) }
                         )
@@ -49,41 +51,54 @@ struct CycleDial: View {
             // The largest text sizes don't fit inside the ring.
             if typeSize.isAccessibilitySize { sentences }
         }
+        .sensoryFeedback(.selection, trigger: offset)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Self.spokenText(for: day, in: store, cycle: cycle))
+        .accessibilityLabel(L10n["today.dial"])
+        .accessibilityValue(Self.spokenText(for: day, in: store, cycle: cycle))
         .accessibilityHint(L10n["today.dial_hint"])
         .accessibilityIdentifier("CycleDial")
         .accessibilityAdjustableAction(step)
+        .accessibilityAction(named: Text(L10n["today.back_to_today"])) { lookedAt = nil }
+    }
+
+    /// "Day" stands above the number in English and under it in Japanese, so each language has both places.
+    @ViewBuilder
+    private var number: some View {
+        affix("today.dial_above")
+        Text("\(offset + 1)")
+            .font(.system(size: min(numberSize, 90), weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(Palette.ink)
+            .contentTransition(reducesMotion ? .identity : .numericText())
+        affix("today.dial_below")
     }
 
     @ViewBuilder
-    private var number: some View {
-        Text(L10n["today.day"])
-            .font(.subheadline)
-            .foregroundStyle(Palette.inkSoft)
-        Text("\(offset + 1)")
-            .font(.system(size: min(numberSize, 90), weight: .bold))
-            .monospacedDigit()
-            .foregroundStyle(Palette.ink)
-            .contentTransition(.numericText())
+    private func affix(_ key: String) -> some View {
+        let text = L10n[key]
+        if !text.isEmpty {
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(Palette.inkSoft)
+        }
     }
 
     private var sentences: some View {
         VStack(spacing: 2) {
-            if let phase = store.phase(on: day), store.settings.showsFertility || phase == .period {
-                Text(phase.title)
+            if let headline = CycleSummary.headline(for: day, in: store) {
+                Text(headline.text)
                     .font(.headline)
-                    .foregroundStyle(phase.color)
+                    .foregroundStyle(headline.kind.color)
             }
-            Text(lookedAt == nil ? CycleSummary.countdown(on: store.today, in: store) : day.longText)
+            Text(lookedAt == nil ? CycleSummary.words(for: store.moment(on: store.today)) : day.longText)
                 .font(.subheadline)
                 .foregroundStyle(Palette.inkSoft)
             if lookedAt != nil {
                 Button(L10n["today.back_to_today"]) {
-                    withAnimation(.snappy) { lookedAt = nil }
+                    withAnimation(reducesMotion ? nil : .snappy) { lookedAt = nil }
                 }
                 .font(.subheadline.weight(.semibold))
-                .padding(.top, 6)
+                .frame(minHeight: 44)
                 .accessibilityIdentifier("Dial_BackToToday")
             }
         }
@@ -93,7 +108,7 @@ struct CycleDial: View {
 
     private func look(at point: CGPoint, size: CGFloat) {
         let found = ring.offset(atFraction: Self.fraction(of: point, size: size))
-        withAnimation(.snappy(duration: 0.15)) {
+        withAnimation(reducesMotion ? nil : .snappy(duration: 0.15)) {
             lookedAt = found == todayOffset ? nil : found
         }
     }
@@ -121,10 +136,48 @@ struct CycleDial: View {
 
     static func spokenText(for day: CalendarDay, in store: CycleStore, cycle: CycleSpan) -> String {
         var parts = [day.longText, L10n.format("today.cycle_day", cycle.cycleDay(of: day))]
-        if let phase = store.phase(on: day), store.settings.showsFertility || phase == .period {
-            parts.append(phase.title)
+        if let headline = CycleSummary.headline(for: day, in: store) {
+            parts.append(headline.text)
         }
-        parts.append(CycleSummary.countdown(on: day, in: store))
+        parts.append(CycleSummary.words(for: store.moment(on: day)))
         return parts.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+}
+
+extension CycleSummary.Kind {
+    var color: Color {
+        switch self {
+        case .period: Palette.period
+        case .fertile: Palette.fertileText
+        case .plain: Palette.ink
+        }
+    }
+}
+
+/// What the colors of the ring stand for.
+struct RingLegend: View {
+    let showsFertility: Bool
+
+    var body: some View {
+        WrapLayout(spacing: 16, isCentered: true) {
+            item(L10n["phase.period"]) { Capsule().fill(Palette.period).frame(width: 18, height: 8) }
+            if showsFertility {
+                item(L10n["today.fertile_days"]) { Capsule().fill(Palette.fertile).frame(width: 18, height: 6) }
+                item(L10n["today.ovulation"]) {
+                    Circle().fill(Palette.fertile).frame(width: 12, height: 12)
+                        .overlay(Circle().fill(Palette.surface).frame(width: 6, height: 6))
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func item(_ title: String, @ViewBuilder swatch: () -> some View) -> some View {
+        HStack(spacing: 6) {
+            swatch()
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(Palette.inkSoft)
+        }
     }
 }

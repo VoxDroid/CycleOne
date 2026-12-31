@@ -1,0 +1,93 @@
+//
+//  SettingsParts.swift
+//  CycleOne
+//
+
+import SwiftUI
+
+extension View {
+    /// The look shared by every page under Settings.
+    func settingsPage(_ titleKey: String) -> some View {
+        scrollContentBackground(.hidden)
+            .paperBackground()
+            .navigationTitle(L10n[titleKey])
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Small print under a group of rows. The gray iOS uses there is too light on paper.
+struct FooterText: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(text).foregroundStyle(Palette.inkSoft)
+    }
+}
+
+struct HeaderText: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(text)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Palette.inkSoft)
+            .textCase(nil)
+    }
+}
+
+/// Makes a file when it's pressed, hands it to the share sheet, and removes it when that closes.
+struct ShareFileButton: View {
+    let title: String
+    let icon: String
+    let id: String
+    let make: () throws -> URL
+    @State private var file: SharedFile?
+    @State private var hasFailed = false
+
+    init(title: String, icon: String, id: String, make: @escaping () throws -> URL) {
+        self.title = title
+        self.icon = icon
+        self.id = id
+        self.make = make
+        _file = State(initialValue: nil)
+        _hasFailed = State(initialValue: false)
+    }
+
+    var body: some View {
+        Button {
+            file = (try? make()).map { SharedFile(urls: [$0]) }
+            hasFailed = file == nil
+        } label: {
+            RowLabel(title: title, icon: icon, tint: Palette.period)
+        }
+        .accessibilityIdentifier(id)
+        .sheet(item: $file, onDismiss: TemporaryFiles.clear) { ShareSheet(items: $0.urls) }
+        .saveFailedAlert($hasFailed) { file = (try? make()).map { SharedFile(urls: [$0]) } }
+    }
+}
+
+struct SharedFile: Identifiable {
+    let urls: [URL]
+
+    var id: [URL] {
+        urls
+    }
+}
+
+struct ShareSheet: UIViewControllerRepresentable {
+    let items: [URL]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
