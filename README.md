@@ -19,6 +19,7 @@
 | | |
 | --- | --- |
 | <img src="CycleOneAssets/demo-preview/Today-light.png" width="320" alt="Today page, light"> | <img src="CycleOneAssets/demo-preview/Today-dark.png" width="320" alt="Today page, dark"> |
+| <img src="CycleOneAssets/demo-preview/Logview-light.png" width="320" alt="Log, light"> | <img src="CycleOneAssets/demo-preview/Logview-dark.png" width="320" alt="Log, dark"> |
 | <img src="CycleOneAssets/demo-preview/Calendar-light.png" width="320" alt="Calendar, light"> | <img src="CycleOneAssets/demo-preview/Calendar-dark.png" width="320" alt="Calendar, dark"> |
 | <img src="CycleOneAssets/demo-preview/Insights-light.png" width="320" alt="Insights, light"> | <img src="CycleOneAssets/demo-preview/Insights-dark.png" width="320" alt="Insights, dark"> |
 

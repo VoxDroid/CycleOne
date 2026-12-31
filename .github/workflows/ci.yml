@@ -172,6 +172,9 @@ jobs:
                   src = os.path.join("shots", item["exportedFileName"])
                   subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "70", "--resampleWidth", "480", src, "--out", "t.jpg"], capture_output=True)
                   print("SHOT", name, base64.b64encode(open("t.jpg", "rb").read()).decode())
+                  if name in {f"{look}-{page}" for look in ("light", "dark") for page in ("today", "log", "calendar", "insights")}:
+                      subprocess.run(["sips", "-s", "format", "png", "--resampleWidth", "660", src, "--out", "b.png"], capture_output=True)
+                      print("BIG", name, base64.b64encode(open("b.png", "rb").read()).decode())
           PY
 
   release:
