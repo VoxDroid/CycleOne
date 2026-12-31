@@ -346,7 +346,7 @@
 "lock.reason" = "Unlock CycleOne to see your log.";
 
 "recovery.title" = "There was a problem with your data";
-"recovery.started_fresh" = "CycleOne couldn't open your earlier log, so it started a new one. The old file was not deleted. You can save a copy of it here and report the problem on GitHub.";
+"recovery.started_fresh" = "CycleOne couldn't open your earlier log, so it started a new one. The old file was not deleted. You'll find it under Your data in Settings, where you can save a copy.";
 "recovery.unavailable" = "CycleOne can't open your log right now. Nothing was deleted. Restart your phone, make sure it has free space, and open the app again. What you log before then won't be kept.";
 "recovery.share" = "Save the old file";
 
@@ -609,3 +609,5 @@
 "sources.pain" = "When period pain is worth a call to a doctor.";
 "sources.due" = "A pregnancy is counted as 280 days, or 40 weeks, from the first day of the last period.";
 "sources.postpartum" = "After a birth, periods can take months to return and be uneven at first. Ovulation can come back before the first one.";
+"sources.perimenopause" = "In early perimenopause, cycles in a row often differ by seven days or more.";
+"sources.methods" = "The usual pattern for a combined pill, patch or ring is 21 days of use and a 7 day break. Your own leaflet comes first.";

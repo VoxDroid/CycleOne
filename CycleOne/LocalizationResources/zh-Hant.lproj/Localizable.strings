@@ -346,7 +346,7 @@
 "lock.reason" = "解鎖 CycleOne 以查看你的記錄。";
 
 "recovery.title" = "你的資料出現了問題";
-"recovery.started_fresh" = "CycleOne 無法開啟你之前的記錄，因此新建了一份。舊檔案沒有刪除，你可以在這裡儲存副本，並在 GitHub 上回報問題。";
+"recovery.started_fresh" = "CycleOne 無法開啟你之前的記錄，因此新建了一份。舊檔案沒有刪除，你可以在設定中儲存副本。";
 "recovery.unavailable" = "CycleOne 目前無法開啟你的記錄。沒有刪除任何內容。請重新啟動手機，確認有可用空間，然後重新開啟 App。在此之前的記錄不會保存。";
 "recovery.share" = "儲存舊檔案";
 
@@ -609,3 +609,5 @@
 "sources.pain" = "哪些經痛值得就醫。";
 "sources.due" = "孕期從最後一次月經第一天算起，為280天，即40週。";
 "sources.postpartum" = "產後月經可能數月後才恢復，起初可能不規律。排卵可能早於第一次月經恢復。";
+"sources.perimenopause" = "更年期過渡期初期，相鄰週期的長度常常相差七天或更多。";
+"sources.methods" = "複方避孕藥、貼片或陰道環通常使用21天，停7天。請以你所用產品的說明書為準。";

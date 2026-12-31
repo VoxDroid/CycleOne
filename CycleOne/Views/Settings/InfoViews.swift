@@ -84,6 +84,17 @@ struct SourcesView: View {
             name: "Healthdirect Australia, periods while breastfeeding",
             address: "https://www.healthdirect.gov.au/periods-while-breastfeeding"
         ),
+        MedicalSource(
+            id: "perimenopause",
+            name: "Harlow and Paramsothy, Obstetrics and Gynecology Clinics, 2011",
+            address: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3232023"
+        ),
+        MedicalSource(
+            id: "methods",
+            name: "East Sussex Healthcare NHS Trust",
+            address: "https://www.esht.nhs.uk/leaflet/using-the-combined-contraceptive-pill-patch-or-ring-"
+                + "also-known-as-combined-hormonal-contraception-chc/"
+        ),
     ]
 
     var body: some View {

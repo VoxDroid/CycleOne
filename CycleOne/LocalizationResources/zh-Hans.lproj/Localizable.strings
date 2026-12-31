@@ -346,7 +346,7 @@
 "lock.reason" = "解锁 CycleOne 以查看你的记录。";
 
 "recovery.title" = "你的数据出现了问题";
-"recovery.started_fresh" = "CycleOne 无法打开你之前的记录，因此新建了一份。旧文件没有删除，你可以在这里保存副本，并在 GitHub 上报告问题。";
+"recovery.started_fresh" = "CycleOne 无法打开你之前的记录，因此新建了一份。旧文件没有删除，你可以在设置中保存副本。";
 "recovery.unavailable" = "CycleOne 目前无法打开你的记录。没有删除任何内容。请重启手机，确认有可用空间，然后重新打开应用。在此之前的记录不会保存。";
 "recovery.share" = "保存旧文件";
 
@@ -609,3 +609,5 @@
 "sources.pain" = "哪些经期疼痛值得就医。";
 "sources.due" = "孕期从末次月经第一天算起，为280天，即40周。";
 "sources.postpartum" = "产后月经可能数月后才恢复，起初可能不规律。排卵可能早于第一次月经恢复。";
+"sources.perimenopause" = "围绝经期早期，相邻周期的长度常常相差七天或更多。";
+"sources.methods" = "复方避孕药、贴片或阴道环通常使用21天，停7天。请以你所用产品的说明书为准。";

@@ -346,7 +346,7 @@
 "lock.reason" = "I-unlock ang CycleOne para makita ang log mo.";
 
 "recovery.title" = "Nagkaproblema sa data mo";
-"recovery.started_fresh" = "Hindi mabuksan ng CycleOne ang dati mong log, kaya gumawa ito ng bago. Hindi binura ang lumang file. Puwede kang mag-save ng kopya rito at i-report ang problema sa GitHub.";
+"recovery.started_fresh" = "Hindi mabuksan ng CycleOne ang dati mong log, kaya gumawa ito ng bago. Hindi binura ang lumang file. Nasa Settings ito, at puwede kang mag-save ng kopya roon.";
 "recovery.unavailable" = "Hindi mabuksan ng CycleOne ang log mo ngayon. Walang nabura. I-restart ang phone, siguraduhing may libreng espasyo, at buksan ulit ang app. Hindi mase-save ang ila-log mo bago iyon.";
 "recovery.share" = "I-save ang lumang file";
 
@@ -609,3 +609,5 @@
 "sources.pain" = "Kung kailan dapat ipatingin ang sakit sa regla.";
 "sources.due" = "Binibilang ang pagbubuntis na 280 araw, o 40 linggo, mula sa unang araw ng huling regla.";
 "sources.postpartum" = "Pagkapanganak, puwedeng ilang buwan bago bumalik ang regla at hindi agad regular. Puwedeng bumalik ang obulasyon bago ang unang regla.";
+"sources.perimenopause" = "Sa simula ng perimenopause, madalas na pitong araw o higit pa ang pagkakaiba ng magkasunod na cycle.";
+"sources.methods" = "Karaniwang 21 araw na paggamit at 7 araw na pahinga ang combined pill, patch o ring. Mas sundin ang leaflet ng ginagamit mo.";
