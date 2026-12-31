@@ -11,17 +11,22 @@ enum WidgetSnapshotBuilder {
 
     static func snapshot(from store: CycleStore) -> WidgetSnapshot {
         var snapshot = WidgetSnapshot()
-        snapshot.placeholder = L10n.string("widget.placeholder")
         snapshot.hidesDetails = store.settings.hidesWidgetDetails
+        snapshot.ringLabel = L10n.string("widget.ring_label")
+        snapshot.placeholder = L10n.string("widget.placeholder")
+        if store.situation.pausesEstimates {
+            snapshot.placeholder = snapshot.hidesDetails ? "CycleOne" : store.situation.title
+        }
         guard let cycle = store.currentCycle, let ring = CycleSummary.ring(for: store) else { return snapshot }
 
         snapshot.ring = ring
-        snapshot.days = (0 ..< daysAhead).map { offset in
-            let day = store.today + offset
-            return WidgetSnapshot.Day(
+        // Past this day the last period says nothing any more, in the app as well as here.
+        let stale = cycle.start + CycleEngine.staleAfterDays(cycleLength: store.statistics.cycleLength)
+        snapshot.days = (0 ..< daysAhead).map { store.today + $0 }.filter { $0 < stale }.map { day in
+            WidgetSnapshot.Day(
                 day: day,
                 title: L10n.format("today.cycle_day", cycle.cycleDay(of: day)),
-                detail: CycleSummary.countdown(on: day, in: store),
+                detail: CycleSummary.words(for: store.moment(on: day)),
                 short: "\(cycle.cycleDay(of: day))",
                 offset: day - cycle.start
             )
@@ -34,44 +39,57 @@ enum WidgetSnapshotBuilder {
 enum CycleSummary {
     /// `nil` until a period has been logged, or when the last one is too long ago to say anything.
     static func ring(for store: CycleStore) -> RingModel? {
-        guard let cycle = store.currentCycle else { return nil }
+        guard let cycle = store.currentCycle, !cycle.isPaused, !store.situation.pausesEstimates else { return nil }
+        let periodLength = store.periodEnd(of: cycle) - cycle.start + 1
         guard let next = store.forecast.next else {
             // Without estimates the ring still shows how far the cycle has come.
             let usual = store.statistics.cycleLength
-            guard !store.settings.showsPredictions, store.today - cycle.start < CycleEngine.staleAfterDays else {
-                return nil
-            }
-            return RingModel(length: usual, periodLength: cycle.periodLength)
+            guard !store.settings.showsPredictions,
+                  store.today - cycle.start < CycleEngine.staleAfterDays(cycleLength: usual)
+            else { return nil }
+            return RingModel(length: usual, periodLength: periodLength)
         }
 
-        let length = max(next.periodStart - cycle.start, 1)
-        var ring = RingModel(length: length, periodLength: expectedPeriodLength(of: cycle, in: store))
-        if store.settings.showsFertility {
-            ring.fertileStart = next.fertileWindow.lowerBound - cycle.start
-            ring.fertileEnd = next.fertileWindow.upperBound - cycle.start
-            ring.ovulation = next.ovulation - cycle.start
+        var ring = RingModel(length: max(next.periodStart - cycle.start, 1), periodLength: periodLength)
+        if store.showsFertility {
+            ring.fertileStart = next.ovulation.window.lowerBound - cycle.start
+            ring.fertileEnd = next.ovulation.window.upperBound - cycle.start
+            ring.ovulation = next.ovulation.day - cycle.start
         }
         return ring
     }
 
-    /// While a period may still be going on, its usual length is the better guess.
-    static func expectedPeriodLength(of cycle: CycleSpan, in store: CycleStore) -> Int {
-        let usualEnd = cycle.start + (store.statistics.periodLength - 1)
-        return store.today <= usualEnd
-            ? max(cycle.periodLength, store.statistics.periodLength)
-            : cycle.periodLength
+    /// "Period likely in 16 days", "Period may start any day", "Period 6 days late".
+    static func words(for moment: CycleMoment) -> String {
+        switch moment {
+        case let .period(day): L10n.format("today.period_day", day)
+        case let .before(days): L10n.counted("today.due_in", days)
+        case .dueToday: L10n.string("today.due_today")
+        case .anyDay: L10n.string("today.any_day")
+        case let .late(days): L10n.counted("today.late", days)
+        case .unknown: ""
+        }
     }
 
-    /// "Period likely in 16 days", "Period may start any day", "Period 3 days late".
-    static func countdown(on day: CalendarDay, in store: CycleStore) -> String {
-        guard let next = store.forecast.next else { return "" }
-        let days = next.periodStart - day
-        if let cycle = store.currentCycle, day - cycle.start < expectedPeriodLength(of: cycle, in: store) {
-            return L10n.format("today.period_day", cycle.cycleDay(of: day))
+    /// What the day is about: "Fertile days", "Likely ovulation", or the phase.
+    static func headline(for day: CalendarDay, in store: CycleStore) -> (text: String, kind: Kind)? {
+        let phase = store.phase(on: day)
+        if phase == .period {
+            return (L10n.string("phase.period"), .period)
         }
-        if days < 0 {
-            return L10n.counted("today.late", -days)
+        guard store.showsFertility else { return nil }
+        if store.isOvulation(day) {
+            return (L10n.string("today.likely_ovulation"), .fertile)
         }
-        return days == 0 ? L10n.string("today.due_today") : L10n.counted("today.due_in", days)
+        if store.isFertile(day) {
+            return (L10n.string("today.fertile_days"), .fertile)
+        }
+        return phase.map { ($0 == .ovulation ? L10n.string("today.fertile_days") : $0.title, .plain) }
+    }
+
+    enum Kind: Equatable {
+        case period
+        case fertile
+        case plain
     }
 }

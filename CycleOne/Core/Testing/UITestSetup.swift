@@ -18,10 +18,18 @@
             static let allSections = "-ui-testing-all-sections"
             static let locked = "-ui-testing-locked"
             static let unusual = "-ui-testing-unusual"
+            /// Starts with what the last run left behind.
+            static let keep = "-ui-testing-keep"
+            /// Takes the storage away once the log is on screen, so that nothing can be saved.
+            static let broken = "-ui-testing-broken"
+            static let situation = "-ui-testing-situation"
+            static let method = "-ui-testing-method"
         }
 
+        static let isRunning = ProcessInfo.processInfo.arguments.contains(Argument.enabled)
+
         static func prepare(arguments: [String], defaults: UserDefaults, context: NSManagedObjectContext) {
-            guard arguments.contains(Argument.enabled) else { return }
+            guard arguments.contains(Argument.enabled), !arguments.contains(Argument.keep) else { return }
 
             func value(after argument: String) -> String? {
                 arguments.firstIndex(of: argument)
@@ -47,6 +55,18 @@
                 repository.saveDays(isUnusual ? unusualEntries(today: .today) : sampleEntries(today: .today))
                 repository.saveMedication(sampleMedication)
             }
+            if let situation = value(after: Argument.situation).flatMap(LifeSituation.init) {
+                repository.saveStages([LifeStageItem(situation: situation, start: .today - 11)])
+            }
+            if let method = value(after: Argument.method).flatMap(BirthControlMethod.init) {
+                repository.saveBirthControl([BirthControlPlan(method: method, start: .today - 11)])
+            }
+        }
+
+        static func finish(arguments: [String], persistence: PersistenceController) {
+            guard arguments.contains(Argument.broken) else { return }
+            let coordinator = persistence.container.persistentStoreCoordinator
+            coordinator.persistentStores.forEach { try? coordinator.remove($0) }
         }
 
         static let sampleMedication = MedicationItem(

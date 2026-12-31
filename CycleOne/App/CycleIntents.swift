@@ -22,7 +22,10 @@ nonisolated struct LogPeriodIntent: AppIntent {
     @MainActor
     static func logPeriod(in store: CycleStore) -> String {
         store.refreshToday()
-        store.setPeriodDays([store.today], in: [store.today])
+        guard store.setPeriodDays([store.today], in: [store.today]) else {
+            store.dropTrouble()
+            return L10n["common.save_failed"]
+        }
         return L10n["intent.logged"]
     }
 }
@@ -40,9 +43,15 @@ nonisolated struct NextPeriodIntent: AppIntent {
 
     @MainActor
     static func answer(from store: CycleStore) -> String {
+        // The passcode of the phone isn't enough when the app itself is locked.
+        guard !store.settings.usesAppLock else { return L10n["intent.locked"] }
         store.refreshToday()
-        guard let next = store.forecast.next else { return L10n["intent.no_estimate"] }
-        return L10n.format("intent.next_answer", next.startRange.text)
+        guard let next = store.forecast.next, let expected = store.forecast.expectedStart else {
+            return L10n["intent.no_estimate"]
+        }
+        return store.forecast.daysLate > 0
+            ? L10n.format("intent.late_answer", expected.shortText)
+            : L10n.format("intent.next_answer", next.startRange.text)
     }
 }
 
@@ -50,7 +59,7 @@ nonisolated struct CycleShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: LogPeriodIntent(),
-            phrases: ["Log my period in \(.applicationName)", "\(.applicationName) period started"],
+            phrases: ["Log my period in \(.applicationName)", "My period started in \(.applicationName)"],
             shortTitle: "intent.log_period",
             systemImageName: "drop.fill"
         )

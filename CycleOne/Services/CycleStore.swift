@@ -6,24 +6,48 @@
 import Combine
 import CoreData
 import Foundation
+import UIKit
 
 /// The app's single source of truth: logged days, the cycles they form, and the estimates made from them.
 final class CycleStore: ObservableObject {
+    /// Something the user has to hear about.
+    struct Trouble: Equatable {
+        let id = UUID()
+        let messageKey: String
+        /// Does what failed once more. It holds on to what was typed, so trying again loses nothing.
+        let retry: () -> Void
+
+        static func == (lhs: Trouble, rhs: Trouble) -> Bool {
+            lhs.id == rhs.id
+        }
+    }
+
     @Published private(set) var entries: [CalendarDay: DayEntry] = [:]
     @Published private(set) var cycles: [CycleSpan] = []
     @Published private(set) var statistics = CycleStatistics()
     @Published private(set) var forecast = CycleForecast()
+    /// What the pickers offer.
     @Published private(set) var symptomTypes: [SymptomType] = SymptomType.builtIn
+    /// The ones in use. Removed ones stay in the backup and on the days they were ticked off.
     @Published private(set) var medications: [MedicationItem] = []
     @Published private(set) var doses: [CalendarDay: Set<UUID>] = [:]
+    @Published private(set) var stages: [LifeStageItem] = []
+    @Published private(set) var birthControlHistory: [BirthControlPlan] = []
     @Published private(set) var today: CalendarDay
-    @Published var saveFailed = false
+    @Published var trouble: Trouble?
+    /// The change that can still be taken back.
+    @Published private(set) var undo: UndoStep?
 
     let settings: AppSettings
     private let repository: LogRepository
-    private let notifications: NotificationService
+    let notifications: NotificationService
     private let snapshots: WidgetSnapshotStore
-    private var archivedTypes: [String: SymptomType] = [:]
+    private(set) var knownTypes: [String: SymptomType] = [:]
+    private(set) var allMedications: [MedicationItem] = []
+    /// Fertile days of cycles that have ended, by the day the cycle started.
+    private(set) var pastOvulations: [CalendarDay: OvulationEstimate] = [:]
+    private var excludedStarts: Set<CalendarDay> = []
+    private var syncedCycles: [CycleSpan]?
     private var subscriptions = Set<AnyCancellable>()
     private(set) var reminderTask: Task<Void, Never>?
 
@@ -39,7 +63,6 @@ final class CycleStore: ObservableObject {
         self.snapshots = snapshots
         self.today = today
         repository = LogRepository(context: context)
-        repository.onFailure = { [weak self] in self?.saveFailed = true }
         repository.numberLegacyDays()
         reload()
 
@@ -48,18 +71,35 @@ final class CycleStore: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.recalculate() }
             .store(in: &subscriptions)
+        // Sent at midnight and when the clock or the time zone changes.
+        NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)
+            .sink { [weak self] _ in self?.refreshToday() }
+            .store(in: &subscriptions)
     }
 
     // MARK: - Loading
 
+    /// Reads everything again. When that fails, the last picture stays, because an empty one would wipe
+    /// the widgets, the reminders and the next backup.
     func reload() {
-        entries = repository.entries()
-        symptomTypes = repository.symptomTypes()
-        archivedTypes = Dictionary(grouping: repository.symptomTypes(includingArchived: true), by: \.id)
-            .compactMapValues(\.first)
-        medications = repository.medications()
-        doses = repository.doses()
-        recalculate()
+        do {
+            let log = try repository.load()
+            entries = log.entries
+            show(log)
+            recalculate()
+        } catch {
+            trouble = Trouble(messageKey: "common.load_failed") { [weak self] in self?.reload() }
+        }
+    }
+
+    private func show(_ log: StoredLog) {
+        symptomTypes = log.symptomTypes.filter { !$0.isArchived }
+        knownTypes = Dictionary(log.symptomTypes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        allMedications = log.medications
+        medications = log.medications.filter { !$0.isArchived }
+        doses = log.doses
+        stages = log.stages
+        birthControlHistory = log.birthControl
     }
 
     /// Call when the app comes back to the front, since a night may have passed.
@@ -69,20 +109,41 @@ final class CycleStore: ObservableObject {
         recalculate()
     }
 
-    private func recalculate() {
+    /// Works everything out again from what is in memory.
+    func recalculate() {
         let observations = entries.values.map(\.observation)
-        let fresh = CycleEngine.cycles(from: observations)
-        repository.syncCycles(fresh)
-        cycles = CycleEngine.cycles(from: observations, excluding: Set(repository.excludedStarts()))
-        statistics = CycleEngine.statistics(for: cycles, defaults: settings.cycleDefaults)
-        forecast = settings.showsPredictions
+        let pauses = LifeStageItem.pauses(in: stages)
+        let fresh = CycleEngine.cycles(from: observations, pauses: pauses)
+        if fresh != syncedCycles, repository.syncCycles(fresh) {
+            syncedCycles = fresh
+            excludedStarts = (try? repository.excludedStarts()).map(Set.init) ?? excludedStarts
+        }
+        cycles = CycleEngine.cycles(from: observations, excluding: excludedStarts, pauses: pauses)
+        statistics = CycleEngine.statistics(
+            for: cycles,
+            defaults: settings.cycleDefaults,
+            minimumSpread: situation.minimumSpread
+        )
+        let canEstimate = settings.showsPredictions && !situation.pausesEstimates
+        forecast = canEstimate
             ? CycleEngine.forecast(
                 cycles: cycles,
                 observations: observations,
                 today: today,
-                defaults: settings.cycleDefaults
+                statistics: statistics,
+                lutealLength: settings.cycleDefaults.lutealLength
             )
             : CycleForecast()
+        pastOvulations = Dictionary(uniqueKeysWithValues: cycles.filter { !$0.isPaused }.compactMap { cycle in
+            cycle.nextStart.map {
+                (cycle.start, CycleEngine.pastOvulation(
+                    in: cycle,
+                    nextStart: $0,
+                    observations: observations,
+                    lutealLength: settings.cycleDefaults.lutealLength
+                ))
+            }
+        })
         publish()
     }
 
@@ -92,8 +153,11 @@ final class CycleStore: ObservableObject {
         let plan = ReminderPlanner.plan(
             settings: settings.reminders,
             forecast: forecast,
-            showsFertility: settings.showsFertility,
-            medications: medications
+            showsFertility: showsFertility,
+            medications: medications,
+            birthControl: birthControl,
+            lastInjection: lastInjection,
+            lastBackup: settings.lastBackup
         )
         // Wait for the older plan to stop, so it can't add a reminder after the newer one has cleared the list.
         let older = reminderTask
@@ -104,87 +168,123 @@ final class CycleStore: ObservableObject {
         }
     }
 
-    // MARK: - Reading
+    // MARK: - Writing days
 
-    var currentCycle: CycleSpan? {
-        cycles.last
+    /// `false` when the days couldn't be saved. They're then waiting in `trouble`.
+    @discardableResult
+    func save(_ entry: DayEntry) -> Bool {
+        guard entry != self.entry(on: entry.day) else { return true }
+        return write([entry])
     }
 
-    var completedCycles: [CycleSpan] {
-        cycles.filter { $0.nextStart != nil }
+    @discardableResult
+    func change(_ day: CalendarDay, _ edit: (inout DayEntry) -> Void) -> Bool {
+        var entry = entry(on: day)
+        edit(&entry)
+        return save(entry)
     }
 
-    func entry(on day: CalendarDay) -> DayEntry {
-        entries[day] ?? DayEntry(day: day)
+    func write(_ changed: [DayEntry]) -> Bool {
+        let before = changed.map { entry(on: $0.day) }
+        guard repository.saveDays(changed) else {
+            trouble = Trouble(messageKey: "common.save_failed") { [weak self] in _ = self?.write(changed) }
+            return false
+        }
+        for entry in changed {
+            entries[entry.day] = entry.isEmpty ? nil : entry
+        }
+        undo = UndoStep(before: before)
+        recalculate()
+        return true
     }
 
-    func symptom(id: String) -> SymptomType {
-        archivedTypes[id] ?? SymptomType(id: id, name: id, category: .other, isCustom: true)
+    func tryAgain() {
+        let waiting = trouble
+        trouble = nil
+        waiting?.retry()
     }
 
-    func symptoms(on day: CalendarDay) -> [SymptomType] {
-        entry(on: day).symptoms.map(symptom).sorted { $0.title < $1.title }
-    }
-
-    func cycle(containing day: CalendarDay) -> CycleSpan? {
-        cycles.last { $0.contains(day) }
-    }
-
-    func phase(on day: CalendarDay) -> CyclePhase? {
-        guard settings.showsPredictions else { return nil }
-        return CycleEngine.phase(
-            on: day,
-            cycles: cycles,
-            forecast: forecast,
-            statistics: statistics,
-            lutealLength: settings.cycleDefaults.lutealLength
-        )
-    }
-
-    func isPredictedPeriod(_ day: CalendarDay) -> Bool {
-        forecast.upcoming.contains { $0.period.contains(day) } && day >= today && !entry(on: day).flow.isBleeding
-    }
-
-    func isFertile(_ day: CalendarDay) -> Bool {
-        settings.showsFertility && forecast.upcoming.contains { $0.fertileWindow.contains(day) }
-    }
-
-    func isOvulation(_ day: CalendarDay) -> Bool {
-        settings.showsFertility && forecast.upcoming.contains { $0.ovulation == day }
-    }
-
-    // MARK: - Writing
-
-    func save(_ entry: DayEntry) {
-        guard entry != self.entry(on: entry.day) else { return }
-        repository.save(entry)
-        reload()
+    func dropTrouble() {
+        trouble = nil
     }
 
     func delete(_ day: CalendarDay) {
-        save(DayEntry(day: day))
+        let before = entry(on: day)
+        guard repository.deleteDay(day) else {
+            trouble = Trouble(messageKey: "common.save_failed") { [weak self] in self?.delete(day) }
+            return
+        }
+        entries[day] = nil
+        doses[day] = nil
+        undo = UndoStep(before: [before])
+        recalculate()
     }
 
     /// Marks several days at once. Days that already have a flow level keep it.
-    func setPeriodDays(_ days: Set<CalendarDay>, in range: [CalendarDay]) {
+    @discardableResult
+    func setPeriodDays(_ days: Set<CalendarDay>, in range: [CalendarDay]) -> Bool {
         let changed = range.compactMap { day -> DayEntry? in
             var entry = self.entry(on: day)
             if days.contains(day), !entry.flow.isBleeding {
-                entry.flow = .medium
+                entry.answeredFlow = .medium
             } else if !days.contains(day), entry.flow.isBleeding {
-                entry.flow = .none
+                entry.answeredFlow = nil
             } else {
                 return nil
             }
             return entry
         }
-        repository.saveDays(changed)
-        reload()
+        return changed.isEmpty || write(changed)
+    }
+
+    /// "Still going": fills the days since the last bleeding, today included.
+    func continuePeriod() {
+        guard let cycle = currentCycle else { return }
+        let days = (1 ... max(today - cycle.periodEnd, 1)).map { cycle.periodEnd + $0 }
+        setPeriodDays(Set(days), in: days)
+    }
+
+    /// "It's over": the last bleeding day logged was the last one.
+    func endPeriod() {
+        change(today) { $0.answeredFlow = FlowLevel.none }
+    }
+
+    // MARK: - Undo
+
+    /// The days as they were before a change.
+    struct UndoStep: Equatable, Identifiable {
+        let id = UUID()
+        let before: [DayEntry]
+    }
+
+    func takeBack() {
+        guard let step = undo, write(step.before) else { return }
+        undo = nil
+    }
+
+    func forgetUndo() {
+        undo = nil
+    }
+
+    // MARK: - Writing everything else
+
+    /// Saves something that isn't a day and reads the log again.
+    @discardableResult
+    func persist(_ work: @escaping (LogRepository) -> Bool) -> Bool {
+        let isSaved = work(repository)
+        if isSaved {
+            reload()
+        } else {
+            trouble = Trouble(messageKey: "common.save_failed") { [weak self] in _ = self?.persist(work) }
+        }
+        return isSaved
     }
 
     func setExcluded(_ isExcluded: Bool, cycle: CycleSpan) {
-        repository.setExcluded(isExcluded, cycleStarting: cycle.start)
-        recalculate()
+        if persist({ $0.setExcluded(isExcluded, cycleStarting: cycle.start) }) {
+            excludedStarts = excludedStarts.subtracting([cycle.start]).union(isExcluded ? [cycle.start] : [])
+            recalculate()
+        }
     }
 
     @discardableResult
@@ -195,58 +295,6 @@ final class CycleStore: ObservableObject {
     }
 
     func removeSymptom(id: String) {
-        repository.archiveSymptom(id: id)
-        reload()
-    }
-
-    func saveMedication(_ medication: MedicationItem) {
-        repository.saveMedication(medication)
-        reload()
-    }
-
-    func deleteMedication(id: UUID) {
-        repository.deleteMedication(id: id)
-        reload()
-    }
-
-    func toggleTaken(_ medication: MedicationItem, on day: CalendarDay) {
-        let isTaken = doses[day]?.contains(medication.id) ?? false
-        repository.setTaken(!isTaken, medicationID: medication.id, on: day)
-        reload()
-    }
-
-    func requestNotificationPermission() async -> Bool {
-        await notifications.requestPermission()
-    }
-
-    func deleteEverything() {
-        repository.deleteEverything()
-        reload()
-    }
-
-    /// Adds the days of a backup to what is here. Where both have the same day, the backup wins.
-    func restore(_ backup: Backup) {
-        backup.customSymptoms.forEach(repository.restore)
-        repository.saveDays(backup.entries)
-        backup.medications.forEach(repository.saveMedication)
-        for dose in backup.doses {
-            repository.setTaken(true, medicationID: dose.medication, on: dose.day)
-        }
-        reload()
-        for start in backup.excludedStarts {
-            repository.setExcluded(true, cycleStarting: start)
-        }
-        recalculate()
-    }
-
-    func makeBackup() -> Backup {
-        Backup(
-            entries: entries.values.sorted { $0.day < $1.day },
-            customSymptoms: archivedTypes.values.filter(\.isCustom).sorted { $0.name < $1.name },
-            medications: medications,
-            doses: doses.flatMap { day, ids in ids.map { Backup.Dose(medication: $0, day: day) } }
-                .sorted { ($0.day, $0.medication.uuidString) < ($1.day, $1.medication.uuidString) },
-            excludedStarts: cycles.filter(\.isExcluded).map(\.start)
-        )
+        persist { $0.archiveSymptom(id: id) }
     }
 }

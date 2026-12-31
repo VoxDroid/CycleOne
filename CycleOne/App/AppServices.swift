@@ -6,9 +6,20 @@
 import Combine
 import Foundation
 
+extension UserDefaults {
+    /// Where the app keeps its settings. UI tests get a place of their own, so running them on a phone that's
+    /// in daily use changes nothing there.
+    static let app: UserDefaults = {
+        #if DEBUG
+            if UITestSetup.isRunning { return UserDefaults(suiteName: "ui-testing") ?? .standard }
+        #endif
+        return .standard
+    }()
+}
+
 /// The long-lived objects of the app, made once and shared by the window and by Shortcuts.
 final class AppServices: ObservableObject {
-    static let shared = AppServices(persistence: .shared)
+    static let shared = AppServices(persistence: PersistenceController(url: PersistenceController.defaultStoreURL))
 
     let persistence: PersistenceController
     let settings: AppSettings
@@ -18,7 +29,7 @@ final class AppServices: ObservableObject {
 
     init(
         persistence: PersistenceController,
-        defaults: UserDefaults = .standard,
+        defaults: UserDefaults = .app,
         arguments: [String] = ProcessInfo.processInfo.arguments
     ) {
         #if DEBUG
@@ -28,6 +39,13 @@ final class AppServices: ObservableObject {
         settings = AppSettings(defaults: defaults)
         theme = ThemeManager(defaults: defaults)
         store = CycleStore(context: persistence.context, settings: settings)
+        // Someone who updates from 1.0 has a log already. The questions for beginners could only spoil it.
+        if !store.entries.isEmpty { settings.hasSeenOnboarding = true }
         lock = AppLock(isLocked: settings.usesAppLock)
+        // Exports from the last visit have been shared by now.
+        TemporaryFiles.clear()
+        #if DEBUG
+            UITestSetup.finish(arguments: arguments, persistence: persistence)
+        #endif
     }
 }

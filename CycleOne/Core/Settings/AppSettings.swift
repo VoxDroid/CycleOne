@@ -28,6 +28,8 @@ final class AppSettings: ObservableObject {
         static let reminderMinutes = "reminderMinutes"
         static let logReminderMinutes = "logReminderMinutes"
         static let discreetWidget = "discreetWidget"
+        static let lastBackup = "lastBackupDay"
+        static let backupReminder = "remindToBackUp"
     }
 
     private let defaults: UserDefaults
@@ -59,6 +61,7 @@ final class AppSettings: ObservableObject {
             defaults.set(reminders.daysBeforePeriod, forKey: Key.daysBeforePeriod)
             defaults.set(reminders.whenLate, forKey: Key.lateReminder)
             defaults.set(reminders.dailyLog, forKey: Key.logReminder)
+            defaults.set(reminders.backup, forKey: Key.backupReminder)
             defaults.set(reminders.isDiscreet, forKey: Key.discreetReminders)
             defaults.set(reminders.minutes, forKey: Key.reminderMinutes)
             defaults.set(reminders.dailyLogMinutes, forKey: Key.logReminderMinutes)
@@ -69,7 +72,12 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(hidesWidgetDetails, forKey: Key.discreetWidget) }
     }
 
-    init(defaults: UserDefaults = .standard) {
+    /// The day the last backup was made.
+    @Published var lastBackup: CalendarDay? {
+        didSet { defaults.set(lastBackup?.isoString, forKey: Key.lastBackup) }
+    }
+
+    init(defaults: UserDefaults = .app) {
         self.defaults = defaults
         defaults.register(defaults: [
             Key.predictions: true,
@@ -103,15 +111,58 @@ final class AppSettings: ObservableObject {
             beforeFertileWindow: defaults.bool(forKey: Key.fertileReminder),
             whenLate: defaults.bool(forKey: Key.lateReminder),
             dailyLog: defaults.bool(forKey: Key.logReminder),
+            backup: defaults.bool(forKey: Key.backupReminder),
             isDiscreet: defaults.bool(forKey: Key.discreetReminders),
             minutes: defaults.integer(forKey: Key.reminderMinutes),
             dailyLogMinutes: defaults.integer(forKey: Key.logReminderMinutes)
         )
         hidesWidgetDetails = defaults.bool(forKey: Key.discreetWidget)
+        lastBackup = defaults.string(forKey: Key.lastBackup).flatMap(CalendarDay.init(isoString:))
+    }
+
+    /// The settings that go into a backup. The lock and the look belong to a phone, so they stay out.
+    var snapshot: SettingsSnapshot {
+        SettingsSnapshot(
+            showsPredictions: showsPredictions,
+            showsFertility: showsFertility,
+            cycleLength: cycleDefaults.cycleLength,
+            periodLength: cycleDefaults.periodLength,
+            lutealLength: cycleDefaults.lutealLength,
+            sections: visibleSections.map(\.rawValue).sorted(),
+            temperatureUnit: temperatureUnit.rawValue
+        )
+    }
+
+    func apply(_ snapshot: SettingsSnapshot) {
+        showsPredictions = snapshot.showsPredictions
+        showsFertility = snapshot.showsFertility
+        cycleDefaults = CycleDefaults(
+            cycleLength: snapshot.cycleLength.limited(to: CycleDefaults.cycleLengthRange),
+            periodLength: snapshot.periodLength.limited(to: CycleDefaults.periodLengthRange),
+            lutealLength: snapshot.lutealLength.limited(to: CycleDefaults.lutealLengthRange)
+        )
+        visibleSections = Set(snapshot.sections.compactMap(LogSection.init)).union([.flow])
+        temperatureUnit = TemperatureUnit(rawValue: snapshot.temperatureUnit) ?? temperatureUnit
     }
 
     static func localTemperatureUnit(for locale: Locale) -> TemperatureUnit {
         locale.measurementSystem == .us ? .fahrenheit : .celsius
+    }
+}
+
+struct SettingsSnapshot: Codable, Equatable {
+    var showsPredictions: Bool
+    var showsFertility: Bool
+    var cycleLength: Int
+    var periodLength: Int
+    var lutealLength: Int
+    var sections: [String]
+    var temperatureUnit: String
+}
+
+extension Comparable {
+    func limited(to range: ClosedRange<Self>) -> Self {
+        min(max(self, range.lowerBound), range.upperBound)
     }
 }
 
@@ -121,6 +172,8 @@ struct ReminderSettings: Equatable {
     var beforeFertileWindow = false
     var whenLate = false
     var dailyLog = false
+    /// Once every 30 days, and only while there's no newer backup.
+    var backup = false
     /// Keeps the words "period" and "fertile" off the lock screen.
     var isDiscreet = true
     /// Minutes after midnight.
