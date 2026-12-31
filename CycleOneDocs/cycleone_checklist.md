@@ -3,7 +3,7 @@
 What's in 2.0, and what to look at before a release. The rules behind the estimates are in [predictions.md](predictions.md).
 
 ## Logging
-- [x] Flow with spotting, pain, mood, energy, 22 symptoms and notes
+- [x] Flow with spotting, pain, mood, energy, 27 symptoms and notes
 - [x] Temperature, cervical fluid, ovulation and pregnancy test, sex and sleep, each with its own switch
 - [x] Symptoms added by the user
 - [x] Pills and medication to tick off
