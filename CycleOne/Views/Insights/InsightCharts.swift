@@ -76,6 +76,8 @@ struct TemperatureSection: View {
                 }
                 .padding(16)
             }
+            // Without this the name would take the place of the ones inside.
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("Insights_Temperature")
         }
     }
@@ -197,6 +199,8 @@ struct SymptomPatternSection: View {
                 }
                 .padding(16)
             }
+            // Without this the name would take the place of the ones inside.
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("Insights_Symptoms")
         }
     }

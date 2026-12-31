@@ -157,7 +157,8 @@ extension View {
     /// Says that something couldn't be saved while the screen it was typed on is still there.
     func saveFailedAlert(_ isShown: Binding<Bool>, tryAgain: @escaping () -> Void) -> some View {
         alert(L10n["common.save_failed"], isPresented: isShown) {
-            Button(L10n["common.try_again"], action: tryAgain)
+            // The alert is still closing, and one that comes up right now would close along with it.
+            Button(L10n["common.try_again"]) { DispatchQueue.main.async(execute: tryAgain) }
             Button(L10n["common.cancel"], role: .cancel) {}
         }
     }

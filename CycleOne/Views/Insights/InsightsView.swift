@@ -271,6 +271,8 @@ struct HealthNotesPanel: View {
             }
             .padding(16)
         }
+        // Without this the name would take the place of the ones inside.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("Insights_HealthNotes")
     }
 

@@ -78,6 +78,8 @@ struct PausedCard: View {
         }
         .multilineTextAlignment(.center)
         .padding(.top, 24)
+        // Without this the name would take the place of the ones inside.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("Today_Paused")
     }
 }
