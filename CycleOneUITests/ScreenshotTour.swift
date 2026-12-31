@@ -152,7 +152,7 @@ final class ScreenshotTour: AppTestCase {
         element("Welcome_Next").tap()
         see(element("Welcome_Skip"))
         snap("welcome-3")
-        element("Welcome_Next").tap()
+        element("Welcome_Skip").tap()
         see(element("Welcome_Fertility"))
         snap("welcome-4")
         element("Welcome_Next").tap()
