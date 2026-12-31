@@ -150,7 +150,11 @@ class AppTestCase: XCTestCase {
     }
 
     func open(_ tab: Tab) {
-        see(app.tabBars.buttons.element(boundBy: tab.rawValue)).tap()
+        let button = see(app.tabBars.buttons.element(boundBy: tab.rawValue))
+        button.tap()
+        // A page that is still closing swallows the press.
+        let isOpen = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: button)
+        if XCTWaiter().wait(for: [isOpen], timeout: 3) != .completed { button.tap() }
     }
 
     func goBack() {
