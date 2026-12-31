@@ -78,6 +78,23 @@ final class UITestSetupTests: XCTestCase {
         XCTAssertFalse(world.repository.save(DayEntry(day: TestWorld.today, pain: 2)))
     }
 
+    func testFilesThatAreAlreadyPicked() async throws {
+        XCTAssertNil(UITestSetup.fileToImport(arguments: []))
+        let importing = try XCTUnwrap(UITestSetup.fileToImport(arguments: ["-ui-testing-import"]))
+        let log = try await ImportService.read(importing)
+        XCTAssertEqual(log.entries.count, 2)
+        XCTAssertEqual(log.skipped, ["sex: partner": 1])
+
+        let nothing = await UITestSetup.fileToRestore(arguments: [])
+        XCTAssertNil(nothing)
+        let picked = await UITestSetup.fileToRestore(arguments: ["-ui-testing-restore"])
+        let backup = try await BackupService.open(
+            Data(contentsOf: XCTUnwrap(picked)),
+            password: UITestSetup.backupPassword
+        )
+        XCTAssertEqual(backup.entries.map(\.day), [.today - 400, .today])
+    }
+
     func testAnOldDatabaseCanBeLeftBehind() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

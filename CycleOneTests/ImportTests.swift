@@ -344,6 +344,14 @@ final class ImportFileTests: XCTestCase {
         XCTAssertEqual(world.store.entries.count, 1)
     }
 
+    func testAPickedFileIsReadOnItsOwn() async throws {
+        let model = ImportModel()
+        try model.start(.success(file(clue)))
+        let isRead = expectation(for: NSPredicate { _, _ in model.log != nil }, evaluatedWith: nil)
+        await fulfillment(of: [isRead], timeout: 10)
+        XCTAssertThrowsError(try ImportService.plain(Data("hello".utf8)))
+    }
+
     func testTroubleIsReported() async throws {
         let model = ImportModel()
         try await model.receive(.success(file("nothing")))

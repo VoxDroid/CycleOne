@@ -19,15 +19,15 @@ struct MedicationItem: Equatable, Identifiable {
 
 /// Everything in storage, read in one go.
 struct StoredLog: Equatable {
-    var entries: [CalendarDay: DayEntry] = [:]
+    let entries: [CalendarDay: DayEntry]
     /// Built-in symptoms and the user's own, archived ones included.
-    var symptomTypes: [SymptomType] = SymptomType.builtIn
-    var medications: [MedicationItem] = []
-    var doses: [CalendarDay: Set<UUID>] = [:]
+    let symptomTypes: [SymptomType]
+    let medications: [MedicationItem]
+    let doses: [CalendarDay: Set<UUID>]
     /// Oldest first.
-    var stages: [LifeStageItem] = []
+    let stages: [LifeStageItem]
     /// Oldest first.
-    var birthControl: [BirthControlPlan] = []
+    let birthControl: [BirthControlPlan]
 }
 
 extension LogRepository {

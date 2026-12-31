@@ -85,8 +85,8 @@ struct LogView: View {
         }
         .onDisappear { store.save(changedEntry) }
         .onChange(of: scenePhase) { _, phase in
-            // The app can be closed for good from the background, so what's typed is stored now.
-            if phase == .background { _ = save() }
+            // The app can be closed for good from here on, so what's typed is stored now.
+            if phase != .active { _ = save() }
         }
     }
 

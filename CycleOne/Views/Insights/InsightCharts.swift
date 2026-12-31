@@ -161,9 +161,15 @@ struct SymptomPatternSection: View {
     @EnvironmentObject private var store: CycleStore
     let patterns: [SymptomPattern]
     let length: Int
-    @State private var showsAll = false
+    @State private var showsAll: Bool
 
     static let shownAtFirst = 6
+
+    init(patterns: [SymptomPattern], length: Int) {
+        self.patterns = patterns
+        self.length = length
+        _showsAll = State(initialValue: false)
+    }
 
     var body: some View {
         if !patterns.isEmpty {

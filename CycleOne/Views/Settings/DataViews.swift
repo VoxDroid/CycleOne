@@ -72,6 +72,12 @@ final class BackupModel: ObservableObject {
     /// An opened backup that waits for a yes.
     @Published private(set) var opened: Backup?
 
+    init() {
+        #if DEBUG
+            Task { if let file = await UITestSetup.fileToRestore() { receive(.success(file)) } }
+        #endif
+    }
+
     /// Why the button is still off, once there's something to say about it.
     var mismatch: Mismatch? {
         if password.isEmpty { return nil }

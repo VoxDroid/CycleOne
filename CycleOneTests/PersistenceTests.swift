@@ -185,6 +185,27 @@ final class PersistenceTests: XCTestCase {
     func testDefaultStoreKeepsTheNameVersionOneUsed() {
         XCTAssertEqual(PersistenceController.defaultStoreURL.lastPathComponent, "CycleOne.sqlite")
         // These tests run inside the app, maybe on somebody's phone, so they have a folder of their own.
-        XCTAssertEqual(PersistenceController.defaultStoreURL.deletingLastPathComponent().lastPathComponent, "Testing")
+        let own = PersistenceController.defaultStoreURL.deletingLastPathComponent()
+        XCTAssertEqual(own.lastPathComponent, "Testing")
+        XCTAssertEqual(
+            PersistenceController.storeURL(isTesting: false).path,
+            own.deletingLastPathComponent().appendingPathComponent("CycleOne.sqlite").path
+        )
+        XCTAssertTrue(UserDefaults.settings(isTesting: false) === UserDefaults.standard)
+        XCTAssertFalse(UserDefaults.app === UserDefaults.standard)
+    }
+
+    /// If a new store doesn't open either, the old one isn't to blame and stays where it is.
+    func testAHealthyLogIsPutBackWhenNothingOpens() throws {
+        try Data("log".utf8).write(to: storeURL)
+        var timesTried = 0
+        let controller = PersistenceController(url: storeURL) { _ in
+            timesTried += 1
+            return NSError(domain: NSCocoaErrorDomain, code: NSFileReadCorruptFileError)
+        }
+        XCTAssertEqual(timesTried, 2)
+        guard case .unavailable = controller.state else { return XCTFail("\(controller.state)") }
+        XCTAssertEqual(try Data(contentsOf: storeURL), Data("log".utf8))
+        XCTAssertTrue(PersistenceController.keptFolders(beside: storeURL).isEmpty)
     }
 }

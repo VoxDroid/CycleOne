@@ -10,9 +10,20 @@ import UniformTypeIdentifiers
 /// What someone is in the middle of when they bring a log over from another app.
 final class ImportModel: ObservableObject {
     @Published private(set) var log: ImportedLog?
-    @Published private(set) var isReading = false
+    @Published private(set) var isReading: Bool
     @Published private(set) var message: String?
     @Published private(set) var isDone = false
+
+    init(isReading: Bool = false) {
+        self.isReading = isReading
+        #if DEBUG
+            Task { if let file = UITestSetup.fileToImport() { await receive(.success(file)) } }
+        #endif
+    }
+
+    func start(_ result: Result<URL, Error>) {
+        Task { await receive(result) }
+    }
 
     func receive(_ result: Result<URL, Error>) async {
         guard case let .success(url) = result else { return }
@@ -99,9 +110,7 @@ struct ImportView: View {
         .onChange(of: model.message) { _, message in
             if let message { AccessibilityNotification.Announcement(message).post() }
         }
-        .fileImporter(isPresented: $isPickingFile, allowedContentTypes: [.data]) { result in
-            Task { await model.receive(result) }
-        }
+        .fileImporter(isPresented: $isPickingFile, allowedContentTypes: [.data], onCompletion: model.start)
     }
 
     /// Nothing is saved until the person has seen this.

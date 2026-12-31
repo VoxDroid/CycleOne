@@ -18,12 +18,13 @@ final class PersistenceController {
         case unavailable(String)
     }
 
-    static var defaultStoreURL: URL {
-        let folder = NSPersistentContainer.defaultDirectoryURL()
-        #if DEBUG
-            // Tests get a folder of their own, so running them on a phone that's in use can't touch the real log.
-            if UITestSetup.isTesting { return UITestSetup.folder(in: folder).appendingPathComponent("CycleOne.sqlite") }
-        #endif
+    static let defaultStoreURL = storeURL(isTesting: TestRun.isOn)
+
+    /// Tests get a folder of their own, so running them on a phone that's in use can't touch the real log.
+    static func storeURL(isTesting: Bool) -> URL {
+        let usual = NSPersistentContainer.defaultDirectoryURL()
+        let folder = isTesting ? usual.appendingPathComponent("Testing", isDirectory: true) : usual
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return folder.appendingPathComponent("CycleOne.sqlite")
     }
 
@@ -39,32 +40,34 @@ final class PersistenceController {
         container.viewContext
     }
 
-    /// Pass `nil` for a store that lives only in memory.
-    init(url: URL?) {
+    /// - Parameters:
+    ///   - url: `nil` for a store that lives only in memory.
+    ///   - load: Opens the store. Tests put trouble in its place.
+    init(url: URL?, load: (NSPersistentContainer) -> NSError? = PersistenceController.load) {
         container = NSPersistentContainer(name: "CycleOne", managedObjectModel: Self.model)
         let description = NSPersistentStoreDescription(url: url ?? URL(fileURLWithPath: "/dev/null"))
         description.shouldMigrateStoreAutomatically = true
         description.shouldInferMappingModelAutomatically = true
         container.persistentStoreDescriptions = [description]
         container.viewContext.mergePolicy = NSMergePolicy(merge: .mergeByPropertyObjectTrumpMergePolicyType)
-        state = open(url)
+        state = open(url, load)
     }
 
-    private func open(_ url: URL?) -> State {
-        guard let error = load() else { return .ready }
+    private func open(_ url: URL?, _ load: (NSPersistentContainer) -> NSError?) -> State {
+        guard let error = load(container) else { return .ready }
         Logger.storage.error("Store failed to open: \(error.localizedDescription)")
 
         guard let url, Self.isUnreadable(error), let kept = Self.moveAside(url) else {
             return .unavailable(error.localizedDescription)
         }
-        guard let second = load() else { return .startedFresh(keptAt: kept) }
+        guard let second = load(container) else { return .startedFresh(keptAt: kept) }
         // A new store doesn't open either, so the trouble isn't the old one. Put it back where it was.
         Self.moveBack(from: kept, to: url)
         return .unavailable(second.localizedDescription)
     }
 
     /// Stores load synchronously, so the error is known when this returns.
-    private func load() -> NSError? {
+    static func load(_ container: NSPersistentContainer) -> NSError? {
         var failure: NSError?
         container.loadPersistentStores { _, error in
             failure = error as NSError?

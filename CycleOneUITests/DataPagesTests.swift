@@ -48,6 +48,33 @@ final class DataPagesTests: AppTestCase {
         scroll(to: text(containing: "Export All Health Data"))
     }
 
+    func testAddingWhatAnImportFound() {
+        launch("-ui-testing-import")
+        see(element("CycleDial"), timeout: 30)
+        open(.settings)
+        press("Settings_Import")
+        see(text(containing: "sex: partner"))
+        press("Import_Add")
+        scroll(to: text(containing: "2 days added"))
+        XCTAssertFalse(element("Import_Add").exists)
+    }
+
+    func testRestoringABackup() {
+        for keepsMine in [true, false] {
+            launch("-ui-testing-restore")
+            see(element("CycleDial"), timeout: 30)
+            open(.settings)
+            press("Settings_Backup")
+            type("secret123", into: "Backup_RestorePassword")
+            press("Backup_Open")
+            see(element("Backup_Summary"), timeout: 30)
+            press(keepsMine ? "Backup_RestoreMissing" : "Backup_Restore")
+            see(app.alerts.firstMatch).buttons["OK"].tap()
+            open(.today)
+            XCTAssertEqual(isSelected("Mood_sad"), !keepsMine)
+        }
+    }
+
     func testExporting() {
         press("Settings_Export")
         press("Export_CSV")

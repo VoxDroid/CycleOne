@@ -82,7 +82,7 @@ struct ChoiceTiles<Value: Identifiable & Equatable & Illustrated>: View {
     let title: (Value) -> String
     let identifier: (Value) -> String
     /// Puts them all in one row, which works for up to six short words.
-    var isOneRow = false
+    let isOneRow: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -178,7 +178,7 @@ struct LoggedPill: View {
 /// The colored square at the start of a row in a list.
 struct RowIcon: View {
     let name: String
-    var tint: Color = Palette.ink
+    let tint: Color
 
     var body: some View {
         HandIcon(name: name, size: 22, accent: tint)
@@ -191,7 +191,7 @@ struct RowIcon: View {
 struct RowLabel: View {
     let title: String
     let icon: String
-    var tint: Color = Palette.ink
+    let tint: Color
     var value: String?
     @Environment(\.dynamicTypeSize) private var typeSize
 

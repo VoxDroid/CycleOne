@@ -81,7 +81,13 @@ struct CycleDetailView: View {
     @Environment(\.dismiss) private var dismiss
     let start: CalendarDay
     @State private var editedDay: CalendarDay?
-    @State private var isAddingPeriod = false
+    @State private var isAddingPeriod: Bool
+
+    init(start: CalendarDay) {
+        self.start = start
+        _editedDay = State(initialValue: nil)
+        _isAddingPeriod = State(initialValue: false)
+    }
 
     /// Editing a day can move the start a little. It's still the cycle this page was opened for.
     private var cycle: CycleSpan? {

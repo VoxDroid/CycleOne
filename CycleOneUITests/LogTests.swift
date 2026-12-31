@@ -121,6 +121,7 @@ final class LogTests: AppTestCase {
         openToday()
         press("Log_AddSymptom")
         see(app.alerts.firstMatch).buttons["Cancel"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
         press("Log_AddSymptom")
         let field = see(app.alerts.textFields.firstMatch)
         field.typeText("Cold feet")
@@ -146,7 +147,7 @@ final class LogTests: AppTestCase {
         app.launchArguments = ["-ui-testing", "-ui-testing-keep"]
         app.launch()
         see(element("Today_LogButton"), timeout: 30)
-        XCTAssertTrue(isSelected("Mood_sad"))
+        wait(for: element("Mood_sad"), toBe: "isSelected == true")
     }
 
     func testLargeTextKeepsEveryFlowLevelInReach() {

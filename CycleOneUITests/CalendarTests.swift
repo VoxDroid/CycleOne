@@ -90,6 +90,17 @@ final class CalendarTests: AppTestCase {
         wait(for: element("CycleDial"), toBe: "value CONTAINS 'Day 11'")
     }
 
+    func testPeriodDaysThatCannotBeSaved() {
+        launch("-ui-testing-broken")
+        see(element("CycleDial"), timeout: 30)
+        open(.calendar)
+        press("Calendar_EditPeriod")
+        press("Day_\(day(0))")
+        element("PeriodPicker_Save").tap()
+        see(app.alerts.firstMatch).buttons["Cancel"].tap()
+        XCTAssertTrue(element("PeriodPicker_Save").exists, "What was picked is still there")
+    }
+
     func testTheWholeYear() {
         element("Calendar_Year").tap()
         let title = see(element("Year_Title"))

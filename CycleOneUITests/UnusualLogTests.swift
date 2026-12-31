@@ -27,6 +27,8 @@ final class UnusualLogTests: AppTestCase {
     func testATemperatureRiseMovesTheEstimate() {
         open(.insights)
         scroll(to: app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'It went up on'")).firstMatch)
+        pick(dateText(-20 - 37), in: "Insights_TemperatureCycle")
+        see(text(containing: "No lasting rise yet"))
         press("Insights_History")
         press("History_\(day(-20))")
         see(text(containing: "Likely ovulation, from your temperature"))
@@ -37,6 +39,12 @@ final class UnusualLogTests: AppTestCase {
         press("Insights_History")
         press("History_\(day(-20 - 37))")
         see(text(containing: "Bleeding between periods"))
+    }
+
+    func testTheRestOfTheSymptomsIsOnePressAway() {
+        open(.insights)
+        press("Insights_AllSymptoms")
+        XCTAssertTrue(element("Insights_AllSymptoms").waitForNonExistence(timeout: 5))
     }
 
     func testANoteCanBePutAway() {

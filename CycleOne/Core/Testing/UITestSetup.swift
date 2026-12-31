@@ -29,6 +29,9 @@
             static let denied = "-ui-testing-denied"
             static let situation = "-ui-testing-situation"
             static let method = "-ui-testing-method"
+            /// The file picker of iOS is out of reach for a test, so the pages open with a file already picked.
+            static let importing = "-ui-testing-import"
+            static let restoring = "-ui-testing-restore"
         }
 
         /// iOS offers no way to take a permission back between two tests.
@@ -49,12 +52,6 @@
         /// True for UI tests and for unit tests, which run inside the app.
         static let isTesting = ProcessInfo.processInfo.arguments.contains(Argument.enabled)
             || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-
-        static func folder(in parent: URL) -> URL {
-            let folder = parent.appendingPathComponent("Testing", isDirectory: true)
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            return folder
-        }
 
         static func prepare(arguments: [String], defaults: UserDefaults, context: NSManagedObjectContext) {
             guard arguments.contains(Argument.enabled), !arguments.contains(Argument.keep) else { return }
@@ -106,6 +103,24 @@
             coordinator.persistentStores.forEach { try? coordinator.remove($0) }
         }
 
+        /// Two old days from drip, and something that has no place here.
+        static func fileToImport(arguments: [String] = ProcessInfo.processInfo.arguments) -> URL? {
+            guard arguments.contains(Argument.importing) else { return nil }
+            let rows = [
+                "date,bleeding.value,mood.happy,sex.partner", "2020-01-01,2,true,true", "2020-01-02,1,,",
+            ]
+            return try? TemporaryFiles.write(Data(rows.joined(separator: "\n").utf8), name: "drip.csv")
+        }
+
+        static let backupPassword = "secret123"
+
+        /// A backup that says something else about today than the sample log does.
+        static func fileToRestore(arguments: [String] = ProcessInfo.processInfo.arguments) async -> URL? {
+            guard arguments.contains(Argument.restoring) else { return nil }
+            let entries = [DayEntry(day: .today - 400, flow: .light), DayEntry(day: .today, mood: .sad)]
+            return try? await BackupService.write(Backup(entries: entries), password: backupPassword)
+        }
+
         static let sampleMedication = MedicationItem(
             id: UUID(uuid: (1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)),
             name: "Iron",
@@ -146,13 +161,19 @@
                     DayEntry(day: start + offset, flow: .medium, pain: offset == 0 ? 9 : 2)
                 }
                 entries.append(DayEntry(day: start + 12, flow: .light))
+                entries.append(DayEntry(day: start + 14, flow: .spotting, symptoms: manySymptoms))
                 start += length
             }
             let firstReading = today - (temperatures.count - 1)
-            return entries.filter { $0.day < firstReading } + temperatures.enumerated().map { index, value in
+            entries = entries.filter { $0.day < firstReading } + temperatures.enumerated().map { index, value in
                 DayEntry(day: firstReading + index, temperature: value)
             }
+            // The cycle before has a few readings too, without a rise.
+            return entries + (24 ... 28).map { DayEntry(day: today - $0, temperature: 36.4) }
         }
+
+        /// More than the chart shows at first.
+        private static let manySymptoms = Set(SymptomType.builtIn.prefix(8).map(\.id))
 
         private static func addPeriod(to entry: inout DayEntry, offset: Int, cycle: Int) {
             let flows: [FlowLevel] = [.medium, .heavy, .medium, .light, .light]

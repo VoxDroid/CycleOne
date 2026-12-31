@@ -10,18 +10,6 @@ import UIKit
 
 /// The app's single source of truth: logged days, the cycles they form, and the estimates made from them.
 final class CycleStore: ObservableObject {
-    /// Something the user has to hear about.
-    struct Trouble: Equatable {
-        let id = UUID()
-        let messageKey: String
-        /// Does what failed once more. It holds on to what was typed, so trying again loses nothing.
-        let retry: () -> Void
-
-        static func == (lhs: Trouble, rhs: Trouble) -> Bool {
-            lhs.id == rhs.id
-        }
-    }
-
     @Published private(set) var entries: [CalendarDay: DayEntry] = [:]
     @Published private(set) var cycles: [CycleSpan] = []
     @Published private(set) var statistics = CycleStatistics()
@@ -266,16 +254,17 @@ final class CycleStore: ObservableObject {
 
     /// The days as they were before a change, with what goes along when a day or a cycle disappears.
     struct UndoStep: Equatable, Identifiable {
-        let id = UUID()
+        let id: UUID
         let before: [DayEntry]
         /// What was ticked off on a day that was deleted.
-        var doses: Set<UUID> = []
-        var excluded: Set<CalendarDay> = []
-        var confirmed: Set<CalendarDay> = []
+        let doses: Set<UUID>
+        let excluded: Set<CalendarDay>
+        let confirmed: Set<CalendarDay>
     }
 
     private func undoStep(for days: [CalendarDay], doses: Set<UUID> = []) -> UndoStep {
         UndoStep(
+            id: UUID(),
             before: days.map { entry(on: $0) },
             doses: doses,
             excluded: excludedStarts,
@@ -315,5 +304,25 @@ final class CycleStore: ObservableObject {
             trouble = Trouble(messageKey: "common.save_failed", retry: retry ?? again)
         }
         return isSaved
+    }
+}
+
+extension CycleStore {
+    /// Something the user has to hear about.
+    struct Trouble: Equatable {
+        let id: UUID
+        let messageKey: String
+        /// Does what failed once more. It holds on to what was typed, so trying again loses nothing.
+        let retry: () -> Void
+
+        init(messageKey: String, retry: @escaping () -> Void) {
+            id = UUID()
+            self.messageKey = messageKey
+            self.retry = retry
+        }
+
+        static func == (lhs: Trouble, rhs: Trouble) -> Bool {
+            lhs.id == rhs.id
+        }
     }
 }

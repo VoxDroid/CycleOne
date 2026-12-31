@@ -9,12 +9,20 @@ import Foundation
 extension UserDefaults {
     /// Where the app keeps its settings. UI tests get a place of their own, so running them on a phone that's
     /// in daily use changes nothing there.
-    static let app: UserDefaults = {
-        #if DEBUG
-            if UITestSetup.isTesting { return UserDefaults(suiteName: "ui-testing") ?? .standard }
-        #endif
-        return .standard
-    }()
+    static let app = settings(isTesting: TestRun.isOn)
+
+    static func settings(isTesting: Bool) -> UserDefaults {
+        isTesting ? UserDefaults(suiteName: "ui-testing") ?? .standard : .standard
+    }
+}
+
+enum TestRun {
+    // True for UI tests and for unit tests, which run inside the app. Never true in a release.
+    #if DEBUG
+        static let isOn = UITestSetup.isTesting
+    #else
+        static let isOn = false
+    #endif
 }
 
 /// The long-lived objects of the app, made once and shared by the window and by Shortcuts.

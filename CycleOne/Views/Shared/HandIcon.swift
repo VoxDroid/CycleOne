@@ -8,9 +8,9 @@ import SwiftUI
 /// One of the app's own icons. Each is drawn in two layers, a line and an accent, that can take different colors.
 struct HandIcon: View {
     let name: String
-    var size: CGFloat = 28
+    let size: CGFloat
     var line: Color = Palette.ink
-    var accent: Color = Palette.ink
+    let accent: Color
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
     /// Icons that have only one of the two layers.

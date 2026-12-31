@@ -78,6 +78,71 @@ final class RootViewTests: XCTestCase {
         XCTAssertNotEqual(try picture(of: BackupView(model: model)), before)
     }
 
+    func testReadingAnImportShows() throws {
+        XCTAssertNotEqual(
+            try picture(of: ImportView(model: ImportModel(isReading: true))),
+            try picture(of: ImportView(model: ImportModel()))
+        )
+    }
+
+    func testMarksThatADayCanHave() throws {
+        let today = TestWorld.today
+        func grid() throws -> Data {
+            try picture(of: MonthGrid(
+                month: CalendarMonth(containing: today),
+                today: today,
+                selected: nil,
+                mark: { DayMark(day: $0, store: self.world.store) },
+                isEnabled: { _ in true },
+                onTap: { _ in }
+            ))
+        }
+        func nextMonth() throws -> Data {
+            try picture(of: SmallMonth(month: CalendarMonth(containing: today + 30), store: world.store))
+        }
+        let (before, empty) = try (grid(), nextMonth())
+        world.log(daysAgo: 3) { $0.flow = .spotting }
+        XCTAssertNotEqual(try grid(), before)
+        world.logPeriods(startingDaysAgo: [58, 30])
+        XCTAssertNotEqual(try nextMonth(), empty, "The coming period shows")
+    }
+
+    func testMedicationTakenOnADayShows() throws {
+        let iron = MedicationItem(id: UUID(), name: "Iron")
+        world.store.saveMedication(iron)
+        let before = try picture(of: DaySummary(day: TestWorld.today) {})
+        world.store.toggleTaken(iron, on: TestWorld.today)
+        XCTAssertNotEqual(try picture(of: DaySummary(day: TestWorld.today) {}), before)
+    }
+
+    /// Someone who left the calendar open overnight looks at the new day in the morning.
+    func testTheCalendarMovesAlongAtMidnight() throws {
+        let store = CycleStore(
+            context: world.persistence.context,
+            settings: world.settings,
+            notifications: NotificationService(center: world.center),
+            snapshots: world.snapshots
+        )
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(
+            rootView: CalendarView().environmentObject(store).environmentObject(world.settings)
+        )
+        window.makeKeyAndVisible()
+        self.window = window
+        // Under the month, where it says which day is picked and what's in it.
+        func lowerHalf() -> Data? {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+            let half = CGRect(x: 0, y: window.bounds.midY, width: window.bounds.width, height: window.bounds.midY)
+            return UIGraphicsImageRenderer(bounds: half).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }.pngData()
+        }
+        let before = lowerHalf()
+        store.refreshToday(.today + 1)
+        XCTAssertNotEqual(lowerHalf(), before)
+    }
+
     private func wait(until condition: @escaping () -> Bool) {
         let done = expectation(for: NSPredicate { _, _ in condition() }, evaluatedWith: nil)
         wait(for: [done], timeout: 10)

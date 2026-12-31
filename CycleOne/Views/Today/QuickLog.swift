@@ -81,7 +81,7 @@ struct MedicationChecklist: View {
 /// A row that can be ticked off.
 struct CheckRow: View {
     let title: String
-    var detail = ""
+    let detail: String
     let icon: String
     let isOn: Bool
     let action: () -> Void
