@@ -55,6 +55,8 @@ class AppTestCase: XCTestCase {
         let height = app.windows.firstMatch.frame.height
         // A closing menu or keyboard can be in the way for a moment.
         if element.exists, !element.isHittable { sleep(1) }
+        // A finger on the keyboard scrolls nothing.
+        let low = app.keyboards.firstMatch.exists ? 0.5 : 0.65
         var last: CGFloat?
         for attempt in 0 ..< 24 {
             if element.exists, element.isHittable {
@@ -64,8 +66,8 @@ class AppTestCase: XCTestCase {
                 last = place
             }
             let goesUp = element.exists && !element.frame.isEmpty ? element.frame.midY < 110 : attempt >= 9
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: goesUp ? 0.35 : 0.65))
-            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: goesUp ? 0.65 : 0.35))
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: goesUp ? low - 0.3 : low))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: goesUp ? low : low - 0.3))
             start.press(forDuration: 0.02, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0.1)
         }
         XCTAssertTrue(element.exists && element.isHittable, "\(element) can't be reached", file: file, line: line)
@@ -85,12 +87,15 @@ class AppTestCase: XCTestCase {
         let toggle = app.switches.matching(identifier: id).firstMatch
         _ = toggle.waitForExistence(timeout: 4)
         scroll(to: toggle, file: file, line: line)
-        let before = toggle.value as? String
+        let before = toggle.value as? String ?? ""
         let inner = toggle.switches.firstMatch
-        if inner.exists { inner.tap() } else { toggle.tap() }
-        let changed = NSPredicate(format: "value != %@", before ?? "")
-        expectation(for: changed, evaluatedWith: toggle)
-        waitForExpectations(timeout: 5)
+        // A sheet that is still closing swallows the first press.
+        for _ in 0 ..< 2 where toggle.value as? String == before {
+            if inner.exists { inner.tap() } else { toggle.tap() }
+            let isFlipped = expectation(for: NSPredicate(format: "value != %@", before), evaluatedWith: toggle)
+            _ = XCTWaiter().wait(for: [isFlipped], timeout: 4)
+        }
+        XCTAssertNotEqual(toggle.value as? String, before, file: file, line: line)
     }
 
     func step(_ id: String, up isUp: Bool, file: StaticString = #filePath, line: UInt = #line) {

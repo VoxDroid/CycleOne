@@ -271,8 +271,11 @@ struct BackupView: View {
                 Text(model.pickedName)
                     .foregroundStyle(Palette.inkSoft)
                 SecureField(L10n["backup.password"], text: $model.restorePassword)
+                    // The keyboard covers the button, so its own key does the same.
+                    .submitLabel(.go)
+                    .onSubmit(openPicked)
                     .accessibilityIdentifier("Backup_RestorePassword")
-                Button(L10n["backup.open"]) { Task { await model.open(for: store) } }
+                Button(L10n["backup.open"], action: openPicked)
                     .disabled(model.restorePassword.isEmpty)
                     .accessibilityIdentifier("Backup_Open")
             }
@@ -281,6 +284,10 @@ struct BackupView: View {
         } footer: {
             FooterText(L10n["backup.restore_help"])
         }
+    }
+
+    private func openPicked() {
+        Task { await model.open(for: store) }
     }
 }
 
