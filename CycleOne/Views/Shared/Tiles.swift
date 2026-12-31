@@ -123,17 +123,32 @@ struct TileGrid: Layout {
         }
     }
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    /// Row heights by width. SwiftUI asks for them several times on the way to one picture, and measuring text
+    /// is the slow part. It starts over whenever a tile changes.
+    func makeCache(subviews: Subviews) -> [CGFloat: [CGFloat]] {
+        [:]
+    }
+
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout [CGFloat: [CGFloat]]
+    ) -> CGSize {
         let width = proposal.replacingUnspecifiedDimensions(by: CGSize(width: 320, height: 0)).width
-        let rows = heights(of: subviews, width: width)
+        let rows = heights(of: subviews, width: width, known: &cache)
         return CGSize(width: width, height: rows.reduce(0, +) + lineSpacing * CGFloat(max(rows.count - 1, 0)))
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout [CGFloat: [CGFloat]]
+    ) {
         let columns = columns(for: bounds.width)
         let side = columnWidth(for: bounds.width)
         var top = bounds.minY
-        for (row, height) in heights(of: subviews, width: bounds.width).enumerated() {
+        for (row, height) in heights(of: subviews, width: bounds.width, known: &cache).enumerated() {
             for column in 0 ..< min(columns, subviews.count - row * columns) {
                 subviews[row * columns + column].place(
                     at: CGPoint(x: bounds.minX + CGFloat(column) * (side + spacing), y: top),
@@ -144,12 +159,19 @@ struct TileGrid: Layout {
         }
     }
 
-    private func heights(of subviews: Subviews, width: CGFloat) -> [CGFloat] {
+    private func heights(
+        of subviews: Subviews,
+        width: CGFloat,
+        known: inout [CGFloat: [CGFloat]]
+    ) -> [CGFloat] {
+        if let rows = known[width] { return rows }
         let side = columnWidth(for: width)
-        return rowHeights(
+        let rows = rowHeights(
             subviews.map { $0.sizeThatFits(ProposedViewSize(width: side, height: nil)).height },
             columns: columns(for: width)
         )
+        known[width] = rows
+        return rows
     }
 }
 
