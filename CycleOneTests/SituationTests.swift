@@ -136,6 +136,13 @@ final class SituationTests: XCTestCase {
         XCTAssertEqual(suggestion(.noPeriods), today)
     }
 
+    func testSomeoneOnThePillLearnsWhyNoFertileDaysShow() {
+        XCTAssertEqual(SituationView.helpKey(for: .conceiving, method: .pill), "birth_control.hormonal_help")
+        XCTAssertEqual(SituationView.helpKey(for: .conceiving, method: .copperIUD), "situation.start_help")
+        XCTAssertEqual(SituationView.helpKey(for: .conceiving, method: nil), "situation.start_help")
+        XCTAssertEqual(SituationView.helpKey(for: .pregnant, method: .pill), "situation.pause_help")
+    }
+
     func testTheWelcomeAsksOnlyWhatMakesSense() {
         XCTAssertEqual(WelcomeView.steps(for: .tracking), WelcomeView.Step.allCases)
         XCTAssertEqual(WelcomeView.steps(for: .pregnant), [.hello, .situation, .lastPeriod])

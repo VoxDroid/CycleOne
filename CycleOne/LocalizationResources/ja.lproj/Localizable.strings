@@ -640,3 +640,5 @@
 "note.hide" = "次の周期まで表示しない";
 
 "report.average_period" = "いつもの生理日数";
+
+"pregnancy.weeks.one" = "妊娠%d週";

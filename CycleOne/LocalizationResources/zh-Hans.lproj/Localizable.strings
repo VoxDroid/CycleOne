@@ -640,3 +640,5 @@
 "note.hide" = "在下个周期前隐藏";
 
 "report.average_period" = "通常经期";
+
+"pregnancy.weeks.one" = "孕%d周";

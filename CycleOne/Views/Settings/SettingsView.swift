@@ -13,6 +13,7 @@ struct SettingsView: View {
     @AppStorage(AppLanguage.storageKey, store: .app) private var languageCode = AppLanguage.system.rawValue
     @State private var isConfirmingDelete = false
     @State private var isSuggestingWidget = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack {
@@ -168,9 +169,12 @@ struct SettingsView: View {
         @ViewBuilder destination: @escaping () -> some View
     ) -> some View {
         NavigationLink(destination: destination) {
-            HStack {
+            // At the largest text sizes the value goes under the name, or both break in the middle of words.
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+            layout {
                 RowLabel(title: L10n[key], icon: icon, tint: tint)
-                Spacer(minLength: 8)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                 if let value {
                     Text(value)
                         .foregroundStyle(Palette.inkSoft)

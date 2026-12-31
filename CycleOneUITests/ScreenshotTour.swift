@@ -119,7 +119,9 @@ final class ScreenshotTour: AppTestCase {
     func testSituations() {
         for look in ["Light", "Dark"] {
             for situation in ["pregnant", "postpartum", "conceiving"] {
-                start(["-ui-testing-theme", look, "-ui-testing-situation", situation, "-ui-testing-method", "pill"])
+                // Fertile days are hidden with the pill, and they're what this page is about when trying to conceive.
+                let method = situation == "conceiving" ? "none" : "pill"
+                start(["-ui-testing-theme", look, "-ui-testing-situation", situation, "-ui-testing-method", method])
                 snap("\(look.lowercased())-\(situation)")
             }
         }

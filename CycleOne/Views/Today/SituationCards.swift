@@ -21,7 +21,7 @@ struct PregnancyCard: View {
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 4) {
                     HandIcon(name: "mode.pregnant", size: 40, accent: Palette.fertileText)
-                    Text(L10n.format("pregnancy.weeks", progress.weeks))
+                    Text(L10n.counted("pregnancy.weeks", progress.weeks))
                         .font(.system(.title, design: .rounded, weight: .bold))
                         .foregroundStyle(Palette.ink)
                     if progress.days > 0 {

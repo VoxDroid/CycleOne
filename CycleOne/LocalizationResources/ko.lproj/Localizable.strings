@@ -640,3 +640,5 @@
 "note.hide" = "다음 주기까지 숨기기";
 
 "report.average_period" = "평소 생리 기간";
+
+"pregnancy.weeks.one" = "임신 %d주";

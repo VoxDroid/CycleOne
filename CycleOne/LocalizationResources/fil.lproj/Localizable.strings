@@ -640,3 +640,5 @@
 "note.hide" = "Itago hanggang sa susunod na cycle";
 
 "report.average_period" = "Karaniwang regla";
+
+"pregnancy.weeks.one" = "%d linggo";

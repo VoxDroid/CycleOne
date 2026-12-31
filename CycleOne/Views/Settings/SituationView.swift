@@ -58,7 +58,7 @@ struct SituationView: View {
                             .fontWeight(.semibold)
                             .accessibilityIdentifier("Situation_Save")
                     } footer: {
-                        FooterText(L10n[picked.pausesEstimates ? "situation.pause_help" : "situation.start_help"])
+                        FooterText(L10n[Self.helpKey(for: picked, method: store.birthControl?.method)])
                     }
                 }
                 if store.situation != .tracking {
@@ -87,6 +87,11 @@ struct SituationView: View {
         }
     }
 
+    static func helpKey(for situation: LifeSituation, method: BirthControlMethod?) -> String {
+        if situation == .conceiving, method?.isHormonal == true { return "birth_control.hormonal_help" }
+        return situation.pausesEstimates ? "situation.pause_help" : "situation.start_help"
+    }
+
     private func pick(_ option: LifeSituation) {
         // Pressing "Pregnant" during a pregnancy opens its dates, because a scan often moves them.
         picked = option == store.situation && option != .pregnant ? nil : option
@@ -113,7 +118,10 @@ struct SituationView: View {
     private func save(_ situation: LifeSituation) {
         store.setSituation(situation, from: start ?? suggestedStart(for: situation))
         // The signs of ovulation are what makes the estimate better, so they're put within reach.
-        if situation == .conceiving { settings.visibleSections.formUnion(LogSection.fertilitySigns) }
+        if situation == .conceiving {
+            settings.showsFertility = true
+            settings.visibleSections.formUnion(LogSection.fertilitySigns)
+        }
         close()
     }
 

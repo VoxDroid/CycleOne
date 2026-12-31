@@ -640,3 +640,5 @@
 "note.hide" = "Hide until the next cycle";
 
 "report.average_period" = "Usual period";
+
+"pregnancy.weeks.one" = "%d week";
