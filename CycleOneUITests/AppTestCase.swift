@@ -139,7 +139,7 @@ class AppTestCase: XCTestCase {
     }
 
     func snap(_ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
