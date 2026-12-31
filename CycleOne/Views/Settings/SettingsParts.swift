@@ -69,7 +69,7 @@ struct ShareFileButton: View {
             RowLabel(title: title, icon: icon, tint: Palette.period)
         }
         .accessibilityIdentifier(id)
-        .sheet(item: $file, onDismiss: { TemporaryFiles.clear() }) { ShareSheet(items: $0.urls) }
+        .sheet(item: $file, onDismiss: { TemporaryFiles.clear() }, content: { ShareSheet(items: $0.urls) })
         .saveFailedAlert($hasFailed) { file = (try? make()).map { SharedFile(urls: [$0]) } }
     }
 }

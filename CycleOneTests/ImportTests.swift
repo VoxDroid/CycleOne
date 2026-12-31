@@ -112,7 +112,8 @@ final class ImportTests: XCTestCase {
 
     func testDrip() throws {
         let header = "date,temperature.value,temperature.exclude,temperature.note,bleeding.value,bleeding.exclude,"
-            + "mucus.texture,sex.solo,sex.partner,sex.none,pain.cramps,mood.happy,mood.energetic,mood.fatigue,note.value"
+            + "mucus.texture,sex.solo,sex.partner,sex.none,pain.cramps,mood.happy,mood.energetic,mood.fatigue,"
+            + "note.value"
         let rows = [
             "2026-04-01,36.45,false,,3,false,,,,,true,,,true,\"Bad, but \"\"fine\"\"\nlater\"",
             "2026-04-02,36.6,true,Late night,2,false,,,true,true,,true,true,,",

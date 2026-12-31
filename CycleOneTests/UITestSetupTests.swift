@@ -77,4 +77,13 @@ final class UITestSetupTests: XCTestCase {
         UITestSetup.finish(arguments: ["-ui-testing-broken"], persistence: world.persistence)
         XCTAssertFalse(world.repository.save(DayEntry(day: TestWorld.today, pain: 2)))
     }
+
+    func testAnOldDatabaseCanBeLeftBehind() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("CycleOne.sqlite")
+        UITestSetup.finish(arguments: ["-ui-testing-kept"], persistence: world.persistence, storeURL: url)
+        XCTAssertEqual(PersistenceController.keptFolders(beside: url).count, 1)
+    }
 }

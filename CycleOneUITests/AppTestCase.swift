@@ -56,7 +56,7 @@ class AppTestCase: XCTestCase {
         // A closing menu or keyboard can be in the way for a moment.
         if element.exists, !element.isHittable { sleep(1) }
         for attempt in 0 ..< 24 {
-            if element.exists, element.isHittable, element.frame.midY < height - 110 { return }
+            if element.exists, element.isHittable, element.frame.midY < height - 190 { return }
             let goesUp = element.exists && !element.frame.isEmpty ? element.frame.midY < 110 : attempt >= 9
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: goesUp ? 0.35 : 0.65))
             let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: goesUp ? 0.65 : 0.35))
@@ -106,6 +106,37 @@ class AppTestCase: XCTestCase {
     func type(_ words: String, into id: String, file: StaticString = #filePath, line: UInt = #line) {
         press(id, file: file, line: line)
         element(id).typeText(words)
+    }
+
+    /// What VoiceOver reads for the dial after its name.
+    var dial: String {
+        see(element("CycleDial"), timeout: 30).value as? String ?? ""
+    }
+
+    func wait(for element: XCUIElement, toBe condition: String, file: StaticString = #filePath, line: UInt = #line) {
+        let met = expectation(for: NSPredicate(format: condition), evaluatedWith: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [met], timeout: 8), .completed, condition, file: file, line: line)
+    }
+
+    /// Files leave through the share sheet of iOS, which looks a little different in every version.
+    func closeShareSheet(file: StaticString = #filePath, line: UInt = #line) {
+        let sheet = app.otherElements["ActivityListView"].firstMatch
+        see(sheet, timeout: 30, file: file, line: line)
+        let close = app.buttons.matching(
+            NSPredicate(format: "identifier == 'header.closeButton' OR label == 'Close'")
+        ).firstMatch
+        if close.waitForExistence(timeout: 3) {
+            close.tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        }
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), "The share sheet stays open", file: file, line: line)
+    }
+
+    func allowNotifications() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.buttons["Allow"]
+        if allow.waitForExistence(timeout: 4) { allow.tap() }
     }
 
     enum Tab: Int {

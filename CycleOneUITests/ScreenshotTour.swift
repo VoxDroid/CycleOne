@@ -21,6 +21,8 @@ final class ScreenshotTour: AppTestCase {
         snap("\(prefix)-today")
         app.swipeUp()
         snap("\(prefix)-today-lower")
+        app.swipeUp()
+        snap("\(prefix)-today-lowest")
 
         press("Today_LogButton")
         see(element("Log_DoneButton"))
@@ -57,6 +59,8 @@ final class ScreenshotTour: AppTestCase {
         snap("\(prefix)-settings")
         app.swipeUp()
         snap("\(prefix)-settings-lower")
+        app.swipeUp()
+        snap("\(prefix)-settings-lowest")
     }
 
     private func pages(_ prefix: String) {
@@ -74,8 +78,8 @@ final class ScreenshotTour: AppTestCase {
 
         open(.settings)
         for page in [
-            "Cycle", "Sections", "Symptoms", "Medications", "Reminders", "Backup", "Export", "Help", "Sources",
-            "PrivacyPolicy", "About",
+            "Situation", "Cycle", "BirthControl", "Sections", "Symptoms", "Medications", "Reminders", "Backup",
+            "Import", "Export", "Help", "Sources", "PrivacyPolicy", "About",
         ] {
             press("Settings_\(page)")
             if page == "PrivacyPolicy" { see(app.webViews.staticTexts.firstMatch, timeout: 20) }
@@ -112,6 +116,15 @@ final class ScreenshotTour: AppTestCase {
         XCUIDevice.shared.appearance = .light
     }
 
+    func testSituations() {
+        for look in ["Light", "Dark"] {
+            for situation in ["pregnant", "postpartum", "conceiving"] {
+                start(["-ui-testing-theme", look, "-ui-testing-situation", situation, "-ui-testing-method", "pill"])
+                snap("\(look.lowercased())-\(situation)")
+            }
+        }
+    }
+
     func testLargeText() {
         start(Self.largeText)
         walk("large")
@@ -132,11 +145,14 @@ final class ScreenshotTour: AppTestCase {
         see(element("Welcome_Next"), timeout: 40)
         snap("welcome-1")
         element("Welcome_Next").tap()
-        see(element("Welcome_Skip"))
+        see(element("Situation_tracking"))
         snap("welcome-2")
         element("Welcome_Next").tap()
-        see(element("Welcome_Fertility"))
+        see(element("Welcome_Skip"))
         snap("welcome-3")
+        element("Welcome_Next").tap()
+        see(element("Welcome_Fertility"))
+        snap("welcome-4")
         element("Welcome_Next").tap()
         see(element("Today_PickDays"))
         snap("today-empty")

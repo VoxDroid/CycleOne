@@ -18,9 +18,42 @@ final class InsightsTests: AppTestCase {
         openInsights()
         see(text(containing: "29 days"))
         XCTAssertTrue(see(element("Insights_Basis")).label.hasPrefix("Based on your last 6 cycles."))
-        for title in ["Cycle by cycle", "Temperature this cycle", "When symptoms show up", "Moods you logged"] {
+        for title in [
+            "Cycle by cycle",
+            "Temperature",
+            "When symptoms show up",
+            "Average pain by cycle day",
+            "Moods you logged",
+        ] {
             scroll(to: app.staticTexts[title].firstMatch)
         }
+    }
+
+    func testTheMostUsefulThingComesFirst() {
+        openInsights()
+        let finding = see(element("Insights_Finding")).label
+        XCTAssertTrue(finding.contains("of your cycles"), finding)
+    }
+
+    /// A month nobody logged shows up as one long cycle, and the app offers to fill it in.
+    func testAPeriodThatWasForgotten() {
+        openInsights()
+        open(.calendar)
+        element("Calendar_EditPeriod").tap()
+        see(element("PeriodPicker_Save"))
+        for offset in -41 ... -38 {
+            for _ in 0 ..< 3 where !element("Day_\(day(offset))").exists { element("Calendar_Previous").tap() }
+            for _ in 0 ..< 3 where !element("Day_\(day(offset))").exists { element("Calendar_Next").tap() }
+            press("Day_\(day(offset))")
+        }
+        element("PeriodPicker_Save").tap()
+        open(.insights)
+        press("Insights_History")
+        press("History_\(day(-70))")
+        see(text(containing: "more than one cycle"))
+        press("Cycle_AddMissed")
+        see(element("PeriodPicker_Cancel")).tap()
+        see(element("Cycle_AddMissed"))
     }
 
     func testNothingLoggedYet() {
@@ -61,7 +94,7 @@ final class InsightsTests: AppTestCase {
     func testComparingCycles() {
         openInsights()
         press("Insights_Compare")
-        see(text(containing: "Most pain"))
+        see(text(containing: "Worst pain"))
         XCTAssertTrue(text(containing: "30 days").exists)
         pick(dateText(-185), in: "Compare_First")
         pick(dateText(-128), in: "Compare_Second")
@@ -75,6 +108,7 @@ final class InsightsTests: AppTestCase {
         see(element("Report_Share"))
         pick("Last 12", in: "Report_Count")
         flip("Report_Notes")
-        XCTAssertTrue(see(element("Report_Share")).isEnabled)
+        press("Report_Share")
+        closeShareSheet()
     }
 }

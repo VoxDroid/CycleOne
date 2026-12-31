@@ -48,12 +48,12 @@ final class CalendarTests: AppTestCase {
     func testADayShowsWhatWasLogged() {
         openMonth(of: -10)
         press("Day_\(day(-10))")
-        scroll(to: text(containing: "Heavy"))
+        scroll(to: text(containing: "Flow: Heavy"))
         press("Calendar_LogButton")
         see(element("Log_DoneButton"))
         press("Flow_light")
         element("Log_DoneButton").tap()
-        see(text(containing: "Light"))
+        see(text(containing: "Flow: Light"))
     }
 
     func testDaysAreReadWithTheirMeaning() {
@@ -70,6 +70,9 @@ final class CalendarTests: AppTestCase {
         openMonth(of: 18)
         press("Day_\(day(18))")
         see(app.staticTexts["Likely period"].firstMatch)
+        // Tapping the name of the month is the short way home.
+        element("Calendar_Today").tap()
+        see(element("Day_\(day(0))"))
     }
 
     func testMarkingAndClearingPeriodDays() {
@@ -84,7 +87,7 @@ final class CalendarTests: AppTestCase {
         element("PeriodPicker_Save").tap()
         open(.today)
         // Without its first day the period starts a day later.
-        XCTAssertTrue(see(element("CycleDial")).label.contains("Day 11"))
+        wait(for: element("CycleDial"), toBe: "value CONTAINS 'Day 11'")
     }
 
     func testTheWholeYear() {
@@ -94,6 +97,12 @@ final class CalendarTests: AppTestCase {
         XCTAssertGreaterThan(year, 2025)
         element("Year_Previous").tap()
         XCTAssertEqual(title.label, "\(year - 1)")
+        press("Year_Month6")
+        // A month opens in the calendar.
+        see(element("Calendar_Month"))
+        XCTAssertTrue(element("Calendar_Month").label.contains("June \(year - 1)"))
+        element("Calendar_Year").tap()
+        see(title)
         element("Year_Next").tap()
         XCTAssertEqual(title.label, "\(year)")
     }

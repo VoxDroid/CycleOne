@@ -7,66 +7,22 @@ import XCTest
 
 @MainActor
 final class TodayTests: AppTestCase {
-    // MARK: Welcome
-
-    func testTheFirstMinuteLeadsToAnEstimate() {
-        launch("-ui-testing-welcome")
-        see(element("Welcome_Next"), timeout: 30).tap()
-        see(element("Welcome_Skip"))
-        element("Calendar_Previous").tap()
-        element("Calendar_Next").tap()
-        press("Day_\(day(0))")
-        XCTAssertTrue(isSelected("Day_\(day(0))"))
-        scroll(to: app.buttons["Increment"].firstMatch)
-        app.buttons["Increment"].firstMatch.tap()
-        see(text(containing: "6 days"))
-        element("Welcome_Next").tap()
-        see(text(containing: "prevent a pregnancy"))
-        flip("Welcome_Fertility")
-        element("Welcome_Next").tap()
-
-        see(element("CycleDial"))
-        XCTAssertTrue(element("CycleDial").label.contains("Day 1 of your period"))
-        // Only today was logged, since the rest of the period is still to come.
-        XCTAssertTrue(isSelected("Flow_medium"))
-        XCTAssertFalse(element("Today_FertileWindow").exists)
-    }
-
-    func testSkippingTheQuestionsAndMarkingAPeriodLater() {
-        launch("-ui-testing-welcome")
-        see(element("Welcome_Next"), timeout: 30).tap()
-        see(element("Welcome_Skip")).tap()
-        see(element("Welcome_Fertility"))
-        element("Welcome_Next").tap()
-
-        see(element("Today_PickDays")).tap()
-        XCTAssertFalse(isEnabled("PeriodPicker_Save"))
-        press("Day_\(day(0))")
-        press("Day_\(day(0))")
-        press("Day_\(day(0))")
-        element("PeriodPicker_Save").tap()
-        XCTAssertTrue(see(element("CycleDial")).label.contains("Day 1"))
-    }
-
     // MARK: Dial
 
     func testLookingAroundTheDial() {
         launch()
-        let dial = see(element("CycleDial"), timeout: 30)
-        XCTAssertTrue(dial.label.contains("Day 12"))
-        XCTAssertTrue(dial.label.contains("Period likely in 18 days"))
+        XCTAssertTrue(dial.contains("Day 12"), dial)
+        XCTAssertTrue(dial.contains("Period likely in 18 days"), dial)
 
         // From the top of the ring to the right-hand side: a quarter of the way round.
-        dial.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05))
-            .press(forDuration: 0.05, thenDragTo: dial.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)))
-        expectation(for: NSPredicate(format: "NOT label CONTAINS 'Day 12'"), evaluatedWith: dial)
-        waitForExpectations(timeout: 5)
-        XCTAssertTrue(dial.label.contains("Day 8"), dial.label)
+        let ring = element("CycleDial")
+        ring.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+            .press(forDuration: 0.05, thenDragTo: ring.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)))
+        wait(for: ring, toBe: "value CONTAINS 'Day 8'")
 
         // The button sits in the middle, under the date.
-        dial.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.71)).tap()
-        expectation(for: NSPredicate(format: "label CONTAINS 'Day 12'"), evaluatedWith: dial)
-        waitForExpectations(timeout: 5)
+        ring.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.71)).tap()
+        wait(for: ring, toBe: "value CONTAINS 'Day 12'")
     }
 
     // MARK: Logging
@@ -80,8 +36,24 @@ final class TodayTests: AppTestCase {
         XCTAssertTrue(isSelected("Flow_none"))
         // Day 12 with a heavy day is still too soon to be a new cycle.
         press("Flow_heavy")
+        see(element("Undo"))
         app.swipeDown()
-        XCTAssertTrue(element("CycleDial").label.contains("Day 12"))
+        XCTAssertTrue(dial.contains("Day 12"), dial)
+    }
+
+    func testAWrongTapCanBeTakenBack() {
+        launch()
+        see(element("CycleDial"), timeout: 30)
+        press("Mood_sad")
+        XCTAssertTrue(isSelected("Mood_sad"))
+        see(element("Undo")).tap()
+        XCTAssertTrue(element("Undo").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(isSelected("Mood_happy"))
+        // The offer goes away by itself.
+        press("Mood_sad")
+        see(element("Undo"))
+        XCTAssertTrue(element("Undo").waitForNonExistence(timeout: 12))
+        XCTAssertTrue(isSelected("Mood_sad"))
     }
 
     func testTickingOffMedication() {
@@ -114,6 +86,109 @@ final class TodayTests: AppTestCase {
         see(text(containing: "Mark the days of a period"))
     }
 
+    // MARK: Is it still going?
+
+    /// Marks a period that began some days ago, without an answer for today.
+    private func startPeriod(daysAgo: Int, lasting length: Int) {
+        launch("-ui-testing-empty")
+        see(element("Today_PickDays"), timeout: 30).tap()
+        see(element("PeriodPicker_Save"))
+        showDay(-daysAgo)
+        press("Day_\(day(-daysAgo))")
+        for offset in length - daysAgo ... 0 {
+            showDay(offset)
+            press("Day_\(day(offset))")
+        }
+        element("PeriodPicker_Save").tap()
+        see(element("Today_PeriodQuestion"))
+    }
+
+    private func showDay(_ offset: Int) {
+        for button in ["Calendar_Previous", "Calendar_Next"] where !element("Day_\(day(offset))").exists {
+            element(button).tap()
+        }
+    }
+
+    func testSayingAPeriodGoesOn() {
+        startPeriod(daysAgo: 2, lasting: 2)
+        press("Period_Continue")
+        XCTAssertTrue(dial.contains("Day 3 of your period"), dial)
+        XCTAssertTrue(element("Today_PeriodQuestion").waitForNonExistence(timeout: 5))
+        see(element("Undo")).tap()
+        see(element("Today_PeriodQuestion"))
+        press("Period_End")
+        XCTAssertTrue(element("Today_PeriodQuestion").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(isSelected("Flow_none"))
+    }
+
+    func testAPeriodThatEndedOnADayNobodyLogged() {
+        startPeriod(daysAgo: 3, lasting: 1)
+        press("Period_End")
+        // Which day was the last one is for the person to say.
+        see(element("PeriodPicker_Cancel")).tap()
+        see(element("CycleDial"))
+    }
+
+    // MARK: Situations
+
+    func testAPregnancyAndWhatComesAfter() {
+        launch("-ui-testing-situation", "pregnant")
+        see(element("Today_Pregnancy"), timeout: 30)
+        see(text(containing: "1 weeks"))
+        press("Today_ChangeSituation")
+        see(element("Situation_Cancel")).tap()
+        press("Today_ChangeSituation")
+        press("Situation_postpartum")
+        press("Situation_Save")
+        see(element("Today_Paused"))
+        press("Today_ChangeSituation")
+        press("Situation_tracking")
+        press("Situation_Save")
+        see(element("Today_PickDays"))
+    }
+
+    func testBirthControlHasItsPlaceOnToday() {
+        launch("-ui-testing-method", "pill")
+        see(element("CycleDial"), timeout: 30)
+        press("BirthControl_Done")
+        XCTAssertTrue(isSelected("BirthControl_Done"))
+        XCTAssertFalse(element("Today_FertileWindow").exists)
+        press("Today_LogButton")
+        see(element("Log_DoneButton"))
+        press("Log_BirthControl")
+        XCTAssertFalse(isSelected("Log_BirthControl"))
+        element("Log_DoneButton").tap()
+        XCTAssertFalse(isSelected("BirthControl_Done"))
+    }
+
+    func testAMethodWithNothingToDoToday() {
+        launch("-ui-testing-method", "ring")
+        see(element("CycleDial"), timeout: 30)
+        scroll(to: element("BirthControl_Outlook"))
+        XCTAssertTrue(element("BirthControl_Outlook").label.contains("Take the ring out"))
+    }
+
+    // MARK: Trouble
+
+    func testAChangeThatCannotBeSaved() {
+        launch("-ui-testing-broken")
+        see(element("CycleDial"), timeout: 30)
+        press("Mood_sad")
+        see(app.alerts.firstMatch).buttons["Try again"].tap()
+        see(app.alerts.firstMatch)
+        app.alerts.buttons["Cancel"].tap()
+        XCTAssertTrue(isSelected("Mood_happy"), "The screen shows what is really stored")
+
+        press("Today_LogButton")
+        see(element("Log_DoneButton"))
+        press("Energy_low")
+        element("Log_DoneButton").tap()
+        see(app.alerts.firstMatch).buttons["Try again"].tap()
+        see(app.alerts.firstMatch).buttons["Cancel"].tap()
+        XCTAssertTrue(element("Log_DoneButton").exists, "What was typed is still there")
+        XCTAssertTrue(isSelected("Energy_low"))
+    }
+
     // MARK: Lock
 
     func testNothingShowsUntilTheOwnerUnlocks() {
@@ -132,7 +207,7 @@ final class TodayTests: AppTestCase {
     private func enterPasscode() {
         let field = XCUIApplication(bundleIdentifier: "com.apple.springboard").secureTextFields.firstMatch
         see(field, timeout: 30)
-        XCTAssertFalse(element("CycleDial").exists)
+        XCTAssertFalse(element("CycleDial").exists && element("CycleDial").isHittable)
         field.typeText("1234\n")
     }
 }

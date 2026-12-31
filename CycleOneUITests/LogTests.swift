@@ -18,8 +18,12 @@ final class LogTests: AppTestCase {
     func testEverythingLoggedIsThereAgain() {
         openToday("-ui-testing-all-sections", "-ui-testing-empty")
         press("Flow_light")
-        scroll(to: app.sliders["Log_PainSlider"])
-        app.sliders["Log_PainSlider"].adjust(toNormalizedSliderPosition: 1)
+        scroll(to: element("Log_Pain"))
+        let pain = element("Log_Pain")
+        pain.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.4))
+            .press(forDuration: 0.05, thenDragTo: pain.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.4)))
+        pain.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.4)).tap()
+        wait(for: pain, toBe: "value CONTAINS '10 of 10'")
         press("Mood_calm")
         press("Energy_low")
         press("Symptom_cramps")
@@ -28,18 +32,20 @@ final class LogTests: AppTestCase {
         app.swipeUp()
         press("Fluid_creamy")
         press("Test_negative")
+        press("Pregnancy_negative")
         press("Intimacy_solo")
         step("Log_Sleep", up: true)
         step("Log_Sleep", up: true)
         step("Log_Sleep", up: false)
         see(text(containing: "7 hours"))
         type("Rainy", into: "Log_Notes")
+        element("Log_CloseKeyboard").tap()
         element("Log_DoneButton").tap()
 
         open(.calendar)
         for words in [
-            "Light", "10 of 10, severe", "Calm", "Low", "Cramps", "36.60", "Creamy", "Negative", "Solo", "7 hours",
-            "Rainy",
+            "Flow: Light", "10 of 10, severe", "Calm", "Energy: Low", "Cramps", "36.60", "Creamy",
+            "Ovulation test: Negative", "Pregnancy test: Negative", "Solo", "7 hours", "Rainy",
         ] {
             let found = text(containing: words)
             scroll(to: found)
@@ -63,6 +69,41 @@ final class LogTests: AppTestCase {
         see(element("Log_DoneButton"))
         XCTAssertFalse(isSelected("Mood_happy"))
         XCTAssertFalse(element("Log_DeleteButton").exists)
+        element("Log_DoneButton").tap()
+        see(element("Undo"), timeout: 3).tap()
+        XCTAssertTrue(isSelected("Mood_happy"))
+    }
+
+    func testMovingToTheDayBefore() {
+        openToday()
+        XCTAssertFalse(isEnabled("Log_Next"))
+        let today = element("Log_Title").label
+        element("Log_Previous").tap()
+        wait(for: element("Log_Title"), toBe: "label != '\(today)'")
+        XCTAssertFalse(isSelected("Mood_happy"))
+        press("Mood_calm")
+        element("Log_Next").tap()
+        wait(for: element("Log_Title"), toBe: "label == '\(today)'")
+        XCTAssertTrue(isSelected("Mood_happy"))
+        // The day that was left has been saved on the way.
+        element("Log_Previous").tap()
+        wait(for: element("Mood_calm"), toBe: "isSelected == true")
+    }
+
+    /// Nobody should have to find a switch in Settings to log something once.
+    func testPartsThatAreSwitchedOffAreOnePressAway() {
+        openToday("-ui-testing-empty")
+        XCTAssertFalse(element("Log_Sleep").exists)
+        press("Log_Show_sleep")
+        see(element("Log_Sleep"))
+        XCTAssertFalse(element("Log_Show_sleep").exists)
+        press("Log_Show_temperature")
+        type("37.2", into: "Log_Temperature")
+        flip("Log_IgnoreTemperature")
+        element("Log_DoneButton").tap()
+        press("Today_LogButton")
+        scroll(to: element("Log_Temperature"))
+        XCTAssertEqual(element("Log_IgnoreTemperature").value as? String, "1")
     }
 
     func testAnImpossibleTemperatureIsNotSaved() {
@@ -71,6 +112,7 @@ final class LogTests: AppTestCase {
         see(text(containing: "doesn't look like a body temperature"))
         element("Log_DoneButton").tap()
         press("Today_LogButton")
+        see(element("Log_DoneButton"))
         scroll(to: element("Log_Temperature"))
         XCTAssertFalse(element("Log_Temperature").value as? String == "98")
     }
@@ -96,15 +138,14 @@ final class LogTests: AppTestCase {
     func testWhatIsTypedSurvivesLeavingTheApp() {
         openToday("-ui-testing-empty")
         press("Mood_sad")
+        press("Energy_low")
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
-        // Started again without the setup, so the store is the one the app left behind.
+        // Started again with what the last run left behind.
         app.terminate()
-        app.launchArguments = []
+        app.launchArguments = ["-ui-testing", "-ui-testing-keep"]
         app.launch()
-        press("Today_LogButton")
-        see(element("Log_DoneButton"))
-        scroll(to: element("Mood_sad"))
+        see(element("Today_LogButton"), timeout: 30)
         XCTAssertTrue(isSelected("Mood_sad"))
     }
 

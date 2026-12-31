@@ -25,7 +25,7 @@ final class UnusualLogTests: AppTestCase {
     }
 
     func testATemperatureRiseMovesTheEstimate() {
-        scroll(to: app.staticTexts["Ovulation, from your temperature"].firstMatch)
+        scroll(to: app.staticTexts["Likely ovulation, from your temperature"].firstMatch)
         open(.insights)
         scroll(to: app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'It went up on'")).firstMatch)
     }

@@ -27,16 +27,54 @@ final class SettingsPagesTests: AppTestCase {
         flip("Cycle_Predictions")
         XCTAssertFalse(element("Cycle_Fertility").exists)
         open(.today)
-        XCTAssertFalse(see(element("CycleDial")).label.contains("likely"))
+        XCTAssertFalse(dial.contains("likely"), dial)
         open(.calendar)
         see(element("CalendarLegend"))
         XCTAssertFalse(text(containing: "Likely period").exists)
+    }
+
+    func testSayingWhatTheAppIsFor() {
+        press("Settings_Situation")
+        press("Situation_perimenopause")
+        press("Situation_tracking")
+        XCTAssertFalse(element("Situation_Save").exists)
+        press("Situation_conceiving")
+        press("Situation_Save")
+        XCTAssertTrue(isSelected("Situation_conceiving"))
+        open(.today)
+        scroll(to: text(containing: "Your best days"))
+        open(.settings)
+        press("Situation_no_periods")
+        press("Situation_Save")
+        open(.today)
+        see(element("Today_Paused"))
+    }
+
+    func testBirthControl() {
+        press("Settings_BirthControl")
+        XCTAssertTrue(isSelected("Method_none"))
+        press("Method_pill")
+        pick("No break", in: "Method_Rhythm")
+        press("Method_Save")
+        allowNotifications()
+        flip("Method_Remind")
+        flip("Method_Remind")
+        press("Method_implant")
+        flip("Method_HasReplaceDay")
+        scroll(to: element("Method_ReplaceDay"))
+        press("Method_Save")
+        XCTAssertTrue(isSelected("Method_implant"))
+        press("Method_implant")
+        press("Method_none")
+        XCTAssertTrue(isSelected("Method_none"))
+        scroll(to: text(containing: "Used before"))
     }
 
     func testChoosingWhatToLog() {
         press("Settings_Sections")
         flip("Section_mood")
         flip("Section_sleep")
+        scroll(to: app.buttons["°F"].firstMatch)
         app.buttons["°F"].firstMatch.tap()
         open(.today)
         press("Today_LogButton")
@@ -103,12 +141,6 @@ final class SettingsPagesTests: AppTestCase {
         scroll(to: text(containing: "stimates"))
     }
 
-    private func allowNotifications() {
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allow = springboard.buttons["Allow"]
-        if allow.waitForExistence(timeout: 4) { allow.tap() }
-    }
-
     // MARK: Look
 
     func testThemeAccentAndPrivacySwitches() {
@@ -116,65 +148,24 @@ final class SettingsPagesTests: AppTestCase {
         pick("Dark", in: "Settings_Theme")
         press("Settings_Accent_Ocean")
         XCTAssertTrue(isSelected("Settings_Accent_Ocean"))
-        XCTAssertFalse(isSelected("Settings_Accent_Rose"))
+        XCTAssertFalse(isSelected("Settings_Accent_Ink"))
+    }
+
+    func testTheLockAsksAboutTheWidgetToo() {
+        flip("Settings_AppLock")
+        see(app.alerts.firstMatch).buttons["Leave widgets as they are"].tap()
+        flip("Settings_AppLock")
+        flip("Settings_AppLock")
+        see(app.alerts.firstMatch).buttons["Widgets show only the ring"].tap()
+        XCTAssertEqual(app.switches["Settings_DiscreetWidget"].firstMatch.value as? String, "1")
+        // From here on there's nothing left to suggest.
+        flip("Settings_AppLock")
+        flip("Settings_AppLock")
+        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 2))
     }
 
     func testTheLanguageChangesStraightAway() {
         pick("日本語", in: "Settings_Language")
         see(app.tabBars.buttons["カレンダー"])
-    }
-
-    // MARK: Data
-
-    func testMakingABackup() {
-        press("Settings_Backup")
-        XCTAssertFalse(isEnabled("Backup_Make"))
-        type("secret1", into: "Backup_Password")
-        type("secret1", into: "Backup_Repeat")
-        press("Backup_Make")
-        see(element("Backup_Share"), timeout: 20)
-        press("Backup_Choose")
-        let cancel = app.buttons["Cancel"].firstMatch
-        see(cancel, timeout: 20).tap()
-    }
-
-    func testExporting() {
-        press("Settings_Export")
-        see(element("Export_CSV"))
-        flip("Export_Fertile")
-        see(element("Export_Calendar"))
-    }
-
-    func testDeletingEverything() {
-        press("Settings_DeleteAll")
-        see(app.alerts.firstMatch).buttons["Cancel"].tap()
-        press("Settings_DeleteAll")
-        see(app.alerts.firstMatch).buttons["Delete everything"].tap()
-        open(.today)
-        see(element("Today_PickDays"))
-    }
-
-    // MARK: About
-
-    func testPagesToRead() {
-        press("Settings_Help")
-        scroll(to: text(containing: "ring"))
-        goBack()
-        press("Settings_Sources")
-        see(text(containing: "Bull"))
-        goBack()
-        press("Settings_PrivacyPolicy")
-        // Links leave for the browser, so the app itself never goes online.
-        let link = see(app.webViews.links.firstMatch, timeout: 20)
-        scroll(to: link)
-        link.tap()
-        XCTAssertTrue(XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").wait(
-            for: .runningForeground,
-            timeout: 20
-        ))
-        app.activate()
-        goBack()
-        press("Settings_About")
-        see(text(containing: "2.0"))
     }
 }

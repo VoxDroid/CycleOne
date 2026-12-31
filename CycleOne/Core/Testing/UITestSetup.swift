@@ -22,6 +22,8 @@
             static let keep = "-ui-testing-keep"
             /// Takes the storage away once the log is on screen, so that nothing can be saved.
             static let broken = "-ui-testing-broken"
+            /// Leaves an old database behind, as if one couldn't be opened.
+            static let kept = "-ui-testing-kept"
             static let situation = "-ui-testing-situation"
             static let method = "-ui-testing-method"
         }
@@ -63,7 +65,16 @@
             }
         }
 
-        static func finish(arguments: [String], persistence: PersistenceController) {
+        static func finish(
+            arguments: [String],
+            persistence: PersistenceController,
+            storeURL: URL = PersistenceController.defaultStoreURL
+        ) {
+            if arguments.contains(Argument.kept) {
+                let old = storeURL.deletingLastPathComponent().appendingPathComponent("Old.sqlite")
+                try? Data("old".utf8).write(to: old)
+                _ = PersistenceController.moveAside(old)
+            }
             guard arguments.contains(Argument.broken) else { return }
             let coordinator = persistence.container.persistentStoreCoordinator
             coordinator.persistentStores.forEach { try? coordinator.remove($0) }

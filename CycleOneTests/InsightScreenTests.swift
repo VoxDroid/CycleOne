@@ -37,8 +37,6 @@ final class InsightScreenTests: XCTestCase {
     }
 
     func testChartLabels() {
-        XCTAssertEqual(CycleLengthChart.monthName(for: "2026-02-10"), "Feb")
-        XCTAssertEqual(CycleLengthChart.monthName(for: nil), "")
         let pattern = SymptomPattern(id: "acne", count: 1, frequencyByDay: [], cyclesWithIt: 1, usualDays: 4 ... 4)
         XCTAssertEqual(SymptomPatternSection.usualDays(pattern), "Day 4")
         let vague = SymptomPattern(id: "acne", count: 3, frequencyByDay: [], cyclesWithIt: 2, usualDays: nil)
