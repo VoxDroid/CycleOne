@@ -32,7 +32,7 @@ final class ReportServiceTests: XCTestCase {
             ["Apr 12, 2026", "28 days", "5 days", "–", "8/10"],
             ["Mar 13, 2026", "30 days", "5 days", "–", "Not logged"],
         ])
-        XCTAssertEqual(content.symptoms.map(\.cells), [["Cramps", "2 days", "Logged: 2 days"]])
+        XCTAssertEqual(content.symptoms.map(\.cells), [["Cramps", "2 days", "–"]])
         XCTAssertEqual(content.medications, ["Iron, 65 mg", "Zinc"])
         XCTAssertTrue(content.notes.isEmpty)
     }
