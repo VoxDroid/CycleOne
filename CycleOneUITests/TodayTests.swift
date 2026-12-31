@@ -137,7 +137,7 @@ final class TodayTests: AppTestCase {
     func testAPregnancyAndWhatComesAfter() {
         launch("-ui-testing-situation", "pregnant")
         see(element("Today_Pregnancy"), timeout: 30)
-        see(text(containing: "1 weeks"))
+        see(text(containing: "1 week"))
         press("Today_ChangeSituation")
         see(element("Situation_Cancel")).tap()
         press("Today_ChangeSituation")
@@ -166,8 +166,7 @@ final class TodayTests: AppTestCase {
         XCTAssertFalse(element("Today_FertileWindow").exists)
         press("Today_LogButton")
         see(element("Log_DoneButton"))
-        press("Log_BirthControl")
-        XCTAssertFalse(isSelected("Log_BirthControl"))
+        flip("Log_BirthControl")
         element("Log_DoneButton").tap()
         XCTAssertFalse(isSelected("BirthControl_Done"))
     }
