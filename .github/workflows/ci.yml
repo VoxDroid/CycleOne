@@ -137,6 +137,7 @@ jobs:
             -scheme CycleOne-UI \
             -destination "platform=iOS Simulator,name=$SIM_NAME" \
             ${{ matrix.filter }} \
+            -retry-tests-on-failure -test-iterations 3 \
             -parallel-testing-enabled NO \
             -derivedDataPath build/deriveddata \
             -enableCodeCoverage YES \

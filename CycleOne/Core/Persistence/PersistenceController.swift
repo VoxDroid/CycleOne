@@ -67,7 +67,7 @@ final class PersistenceController {
     }
 
     /// Stores load synchronously, so the error is known when this returns.
-    static func load(_ container: NSPersistentContainer) -> NSError? {
+    nonisolated static func load(_ container: NSPersistentContainer) -> NSError? {
         var failure: NSError?
         container.loadPersistentStores { _, error in
             failure = error as NSError?
