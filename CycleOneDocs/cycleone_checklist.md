@@ -31,7 +31,7 @@ What's in 2.0, and what to look at before a release. The rules behind the estima
 ## Data
 - [x] CSV, calendar events and a PDF report
 - [x] Encrypted backup and restore, with a look inside first and a monthly reminder
-- [x] Import from Clue, Flo, drip, Apple Health and CycleOne's CSV
+- [x] Import from Clue, Flo, drip and Apple Health
 - [x] Logs from 1.0 open in 2.0
 - [x] A damaged store is kept, never deleted
 

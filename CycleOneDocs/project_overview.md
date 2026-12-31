@@ -320,7 +320,7 @@ Include in the "Notes for Reviewer" field in App Store Connect:
 - [x] Trend charts
 - [x] PDF report for a doctor
 - [x] Birth control, pregnancy, the time after a birth, perimenopause and trying to conceive
-- [x] Import from Clue, Flo, drip, Apple Health and CycleOne's own CSV
+- [x] Import from Clue, Flo, drip and Apple Health
 
 ### Not done
 
