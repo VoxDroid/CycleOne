@@ -9,6 +9,8 @@ import XCTest
 @MainActor
 class AppTestCase: XCTestCase {
     let app = XCUIApplication()
+    /// Days are counted from the launch, so a test that runs past midnight still finds the day it means.
+    private var launched = Date()
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -21,6 +23,7 @@ class AppTestCase: XCTestCase {
 
     func launch(_ options: String...) {
         app.launchArguments = ["-ui-testing"] + options
+        launched = Date()
         app.launch()
     }
 
@@ -115,14 +118,14 @@ class AppTestCase: XCTestCase {
     /// `2026-12-31` for a day counted from today, the way the app names calendar days.
     func day(_ offset: Int) -> String {
         let calendar = Calendar(identifier: .gregorian)
-        let date = calendar.date(byAdding: .day, value: offset, to: Date()) ?? Date()
+        let date = calendar.date(byAdding: .day, value: offset, to: launched) ?? launched
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
     /// "Dec 31, 2026" for a day counted from today, the way the app writes dates in English.
     func dateText(_ offset: Int) -> String {
-        let date = Calendar(identifier: .gregorian).date(byAdding: .day, value: offset, to: Date()) ?? Date()
+        let date = Calendar(identifier: .gregorian).date(byAdding: .day, value: offset, to: launched) ?? launched
         return date.formatted(.dateTime.year().month(.abbreviated).day().locale(Locale(identifier: "en")))
     }
 

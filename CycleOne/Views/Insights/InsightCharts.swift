@@ -107,6 +107,21 @@ struct TemperatureSection: View {
 /// Day 1 and the end of each week, which is how people count a cycle.
 private let weekMarks = [1, 7, 14, 21, 28, 35, 42]
 
+private extension View {
+    /// The numbers sit right under their lines and are never cut short, which Charts would do near the edge.
+    func weekAxis(through lastDay: Int) -> some View {
+        let days = weekMarks.filter { $0 <= lastDay }
+        return chartXAxis {
+            AxisMarks(values: days) { mark in
+                AxisGridLine()
+                AxisValueLabel(anchor: .top, collisionResolution: .disabled) {
+                    Text(verbatim: "\(days[mark.index])").fixedSize()
+                }
+            }
+        }
+    }
+}
+
 struct TemperatureChart: View {
     let points: [(day: Int, celsius: Double)]
     let coverline: Double?
@@ -116,6 +131,7 @@ struct TemperatureChart: View {
         let values = points.map { unit.value(fromCelsius: $0.celsius) }
         let low = (values.min() ?? 0) - 0.1
         let high = (values.max() ?? 0) + 0.1
+        let lastDay = max(points.map(\.day).max() ?? 1, 14)
         Chart {
             ForEach(points, id: \.day) { point in
                 LineMark(
@@ -137,8 +153,8 @@ struct TemperatureChart: View {
             }
         }
         .chartYScale(domain: low ... high)
-        .chartXScale(domain: 0.5 ... Double(max(points.map(\.day).max() ?? 1, 14)) + 0.5)
-        .chartXAxis { AxisMarks(values: weekMarks) }
+        .chartXScale(domain: 0.5 ... Double(lastDay) + 0.5)
+        .weekAxis(through: lastDay)
         .frame(height: 180)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
@@ -225,7 +241,7 @@ struct PainChart: View {
                 }
                 .chartYScale(domain: 0 ... 10)
                 .chartXScale(domain: 0.5 ... Double(length) + 0.5)
-                .chartXAxis { AxisMarks(values: weekMarks) }
+                .weekAxis(through: length)
                 .chartYAxis { AxisMarks(position: .leading, values: [0, 5, 10]) }
                 .frame(height: 150)
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)

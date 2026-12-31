@@ -257,9 +257,11 @@ struct CompareView: View {
                             Text(row.label)
                                 .foregroundStyle(Palette.inkSoft)
                             Text(row.first)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .fontWeight(.semibold)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Text(row.second)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .fontWeight(.semibold)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }

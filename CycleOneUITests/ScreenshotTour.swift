@@ -78,6 +78,7 @@ final class ScreenshotTour: AppTestCase {
             "PrivacyPolicy", "About",
         ] {
             press("Settings_\(page)")
+            if page == "PrivacyPolicy" { see(app.webViews.staticTexts.firstMatch, timeout: 20) }
             sleep(1)
             snap("\(prefix)-\(page.lowercased())")
             goBack()
