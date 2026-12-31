@@ -62,12 +62,20 @@ struct FilledButtonStyle: ButtonStyle {
         configuration.label
             .font(.body.weight(.semibold))
             .multilineTextAlignment(.center)
-            .foregroundStyle(Palette.onTint)
+            .foregroundStyle(isEnabled ? Palette.onTint : Palette.inkSoft)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(.tint, in: .rect(cornerRadius: IconTile.Radius.button, style: .continuous))
-            .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.75 : 1)
+            // Switched off it's only an outline, because faded words on a faded color can't be read.
+            .background(
+                isEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear),
+                in: .rect(cornerRadius: IconTile.Radius.button, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: IconTile.Radius.button, style: .continuous)
+                    .strokeBorder(isEnabled ? .clear : Palette.hairline, lineWidth: 1.5)
+            }
+            .opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
 
