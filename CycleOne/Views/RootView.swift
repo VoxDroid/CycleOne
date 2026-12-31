@@ -82,6 +82,8 @@ struct RootView: View {
 
 struct LockView: View {
     @EnvironmentObject private var lock: AppLock
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var hasAsked = false
 
     var body: some View {
         VStack(spacing: 28) {
@@ -94,7 +96,18 @@ struct LockView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .paperBackground()
-        .onAppear(perform: unlock)
+        .onChange(of: scenePhase, initial: true) { _, phase in ask(in: phase) }
+    }
+
+    /// Asks once each time the app comes to the front. It locks in the background, where iOS refuses to ask,
+    /// and asking again after a cancel would trap someone who wants to leave.
+    private func ask(in phase: ScenePhase) {
+        if phase == .background {
+            hasAsked = false
+        } else if phase == .active, !hasAsked {
+            hasAsked = true
+            unlock()
+        }
     }
 
     private func unlock() {
